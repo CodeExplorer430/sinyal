@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="io.github.codeexplorer430.sinyal.ui.ShellController" styleClass="shell">
+  <BorderPane fx:id="frame" id="frame">
+    <left>
+      <VBox fx:id="rail" id="rail" styleClass="rail" spacing="4"/>
+    </left>
+    <center>
+      <StackPane fx:id="content" id="content" styleClass="content"/>
+    </center>
+  </BorderPane>
+  <VBox fx:id="toastLayer" id="toastLayer" alignment="BOTTOM_RIGHT" spacing="8" pickOnBounds="false"
+        mouseTransparent="true" StackPane.alignment="BOTTOM_RIGHT">
+    <padding><Insets top="16" right="20" bottom="20" left="16"/></padding>
+  </VBox>
+</StackPane>

@@ -1,0 +1,37 @@
+# Dot-sourced by the PowerShell scripts: the same lane checks as lane.sh. NOT VERIFIED on Windows (exercised with pwsh on Linux).
+function Assert-PatchedJdk17 {
+  $release = Join-Path $env:JAVA_HOME 'release'
+  $found = if (Test-Path $release) { [regex]::Match((Get-Content -Raw $release), 'JAVA_VERSION="([^"]+)"').Groups[1].Value } else { '' }
+  if ($found -notmatch '^17\.0\.(\d+)' -or [int]$Matches[1] -lt 21) {
+    throw "The maintained lane needs a patched JDK 17 (17.0.21 or later); JAVA_HOME has '$found'."
+  }
+}
+function Assert-MaintainedWrapper([string]$props) {
+  $text = Get-Content -Raw $props
+  if ($text -notmatch 'distributionUrl=.*apache-maven-3\.10\.3-bin\.zip' -or $text -notmatch 'distributionSha256Sum=[0-9a-f]{64}') {
+    throw 'The maintained wrapper is not pinned to Maven 3.10.3 with a SHA-256.'
+  }
+  $env:MAVEN_USER_HOME = Join-Path $root '.tools/maven-user-home-c'   # as in lane.sh: this Maven stays inside the project
+  New-Item -ItemType Directory -Force $env:MAVEN_USER_HOME | Out-Null
+}
+# Refuses a jar built for another lane, with the wrong live capability (ADR 0014), or older than the sources.
+function Assert-JarLane([string]$jar, [string]$lane, [bool]$justBuilt) {
+  if (-not $jar) { throw 'No jar in target: build first.' }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $zip = [IO.Compression.ZipFile]::OpenRead($jar)
+  try {
+    $entry = $zip.GetEntry('io/github/codeexplorer430/sinyal/build.properties')
+    if (-not $entry) { throw "$jar has no build.properties" }
+    $reader = New-Object IO.StreamReader($entry.Open())
+    $text = $reader.ReadToEnd(); $reader.Dispose()
+  } finally { $zip.Dispose() }
+  $live = if ($lane -eq 'maintained') { 'true' } else { 'false' }
+  if ($text -notmatch "(?m)^lane=$lane\r?$" -or $text -notmatch "(?m)^live=$live\r?$") {
+    throw "$jar was not built for the $lane lane; build again without -SkipBuild."
+  }
+  if (-not $justBuilt) {
+    $built = (Get-Item $jar).LastWriteTimeUtc
+    $sources = @(Get-ChildItem -Recurse -File (Join-Path $root 'src/main')) + (Get-Item (Join-Path $root 'pom.xml'))
+    if ($sources | Where-Object { $_.LastWriteTimeUtc -gt $built }) { throw "$jar is older than the sources; build again without -SkipBuild." }
+  }
+}

@@ -1,0 +1,62 @@
+# Read-only verification. Written for review; it has NEVER been run by the author.
+# Actions are pinned to full commit SHAs (tag shown in the comment; SHAs checked against the GitHub API on 2026-12-23).
+# No secrets, no deployment, no artifacts that contain credentials. Provider tests use loopback fixtures only.
+# scripts/verify.sh is the whole check: it refuses a wrong JDK or Maven, any warning, and any missing, failed or skipped report.
+name: verify
+
+# Started by hand only, until a hosted run has passed. How to turn push and pull request checks back on: CONTRIBUTING.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maintained:
+    name: maintained (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          check-latest: true
+      - name: Install a virtual display (Linux only)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Verify (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./scripts/verify.sh maintained --isolated
+      - name: Verify (Windows, macOS)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: ./scripts/verify.sh maintained --isolated
+
+  historical:
+    name: historical replay (ubuntu, JDK 17.0.10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17.0.10+7'
+      - name: Install a virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Verify
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./scripts/verify.sh historical --isolated

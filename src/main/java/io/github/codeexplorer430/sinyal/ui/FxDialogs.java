@@ -1,0 +1,85 @@
+package io.github.codeexplorer430.sinyal.ui;
+
+import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+
+/** Real dialogs: themed like the owner window, Cancel focused, focus restored afterwards. */
+final class FxDialogs implements Dialogs {
+
+    @Override
+    public boolean confirm(Node anchor, String title, String message, String actionLabel) {
+        return ask(anchor, title, message, actionLabel, null);
+    }
+
+    @Override
+    public boolean confirmMasked(Node anchor, String title, String message, String actionLabel, String masked, String full) {
+        Label text = new Label(message);
+        text.setId("confirmText");
+        text.setWrapText(true);
+        text.setMinHeight(Region.USE_PREF_SIZE);
+        CheckBox reveal = new CheckBox("Show full number");
+        reveal.setId("revealNumber");
+        reveal.setOnAction(e -> text.setText(reveal.isSelected() ? message.replace(masked, full) : message));
+        VBox content = new VBox(12, text, reveal);
+        content.setPrefWidth(480); // as wide as the other dialogs; the text wraps
+        return ask(anchor, title, message, actionLabel, content);
+    }
+
+    private static boolean ask(Node anchor, String title, String message, String actionLabel, Node content) {
+        ButtonType action = new ButtonType(actionLabel, ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
+        Alert alert = build(anchor, Alert.AlertType.CONFIRMATION, title, message, action, cancel);
+        if (content != null) {
+            alert.getDialogPane().setContent(content);
+        }
+        // Enter must never confirm a live or destructive action: Cancel is the default and the focused button.
+        Button cancelButton = (Button) alert.getDialogPane().lookupButton(cancel);
+        ((Button) alert.getDialogPane().lookupButton(action)).setDefaultButton(false);
+        cancelButton.setDefaultButton(true);
+        alert.setOnShown(e -> cancelButton.requestFocus());
+        return show(anchor, alert).filter(action::equals).isPresent();
+    }
+
+    @Override
+    public void inform(Node anchor, String title, String message) {
+        show(anchor, build(anchor, Alert.AlertType.INFORMATION, title, message, ButtonType.OK));
+    }
+
+    private static Alert build(Node anchor, Alert.AlertType type, String title, String message, ButtonType... buttons) {
+        Alert alert = new Alert(type, message, buttons);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        alert.setGraphic(null);
+        alert.getDialogPane().setMinWidth(480);
+        alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        alert.getDialogPane().getButtonTypes().forEach(t -> {
+            Node button = alert.getDialogPane().lookupButton(t);
+            if (button instanceof Region region) {
+                region.setMinWidth(Region.USE_PREF_SIZE);
+                javafx.scene.control.ButtonBar.setButtonUniformSize(button, false); // long labels like "Send for real" stay whole
+            }
+        });
+        if (anchor.getScene() != null) {
+            alert.initOwner(anchor.getScene().getWindow());
+            alert.getDialogPane().getStylesheets().setAll(anchor.getScene().getStylesheets());
+            alert.getDialogPane().getStyleClass().addAll(anchor.getScene().getRoot().getStyleClass());
+        }
+        return alert;
+    }
+
+    private static java.util.Optional<ButtonType> show(Node anchor, Alert alert) {
+        Node focused = anchor.getScene() == null ? null : anchor.getScene().getFocusOwner();
+        var result = alert.showAndWait();
+        if (focused != null) {
+            focused.requestFocus();
+        }
+        return result;
+    }
+}

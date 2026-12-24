@@ -1,0 +1,290 @@
+/* Components. Colours, radii and shadows come only from the -sy-* tokens defined by the theme files.
+   Sizes use em so the larger-text option scales everything. */
+.root {
+  -fx-font-family: "Segoe UI", "SF Pro Text", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  -fx-font-size: 15px;
+  -fx-base: -sy-surface;
+  -fx-background: -sy-bg;
+  -fx-text-fill: -sy-text;
+  -fx-focus-color: -sy-focus;
+  -fx-faint-focus-color: transparent;
+  -fx-accent: -sy-accent;
+}
+.root.large-text { -fx-font-size: 19px; }
+.label { -fx-text-fill: -sy-text; }
+.shell, .content { -fx-background-color: -sy-bg; }
+
+/* ---- icons ---- */
+.icon { -fx-fill: transparent; -fx-stroke: -sy-text; -fx-stroke-width: 1.75; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.icon.muted { -fx-stroke: -sy-muted; }
+.icon.accent { -fx-stroke: -sy-accent-text; }
+.icon.ok { -fx-stroke: -sy-ok; }
+.icon.warn { -fx-stroke: -sy-warn; }
+.icon.unsure { -fx-stroke: -sy-unsure; }
+.icon.danger { -fx-stroke: -sy-danger; }
+.icon.on-accent { -fx-stroke: -sy-on-accent; }
+
+/* ---- rail ---- */
+.rail { -fx-background-color: -sy-rail; -fx-padding: 20 12 16 12; }
+.theme-classic .rail { -fx-border-color: transparent -sy-line-strong transparent transparent; }
+.brand-name { -fx-font-size: 1.5em; -fx-font-weight: bold; -fx-text-fill: -sy-rail-strong; }
+.nav-button {
+  -fx-background-color: transparent; -fx-text-fill: -sy-rail-text; -fx-background-radius: 8;
+  -fx-alignment: CENTER_LEFT; -fx-padding: 8 10 8 10; -fx-font-weight: bold; -fx-cursor: hand;
+  -fx-border-color: transparent; -fx-border-width: 2; -fx-border-radius: 8;
+}
+.nav-button .icon, .rail-action .icon { -fx-stroke: -sy-rail-text; }
+.nav-button:hover { -fx-background-color: derive(-sy-rail-active, -30%); }
+.theme-classic .nav-button:hover { -fx-background-color: -sy-surface-2; }
+.nav-button:selected { -fx-background-color: -sy-rail-active; -fx-text-fill: -sy-rail-strong; }
+.nav-button:selected .icon { -fx-stroke: -sy-rail-strong; }
+.theme-classic .nav-button:selected .icon { -fx-stroke: -sy-rail-strong; }
+.nav-button:focused { -fx-border-color: -sy-rail-strong; }
+.theme-classic .nav-button:focused { -fx-border-color: -sy-line-strong; }
+.rail-mode { -fx-background-color: transparent; -fx-padding: 8 10 8 10; -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-color: -sy-rail-text; -fx-spacing: 8; }
+.rail-mode.live { -fx-background-color: -sy-live; -fx-border-color: -sy-live; }
+.rail-mode .label { -fx-text-fill: -sy-rail-text; -fx-font-size: 0.87em; -fx-font-weight: bold; }
+.rail-mode.live .label { -fx-text-fill: -sy-on-live; }
+.rail-mode .icon, .rail-mode .icon.muted { -fx-stroke: -sy-rail-text; }
+.rail-mode.live .icon { -fx-stroke: -sy-on-live; }
+.button.rail-action {
+  -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: -sy-rail-text;
+  -fx-alignment: CENTER_LEFT; -fx-padding: 8 12 8 12; -fx-cursor: hand; -fx-background-radius: 8;
+}
+.button.rail-action:hover { -fx-background-color: derive(-sy-rail-active, -30%); }
+.theme-classic .button.rail-action:hover { -fx-background-color: -sy-surface-2; }
+.button.rail-action:focused { -fx-border-color: -sy-rail-strong; -fx-border-width: 2; -fx-border-radius: 8; }
+
+/* ---- page ---- */
+.page-scroll, .page-scroll > .viewport { -fx-background-color: -sy-bg; -fx-background: -sy-bg; }
+.page-scroll { -fx-padding: 0; }
+.page { -fx-padding: 28 36 32 36; -fx-spacing: 16; -fx-background-color: -sy-bg; -fx-max-width: 1180px; }
+.page-title { -fx-font-size: 1.75em; -fx-font-weight: bold; -fx-text-fill: -sy-text; }
+.page-lead { -fx-text-fill: -sy-muted; }
+.section-title { -fx-font-size: 1.07em; -fx-font-weight: bold; -fx-text-fill: -sy-text; }
+.hint, .muted { -fx-text-fill: -sy-muted; }
+.hint { -fx-font-size: 0.87em; }
+.field-label { -fx-font-weight: bold; -fx-font-size: 0.93em; }
+.numeric { -fx-font-weight: bold; }
+
+.panel {
+  -fx-background-color: -sy-surface; -fx-background-radius: 12; -fx-border-color: -sy-line;
+  -fx-border-radius: 12; -fx-padding: 18; -fx-spacing: 10;
+}
+.panel.flush { -fx-padding: 0; -fx-spacing: 0; }
+.divider { -fx-background-color: -sy-line; -fx-min-height: 1; -fx-pref-height: 1; -fx-max-height: 1; }
+
+/* ---- mode band (compose, overview) ---- */
+.mode-band { -fx-background-radius: 8; -fx-border-radius: 8; -fx-padding: 10 14 10 14; -fx-spacing: 10;
+  -fx-background-color: -sy-surface-2; -fx-border-color: -sy-line; }
+.mode-band .label { -fx-font-weight: bold; }
+.mode-band.live { -fx-background-color: -sy-live; -fx-border-color: -sy-live; }
+.mode-band.live .label { -fx-text-fill: -sy-on-live; }
+.mode-band.live .icon { -fx-stroke: -sy-on-live; }
+.mode-band.live .hyperlink { -fx-text-fill: -sy-on-live; -fx-underline: true; }
+.mode-band.live .hyperlink:focused { -fx-border-color: -sy-on-live; }
+
+/* ---- fields ---- */
+.text-field, .text-area, .combo-box-base, .spinner .text-field {
+  -fx-background-color: -sy-surface; -fx-text-fill: -sy-text; -fx-prompt-text-fill: -sy-muted;
+  -fx-border-color: -sy-line-strong; -fx-border-radius: 8; -fx-background-radius: 8;
+  -fx-highlight-fill: -sy-accent; -fx-highlight-text-fill: -sy-on-accent;
+}
+.text-field, .password-field { -fx-padding: 9 12 9 12; }
+.combo-box-base { -fx-padding: 3 6 3 6; }
+.text-area { -fx-padding: 0; }
+.text-area .content { -fx-background-color: -sy-surface; -fx-background-radius: 8; -fx-padding: 8 10 8 10; }
+.text-area .viewport, .text-area .scroll-pane { -fx-background-color: transparent; }
+.text-field:focused, .text-area:focused, .combo-box-base:focused {
+  -fx-border-color: -sy-focus; -fx-border-width: 2; -fx-background-insets: 0;
+}
+.text-field.invalid, .text-area.invalid, .combo-box-base.invalid { -fx-border-color: -sy-danger; -fx-border-width: 2; }
+.text-field:disabled, .text-area:disabled { -fx-background-color: -sy-surface-2; -fx-border-color: -sy-line; -fx-text-fill: -sy-muted; }
+.combo-box-base .list-cell, .combo-box-popup .list-cell { -fx-text-fill: -sy-text; -fx-background-color: -sy-surface; }
+.combo-box-popup .list-view { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; }
+.combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -sy-accent-soft; -fx-text-fill: -sy-text; }
+.combo-box .arrow { -fx-background-color: -sy-text; }
+.check-box .box { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; -fx-border-radius: 3; -fx-background-radius: 3; }
+.check-box:selected .box { -fx-background-color: -sy-accent; -fx-border-color: -sy-accent; }
+.check-box:selected .mark { -fx-background-color: -sy-on-accent; }
+.check-box:focused .box { -fx-border-color: -sy-focus; -fx-border-width: 2; }
+.radio-button .radio { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; -fx-border-radius: 1em; -fx-background-radius: 1em; }
+.radio-button:selected .dot { -fx-background-color: -sy-accent; }
+.radio-button:focused .radio { -fx-border-color: -sy-focus; -fx-border-width: 2; }
+.field-error { -fx-text-fill: -sy-danger; -fx-font-size: 0.87em; -fx-font-weight: bold; }
+
+/* ---- buttons ---- */
+.button {
+  -fx-background-color: -sy-surface; -fx-text-fill: -sy-text; -fx-border-color: -sy-line-strong;
+  -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 9 16 9 16; -fx-font-weight: bold; -fx-cursor: hand;
+}
+.button:hover { -fx-background-color: -sy-accent-soft; }
+.button:armed { -fx-background-color: derive(-sy-accent-soft, -8%); }
+.button:focused { -fx-border-color: -sy-focus; -fx-border-width: 2; }
+.button:disabled { -fx-opacity: 0.5; }
+.button.primary { -fx-background-color: -sy-accent; -fx-text-fill: -sy-on-accent; -fx-border-color: transparent; }
+.button.primary .icon { -fx-stroke: -sy-on-accent; }
+.button.live .icon.on-accent { -fx-stroke: -sy-on-live; }
+.button.primary:disabled .icon, .button.live:disabled .icon.on-accent { -fx-stroke: -sy-muted; }
+.button.primary:hover { -fx-background-color: derive(-sy-accent, -12%); }
+.button.primary:armed { -fx-background-color: derive(-sy-accent, -22%); }
+.button.danger { -fx-text-fill: -sy-danger; -fx-border-color: -sy-danger; }
+.button.danger:hover { -fx-background-color: -sy-danger-bg; }
+.button.live { -fx-background-color: -sy-live; -fx-text-fill: -sy-on-live; -fx-border-color: transparent; }
+.button.live:hover { -fx-background-color: derive(-sy-live, -10%); }
+.button.quiet { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: -sy-accent-text; }
+.button.quiet:hover { -fx-background-color: -sy-accent-soft; }
+/* Two of these share a line with the "Message" label, also in the smallest window. */
+.field-actions .button { -fx-padding: 9 10 9 10; }
+/* After the variants, which would otherwise win over .button:focused and hide the ring. */
+.button.quiet:focused, .button.danger:focused { -fx-border-color: -sy-focus; -fx-border-width: 2; }
+/* On a filled button the ring sits outside with a gap: on the fill itself it would have the same colour (light) or little contrast. */
+.button.primary:focused, .button.live:focused {
+  -fx-border-color: transparent, -sy-focus; -fx-border-width: 1, 2; -fx-border-insets: 0, -4; -fx-border-radius: 8, 12;
+}
+.button.icon-button { -fx-padding: 7 8 7 8; }
+.hyperlink { -fx-text-fill: -sy-accent-text; -fx-underline: false; -fx-font-weight: bold; }
+.hyperlink:hover { -fx-underline: true; }
+.hyperlink:visited { -fx-text-fill: -sy-accent-text; }
+.hyperlink:focused { -fx-border-color: -sy-focus; -fx-border-width: 2; -fx-border-radius: 4; }
+
+/* ---- tabs (settings) ---- */
+.tab-pane > .tab-header-area > .headers-region > .tab {
+  -fx-background-color: transparent; -fx-background-radius: 8 8 0 0; -fx-padding: 6 8 6 8;
+}
+.tab-pane > .tab-header-area { -fx-padding: 0; }
+.tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: transparent; -fx-border-color: transparent transparent -sy-line transparent; }
+.tab .tab-label { -fx-text-fill: -sy-muted; -fx-font-weight: bold; -fx-font-size: 0.93em; }
+.tab:selected .tab-label { -fx-text-fill: -sy-accent-text; }
+.tab:selected { -fx-border-color: transparent transparent -sy-accent transparent; -fx-border-width: 0 0 3 0; }
+.tab:focused .tab-label { -fx-underline: true; }
+.large-text .tab-pane > .tab-header-area > .headers-region > .tab { -fx-padding: 6 4 6 4; }
+.tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; -fx-border-radius: 4; -fx-background-radius: 4; }
+.tab-pane .tab-down-button .arrow { -fx-background-color: -sy-text; }
+
+/* ---- "Advanced options" ---- */
+.titled-pane > .title { -fx-background-color: -sy-surface-2; -fx-border-color: -sy-line; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 12 8 12; }
+.titled-pane > .title > .text { -fx-fill: -sy-text; -fx-font-weight: bold; }
+.titled-pane > .title > .arrow-button > .arrow { -fx-background-color: -sy-text; }
+.titled-pane:focused > .title { -fx-border-color: -sy-focus; -fx-border-width: 2; }
+.titled-pane > .content { -fx-background-color: -sy-surface; -fx-border-color: transparent; -fx-padding: 10 0 0 0; }
+.tab-pane { -fx-background-color: transparent; }
+.tab-pane > .tab-content-area { -fx-background-color: transparent; }
+
+/* ---- lists and tables ---- */
+.list-view, .table-view { -fx-background-color: -sy-surface; -fx-border-color: -sy-line; -fx-background-radius: 8; -fx-border-radius: 8; }
+.list-cell { -fx-background-color: transparent; -fx-text-fill: -sy-text; -fx-padding: 8 12 8 12; }
+.list-cell:filled:hover { -fx-background-color: -sy-surface-2; }
+.list-cell:filled:selected, .list-cell:filled:selected:focused { -fx-background-color: -sy-accent-soft; -fx-text-fill: -sy-text; }
+.list-view:focused .list-cell:filled:selected { -fx-border-color: -sy-focus; -fx-border-width: 2; -fx-border-insets: 1; }
+.table-view .column-header-background { -fx-background-color: -sy-surface-2; }
+.table-view .column-header, .table-view .filler { -fx-background-color: -sy-surface-2; -fx-border-color: transparent transparent -sy-line transparent; }
+.table-view .column-header .label { -fx-text-fill: -sy-muted; -fx-font-weight: bold; -fx-font-size: 0.87em; }
+.table-row-cell { -fx-background-color: -sy-surface; -fx-table-cell-border-color: transparent; }
+.table-row-cell:odd { -fx-background-color: -sy-surface; }
+.table-row-cell:hover { -fx-background-color: -sy-surface-2; }
+.table-row-cell:filled:selected { -fx-background-color: -sy-accent-soft; }
+.table-cell { -fx-text-fill: -sy-text; -fx-padding: 8 10 8 10; -fx-alignment: CENTER_LEFT; }
+.table-view .placeholder .label { -fx-text-fill: -sy-muted; }
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: -sy-line-strong; -fx-background-radius: 6; }
+.scroll-bar .track { -fx-background-color: transparent; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-background-color: transparent; }
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
+
+/* ---- chips, banners, empty states ---- */
+.chip { -fx-padding: 3 9 3 9; -fx-background-radius: 99; -fx-border-radius: 99; -fx-spacing: 5; -fx-alignment: CENTER_LEFT;
+  -fx-background-color: -sy-surface-2; -fx-border-color: -sy-line; }
+.chip .label { -fx-font-size: 0.87em; -fx-font-weight: bold; }
+.chip.ok { -fx-background-color: -sy-ok-bg; -fx-border-color: -sy-ok; }
+.chip.ok .label { -fx-text-fill: -sy-ok; }
+.chip.warn { -fx-background-color: -sy-warn-bg; -fx-border-color: -sy-warn; }
+.chip.warn .label { -fx-text-fill: -sy-warn; }
+.chip.unsure { -fx-background-color: -sy-unsure-bg; -fx-border-color: -sy-unsure; }
+.chip.unsure .label { -fx-text-fill: -sy-unsure; }
+.chip.danger { -fx-background-color: -sy-danger-bg; -fx-border-color: -sy-danger; }
+.chip.danger .label { -fx-text-fill: -sy-danger; }
+.chip.sim { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; -fx-border-style: segments(4, 3); }
+
+.banner { -fx-padding: 10 14 10 14; -fx-spacing: 10; -fx-background-radius: 8; -fx-border-radius: 8;
+  -fx-background-color: -sy-surface-2; -fx-border-color: -sy-line; -fx-alignment: TOP_LEFT; }
+.banner.ok { -fx-background-color: -sy-ok-bg; -fx-border-color: -sy-ok; }
+.banner.warn { -fx-background-color: -sy-warn-bg; -fx-border-color: -sy-warn; }
+.banner.danger { -fx-background-color: -sy-danger-bg; -fx-border-color: -sy-danger; }
+.banner .banner-title { -fx-font-weight: bold; }
+.banner.ok .label { -fx-text-fill: -sy-ok; }
+.banner.warn .label { -fx-text-fill: -sy-warn; }
+.banner.danger .label { -fx-text-fill: -sy-danger; }
+.banner.info .label { -fx-text-fill: -sy-text; }
+
+.empty-state { -fx-alignment: CENTER; -fx-spacing: 8; -fx-padding: 36 24 36 24; }
+.empty-title { -fx-font-weight: bold; -fx-font-size: 1.13em; }
+.empty-body { -fx-text-fill: -sy-muted; -fx-text-alignment: CENTER; }
+
+/* ---- status ladder, segment ruler, stage bar ---- */
+.rung { -fx-spacing: 8; -fx-alignment: CENTER_LEFT; }
+.rung-dot { -fx-background-color: -sy-accent; -fx-background-radius: 99; -fx-min-width: 10; -fx-min-height: 10; -fx-max-width: 10; -fx-max-height: 10; }
+.rung.pending .rung-dot { -fx-background-color: transparent; -fx-border-color: -sy-line-strong; -fx-border-radius: 99; -fx-border-width: 2; }
+.rung.never .rung-dot { -fx-background-color: transparent; -fx-border-color: -sy-line-strong; -fx-border-radius: 99; -fx-border-width: 2; -fx-border-style: segments(2, 2); }
+.rung.never .label { -fx-text-fill: -sy-muted; }
+.rung.bad .rung-dot { -fx-background-color: -sy-danger; }
+.rung.unsure .rung-dot { -fx-background-color: -sy-unsure; }
+.ladder-line { -fx-background-color: -sy-line; -fx-min-width: 2; -fx-pref-width: 2; -fx-max-width: 2; -fx-min-height: 10; -fx-pref-height: 10; }
+.segment { -fx-background-color: -sy-accent-soft; -fx-border-color: -sy-accent; -fx-border-radius: 4; -fx-background-radius: 4; -fx-padding: 6 8 6 8; }
+.segment .label { -fx-font-size: 0.87em; }
+.segment-text { -fx-text-fill: -sy-text; }
+/* Simulated = diagonal hatch (never a solid fill); live attempts use the solid stage-* colours. */
+.stage-sim { -fx-background-color: linear-gradient(from 0px 0px to 8px 8px, repeat, -sy-line-strong 0%, -sy-line-strong 22%, transparent 22%, transparent 100%); -fx-border-color: -sy-line-strong; -fx-border-width: 1; }
+.stage-sim-bad { -fx-background-color: linear-gradient(from 0px 0px to 8px 8px, repeat, -sy-danger 0%, -sy-danger 30%, transparent 30%, transparent 100%); -fx-border-color: -sy-danger; -fx-border-width: 1; }
+.stage-sim-unsure { -fx-background-color: linear-gradient(from 0px 0px to 8px 8px, repeat, -sy-unsure 0%, -sy-unsure 30%, transparent 30%, transparent 100%); -fx-border-color: -sy-unsure; -fx-border-width: 1; }
+.stage-sim-unavailable { -fx-background-color: linear-gradient(from 0px 0px to 4px 4px, repeat, -sy-line-strong 0%, -sy-line-strong 50%, transparent 50%, transparent 100%); -fx-border-color: -sy-line-strong; -fx-border-width: 1; }
+.stage-ok { -fx-background-color: -sy-ok; }
+.stage-bad { -fx-background-color: -sy-danger; }
+.stage-unsure { -fx-background-color: -sy-unsure; }
+.stage-unavailable { -fx-background-color: -sy-line-strong; }
+.legend-swatch { -fx-min-width: 12; -fx-min-height: 12; -fx-max-width: 12; -fx-max-height: 12; -fx-background-radius: 3; }
+.progress-bar > .track { -fx-background-color: -sy-line; -fx-background-radius: 99; }
+.progress-bar > .bar { -fx-background-color: -sy-accent; -fx-background-radius: 99; -fx-padding: 3; }
+.chart { -fx-background-color: transparent; }
+.chart-plot-background { -fx-background-color: transparent; }
+.chart-horizontal-grid-lines { -fx-stroke: -sy-line; -fx-stroke-dash-array: none; }
+.axis { -fx-tick-label-fill: -sy-muted; -fx-tick-label-font-size: 0.73em; }
+.axis-tick-mark, .axis-minor-tick-mark, .axis:top, .axis:bottom, .axis:left, .axis:right { -fx-stroke: -sy-line; }
+.default-color0.chart-bar { -fx-bar-fill: -sy-accent; }
+.default-color1.chart-bar { -fx-bar-fill: -sy-line-strong; }
+
+/* ---- toast and dialogs ---- */
+.toast { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; -fx-background-radius: 8; -fx-border-radius: 8;
+  -fx-padding: 10 16 10 16; -fx-spacing: 10; -fx-alignment: CENTER_LEFT; -fx-effect: -sy-shadow; }
+.dialog-pane { -fx-background-color: -sy-surface; -fx-effect: -sy-shadow; }
+.dialog-pane > .content.label, .dialog-pane > .content .label { -fx-text-fill: -sy-text; }
+.dialog-pane > .header-panel { -fx-background-color: -sy-surface; -fx-padding: 16 16 0 16; }
+.dialog-pane > .header-panel .label { -fx-text-fill: -sy-text; -fx-font-weight: bold; -fx-font-size: 1.2em; }
+.dialog-pane .graphic-container { -fx-padding: 0; -fx-pref-width: 0; -fx-min-width: 0; -fx-max-width: 0; }
+.dialog-pane > .button-bar > .container { -fx-background-color: -sy-surface; }
+.dialog-pane > .content { -fx-background-color: -sy-surface; -fx-padding: 8 16 16 16; }
+.tooltip { -fx-background-color: -sy-text; -fx-text-fill: -sy-surface; -fx-background-radius: 6; }
+.context-menu, .menu-item { -fx-background-color: -sy-surface; }
+.context-menu { -fx-border-color: -sy-line-strong; }
+.menu-item .label { -fx-text-fill: -sy-text; }
+.menu-item:focused { -fx-background-color: -sy-accent-soft; }
+
+/* JavaFX 17 cannot resolve a looked-up length for corner radii (it logs a ClassCastException), so radii are literal here
+   and the classic theme flattens them below. */
+.theme-classic .banner, .theme-classic .button, .theme-classic .rail-mode, .theme-classic .mode-band, .theme-classic .nav-button,
+.theme-classic .list-view, .theme-classic .table-view, .theme-classic .text-field, .theme-classic .text-area,
+.theme-classic .combo-box-base, .theme-classic .toast, .theme-classic .titled-pane > .title,
+.theme-classic .button.primary:focused, .theme-classic .button.live:focused {
+  -fx-border-radius: 2; -fx-background-radius: 2;
+}
+.theme-classic .panel { -fx-border-radius: 3; -fx-background-radius: 3; }
+.theme-classic .text-area .content { -fx-background-radius: 2; }
+.theme-classic .tab-pane > .tab-header-area > .headers-region > .tab { -fx-background-radius: 2 2 0 0; }
+
+/* Classic is square: pills, dots and swatches too. */
+.theme-classic .chip { -fx-background-radius: 2; -fx-border-radius: 2; }
+.theme-classic .rung-dot, .theme-classic .legend-swatch { -fx-background-radius: 0; -fx-border-radius: 0; }
+/* Disabled controls use explicit colours, not opacity, so they keep readable contrast. */
+.button:disabled, .button.primary:disabled, .button.danger:disabled, .button.live:disabled {
+  -fx-opacity: 1; -fx-background-color: -sy-surface-2; -fx-border-color: -sy-line; -fx-text-fill: -sy-muted;
+}

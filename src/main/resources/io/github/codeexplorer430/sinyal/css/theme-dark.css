@@ -1,0 +1,31 @@
+/* Dark tokens: same names as light. */
+.root {
+  -sy-bg: #120F2B;
+  -sy-surface: #1C1840;
+  -sy-surface-2: #272256;
+  -sy-line: #3B3575;
+  -sy-line-strong: #8B84C4;
+  -sy-text: #F0EEFF;
+  -sy-muted: #B4AEDB;
+  -sy-accent: #6B4CEB;
+  -sy-accent-text: #B4A5FF;
+  -sy-on-accent: #FFFFFF;
+  -sy-accent-soft: #30296A;
+  -sy-focus: #B4A5FF;
+  -sy-ok: #49F2BA;
+  -sy-ok-bg: #0F3D34;
+  -sy-warn: #FFC970;
+  -sy-warn-bg: #3F2E0B;
+  -sy-unsure: #A8BEF0;
+  -sy-unsure-bg: #1D2A47;
+  -sy-danger: #FF9C94;
+  -sy-danger-bg: #4A1D25;
+  -sy-live: #FFB020;
+  -sy-on-live: #2B1A00;
+  -sy-rail: #0D0A22;
+  -sy-rail-text: #C5BFEF;
+  -sy-rail-strong: #FFFFFF;
+  -sy-rail-active: #2C2563;
+  -sy-signal: #49F2BA;
+  -sy-shadow: dropshadow(gaussian, rgba(0,0,0,0.55), 18, 0.0, 0, 6);
+}

@@ -1,0 +1,173 @@
+# Sinyal specification and acceptance register
+
+Source of intent: the owner's implementation brief (private, kept outside the repository; this register is the durable project copy). This file is the working register: one row per requirement, with owner, priority, check and honest status. Owner for every row: Miguel (reviewer and operator). Status words: PASS / FAIL / BLOCKED / NOT VERIFIED / N/A. Each requirement has one current status: the product, provider and operations rows below were brought up to date with the closeout (CL) and audit (SIN) tables, which hold the detail and the evidence. "B0" = the foundation candidate (approved); "B1" = the full local candidate (this register, 2026-12-23). Test classes named below live under `src/test/java/io/github/codeexplorer430/sinyal/`. "Display lane" tests need a display (native or Xephyr) and are skipped without one; see `checkpoint.md` for lane results.
+
+Control levels used: P0 = must hold (security, data, money, real-message safety); P1 = expected; P2 = when triggered.
+
+## Product rows
+
+| ID | Pri | Requirement (short) | Status | Evidence | Limits |
+|---|---|---|---|---|---|
+| SYN-01 Compose | P1 | Recipient, wrapping message, template insertion at caret, clear/reset, counters, explicit send button, inline outcome, draft kept across navigation/errors/profile changes, no Enter-submit, confirm destructive replace/clear, blank start, optional example | PASS (display lane), including the real confirmation dialog, template insertion at the caret and paste | `AppFlowTest`, `InteractionFlowTest`, `KeyboardAccessTest`, screenshots | |
+| SYN-02 Validation | P0 | PH and international numbers, one recipient, no controls, 160 code points without truncation, GSM-7/UTF-16 estimates, boundaries, emoji, combining marks, multipart warning | PASS (unit). Controls are refused at the ends too (SIN-08); six 08 prefixes accepted (BC-07) | `PhoneNumberTest`, `MessageBodyTest`, `SegmentEstimatorTest` | Wording never promises price or reachability. The numbering rule is of 2026 (ADR 0017) |
+| SYN-03 Providers settings | P0 | Named profiles: add, rename, edit, duplicate without secrets, remove, select; undeletable simulator; per-provider forms and examples; save/cancel/discard/reset; offline validation; draft isolated; start in simulator; disarm on change; block switching while sending; stale-edit detection | PASS. Blocking while sending and the reset were incomplete until BC-01 and BC-04 | `ConfigTest`, `AppFlowTest`, `ProvidersFlowTest`, `SettingsResetFlowTest`, `PendingSendFlowTest`, `KeyboardAccessTest`, screenshots | "Revert defaults" is `Reset appearance and providers` (General tab), not a per-profile reset |
+| SYN-04 Config safety | P0 | Isolated draft; format / credentials / connectivity / delivery separated; local-only "Check settings"; no network at startup; per-user storage with schema, atomic replace, restrictive permissions, recovery; reject executable/credential references from files; env names fixed by Sinyal (CL-03); session-only secrets; redaction | PASS. Which credential counts, and what Forget covers, were wrong until BC-02; number types were converted silently until BC-08. Storage (`StorageTest`), settings strip secrets/unknown keys (`ConfigTest`), derived environment names, no-network tripwire (`NoNetworkTest` 3), redacted `toString` on request/call/secret store. Connectivity test: **not offered**; the form says "Not tested" (the brief allows "Local checks only") | `StorageTest`, `ConfigTest`, `NoNetworkTest`, `GatewayContractTest` (secret never in URL/log assertions) | Windows file permissions NOT VERIFIED (POSIX owner-only is applied where supported). A Gammu command from the settings file runs only after approval in the session (CL-05) |
+| SYN-05 Templates | P1 | Create, edit, search, delete with confirmation, validate, insert at caret; no duplicate names; no overflow; explain local persistence; never auto-save messages | PASS (model, flow and the real delete dialog, BC-08) | `BooksTest`, `AppFlowTest`, `DeleteFlowTest` | "Template saved" appears when the text is accepted; a failed write shows a notice |
+| SYN-06 History | P1 | Timeline, empty state, filters provider/status/date, individual removal, confirmed clear, session-only default, prospective opt-in (SIN-11) for persistent minimized records with retention/expiry, single writer, atomic writes | PASS. A settings reset deleted saved history until BC-01; the provider filter and dates were corrected with BC-05 | `BooksTest`, `StorageTest`, `AppFlowTest`, `DeleteFlowTest`, `SettingsResetFlowTest`, `CurrentStateFlowTest` | Concurrent *processes* are refused by `DataDirLock`; concurrent in-process writes are serialized by the FX thread |
+| SYN-07 Delivery | P0 | Gateway contract, immutable snapshot, typed outcomes, registry, send service, bounded single executor, one in-flight send, disabled duplicates, timeouts, shutdown, no retry/failover, explicit per-session live enablement, session-only allowed destinations, per-send confirmation bound to one request, cancellation warning | PASS (unit, loopback, display lane). Live capability exists only in the maintained build (SIN-05, BC-09). The warning before a repeat was incomplete until BC-03 | `SendServiceTest`, `LiveModeTest`, `GatewayContractTest`, `OutcomeEvidenceTest`, `GammuGatewayTest`, `JdkHttpTransportTest`, `LiveSafetyFlowTest`, `ShutdownRaceTest` | Real providers NOT VERIFIED, see `providers.md` |
+| SYN-08 Desktop delivery | P1 | Light, dark and classic themes (persisted, reset), accessibility, settings, packaging, portability; no bulk/scheduled/automatic/inbound messaging, analytics or accounts | PASS on Linux x86_64: themes, contrast, reduced and full motion, keyboard-only use, accessible names, focus rings, 125/150/200 % display scale, package. Screen reader, Windows and macOS: NOT VERIFIED | `ContrastTest`, `KeyboardAccessTest`, `ScaledLayoutTest`, `ScreenshotMatrixTest`, `StatesScreenshotTest`, `docs/design/review.md` | A name for assistive technology is tested; how a screen reader speaks it is not |
+
+## Provider rows
+
+Capability and verification detail: [providers.md](providers.md). Every provider below is tested only on loopback fixtures or a fake process runner. No real service was contacted and no real SMS was sent.
+
+| ID | Provider | Status |
+|---|---|---|
+| PRV-01 | Local Simulator | PASS: four deterministic scenarios, no I/O, "Simulated • Nothing sent" |
+| PRV-02 | Gammu SMSD | Adapter PASS against a fake process runner; real `gammu-smsd-inject` NOT VERIFIED (not installed, no modem) |
+| PRV-03 | SMS Gateway for Android | Adapter PASS against a loopback fixture; real phone/app NOT VERIFIED |
+| PRV-04 | Jasmin | Adapter PASS against a loopback fixture; real Jasmin NOT VERIFIED |
+| PRV-05 | Twilio Messages | Adapter PASS against a loopback fixture (origin override is test-only); real Twilio NOT VERIFIED |
+| PRV-06 | Vonage SMS | Adapter PASS against a loopback fixture incl. error inside HTTP 200; real Vonage NOT VERIFIED |
+
+## Build and operations rows
+
+| ID | Pri | Requirement | Status |
+|---|---|---|---|
+| OPS-01 | P1 | `./mvnw clean verify`, zero warnings | PASS on Ubuntu 24.04 x86_64 for lanes A, B and C (`scripts/verify.sh historical\|patched\|maintained`); Windows/macOS NOT VERIFIED |
+| OPS-02 | P1 | Run from source | PASS on Linux: `scripts/run-maintained.sh` (lane C, CL-10, SIN-13). `./mvnw javafx:run` is for replay only and starts a simulation-only build. PowerShell script: plan mode run with `pwsh` on Linux, NOT VERIFIED on Windows |
+| OPS-03 | P1 | Offline rerun after cache warm | PASS with a filled Maven repository; the first run needs the network |
+| OPS-04 | P1 | Reproducible archive | See `checkpoint.md` for the final two-build comparison |
+| OPS-05 | P1 | Pinned and verified dependency closure, drift check | PASS per profile and stage; every file equals Maven Central's SHA-1. One map of path, coordinate, digest, stage and advisories: `advisory-map.tsv` (SIN-21). Register: [advisories.md](advisories.md) |
+| OPS-06 | P2 | jlink/jpackage, icons, CI definition, IDE matrix | Icons PASS. Linux image and `.deb` PASS (SIN-16 to SIN-18), installed only in a container (B2-09). NetBeans, Eclipse, VS Code and IntelliJ on Linux PASS (`ide.md`). Windows, macOS and a real desktop installation: NOT VERIFIED. The CI file has never run |
+
+## Brief reconciliation (private brief vs this register)
+
+Every requirement paragraph of the brief maps to a row or a note. Items that differ from the brief, or are not fully met, are listed so nothing is hidden.
+
+| Brief requirement | Where | Status |
+|---|---|---|
+| Four named destinations, left rail, default Compose | Superseded by the later GUI direction: five destinations (Overview, Compose, Templates, History, Settings), Compose default | Changed on purpose |
+| 8 px rhythm, 12 px radii, 26-30 px headings, midnight/violet/mist/mint | CSS tokens; radii are 8 px (inputs) and 12 px (panels); headings 28 px | PASS, radii noted |
+| Distinct light/dark stylesheets with shared tokens; classic theme; instant apply; persist; reset | `theme-*.css`, `components.css`, `Preferences`, `SettingsRepository` | PASS |
+| Left-rail "Sinyal" brand + icon (SVG masters kept) | `Brand`, resources | PASS |
+| PNG sizes, ICO, ICNS, Linux PNG | `packaging/icons/` | PASS (ICNS/ICO written by `make-icons.sh`; opened on this host only as files) |
+| Preview HTML kept outside app | private reference, never in the repository | PASS |
+| labelFor, accessible names, inline error summaries, focus rings, non-colour cues | FXML/controllers; chips use icon + words | PASS (`KeyboardAccessTest`: tab order, names, rings) |
+| Test keyboard-only, screen reader, clipping at large font, 125/150/200 % | `KeyboardAccessTest`, `ScaledLayoutTest` | PASS on Linux except the screen reader: NOT VERIFIED |
+| Synthetic-data screenshots, all screens, both themes | `target/screenshots` (regenerated by every display run) | PASS |
+| Gson with strict schema | `JsonFileStore` plus per-book parsing | PASS |
+| JDK `HttpClient` | `JdkHttpTransport` | PASS |
+| Maven Wrapper 3.2.0 only-script + checksum | `.mvn/wrapper` | PASS (B0) |
+| LF `mvnw`, CRLF `mvnw.cmd`, `.gitattributes` | | PASS (B0) |
+| Pinned plugin closure, drift check, `outputTimestamp`, two-build comparison | `baseline.md`, `dep-inventory.sh`, `checkpoint.md` | PASS |
+| IDE support (NetBeans, IntelliJ, Eclipse, VS Code) via one pom | `docs/ide.md` | PASS on Linux with the limits named there (IntelliJ needs one setting for tests); Windows/macOS NOT VERIFIED |
+| jlink + jpackage per platform, smoke tests, path with spaces, no system JDK | `packaging/`, `smoke-package.sh`, `check-image-tls.sh` | PASS on Linux; Windows/macOS scripts NOT VERIFIED |
+| Minimal read-only CI, pinned actions, three OSes, no hosted runs by me | `.github/workflows/verify.yml` | Written, never run |
+| README CCS 103 story, GitHub description, three exercises, button-event walkthrough, per-gateway setup, privacy, costs, limitations, recovery | README, `docs/` | See `docs/index.md` |
+| Historical network-isolated replay | `scripts/replay-isolated.sh`, `docs/historical-replay.md` | PASS on Linux (no network, throwaway copy) |
+| Never send real SMS; fake runner for Gammu | Whole project | PASS (tripwire, loopback, fakes) |
+| Provider "SIM selection where documented" (Android) | Advanced option, 1 to 3 (CL-07, SIN-07) | PASS against fixtures |
+| Jasmin "supported route options" | Priority and routing tags (CL-08) | PASS against fixtures; other documented parameters are left out on purpose |
+| Fixed per-provider environment names | Derived by Sinyal: `SINYAL_<PROFILE>_<FIELD>`, never typed (CL-03) | PASS |
+
+## B1 closeout corrections (returned for changes, 2026-12-23)
+
+Miguel returned B1 for the corrections below. Status is the state at the closeout; where a SIN row below says more, the SIN row holds. Rows are PASS only with the test evidence named in the row and in `checkpoint.md`. Decisions: [ADR 0008](adr/0008-live-authorization-and-allow-list.md), [0009](adr/0009-credential-references-and-origin-trust.md), [0010](adr/0010-process-trust.md), [0011](adr/0011-maintained-maven-and-launcher.md), [0012](adr/0012-ordered-persistence-writer.md).
+
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| CL-01 | P0 | Session-only destination allow-list keyed to profile id, profile revision and the full canonical number (existing `PhoneNumber` normalizer). Empty list denies live sending. Explicit add, review, remove, clear. No auto-enrolment, no masked-suffix trust, never persisted or logged. Cleared on disarm, profile switch, relevant edit, reset and exit. Enforced inside `SendService` before any transport. Simulation unaffected | PASS | `LiveModeTest`, `LiveSafetyFlowTest`, `AppFlowTest`; real-`Alert` flows in `InteractionFlowTest` |
+| CL-02 | P0 | One affirmative confirmation binds one immutable request (body, number, provider, endpoint origin, sender, SIM or routing options, parts, live session). Dispatch revalidates; changed, stale, revoked, consumed or mismatched authorizations are refused. Cancel, Escape and window close dispatch nothing. No retry, no failover | PASS | `LiveModeTest`, `SendServiceTest`, `LiveSafetyFlowTest`, `InteractionFlowTest` (Cancel, Escape, window close dispatch nothing; Cancel is the default and focused) |
+| CL-03 | P0 | Credential environment references are never free text. Name is derived from the internal profile id and field (`SINYAL_<ID>_<FIELD>`). Legacy or unknown reference keys are dropped on load, never looked up, and the profile is marked "needs reconfiguration" | PASS | `ConfigTest`, `GatewayContractTest` (lookup-recording resolver; legacy keys never looked up) |
+| CL-04 | P0 | A changed self-hosted origin (Android, Jasmin) needs explicit session trust before any stored or environment credential is bound to it | PASS | `TlsPolicyTest`, `GatewayContractTest`, `ProvidersFlowTest` (changed origin binds no credential until "Trust this server"; redirects not followed) |
+| CL-05 | P0 | Gammu: the operator approves the canonical executable and config per session; identity is revalidated at each use and the send fails closed if it changed, is missing, is untrusted or is redirected. Fixed argument vector, body on stdin, scrubbed child environment | PASS (POSIX) | `GammuGatewayTest`, `ProcessTrustTest`; Windows ACL checks NOT VERIFIED; a same-user attacker and the check-then-run window remain (`risk.md`) |
+| CL-06 | P1 | Settings, templates and history are written off the FX thread by an ordered writer: latest snapshot wins, stale writes are dropped, opting out or deleting cannot resurrect records, flush on exit, failures reported | PASS | `OrderedWriterTest`, `AppPersistenceTest`, `ShutdownRaceTest` |
+| CL-07 | P1 | Android: optional SIM selection. "Device default" omits `simNumber`; otherwise a positive one-based integer. Narrowed to 1 to 3 by SIN-07. Included in the confirmation. A refused selection is reported, never replaced by another SIM | PASS | `ProviderOptionsTest` (omit, 1, 2, invalid values, provider refusal with exactly one request); against loopback fixtures and public docs only, never a real device |
+| CL-08 | P1 | Jasmin: optional priority 0-3 and routing tags under Advanced. Unset values are omitted. Tags influence server policy and do not guarantee a route. No headers, URL, callback or free parameters | PASS | `ProviderOptionsTest` (encoding, omission, invalid, injection, refusal mapping); against loopback fixtures and public docs only |
+| CL-09 | P1 | Lane C uses its own checksum-pinned Maven distribution; lanes A and B keep Maven 3.9.6 unchanged. Wrong-lane use fails closed | PASS | `maintained/` wrapper (Maven 3.10.3, SHA-256 pinned, SHA-512 and PGP checked), `scripts/lane.sh` refuses a mismatched wrapper, profile or JDK; lanes A/B verified on Maven 3.9.6 unchanged (`.tools/evidence/closeout/maven/`, `final5/*/mvn-version-*.txt`) |
+| CL-10 | P1 | Lane C launches with a direct `java --module-path ... --module sinyal/<main>` script (shell and PowerShell), not `javafx:run`. `javafx:run` stays for historical replay | PASS (Linux) | `run-maintained.sh`, `smoke-run-maintained.sh` (nested display, path with a space, `launch/launcher-xephyr.png`); PowerShell script parses and produces the same module path, NOT run on Windows |
+| CL-11 | P1 | UI: real-dialog, CRUD, caret insertion, overflow, keyboard traversal and focus tests; focus, long-content, dialog and 125/150/200 % captures; fully reviewed capture matrix for one lane | PASS with open items | `InteractionFlowTest` (10), `ScaledLayoutTest` (125/150/200 %), reviewed 90-image matrix and extra states in `final5/C-screens`; screen reader, Windows/macOS rendering NOT VERIFIED (`design/review.md`) |
+
+## B1 audit remediation (independent audit, 2026-12-23)
+
+An independent audit returned B1 with 24 findings (SIN-01 to SIN-24). This table states the requirement each one adds or corrects. It outranks older wording elsewhere in this file. Decisions: ADR [0013](adr/0013-transport-policy-and-deadline.md), [0014](adr/0014-simulation-only-replay-builds.md), [0015](adr/0015-outcome-evidence.md).
+
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| SIN-01 | P0 | Authenticated requests need verified https outside loopback, enforced at check, save, reload, trust, arm and dispatch, before any credential is read | PASS | `EndpointPolicyTest`, `TransportPolicyTest`, `ConfigTest`, `NoNetworkTest`, `TlsHandshakeTest` |
+| SIN-02 | P0 | One deadline covers the whole call including the body; on expiry the exchange is cancelled, the outcome is UNKNOWN, one request was sent and the send slot is free | PASS | `JdkHttpTransportTest` (stall, trickle, partial body, disconnect seen by the server, interrupt), `OutcomeEvidenceTest` |
+| SIN-03 | P0 | Vonage replies are validated as a whole; mixed, incomplete, inconsistent or unsupported replies are UNKNOWN; no provider text on screen | PASS | `OutcomeEvidenceTest`, `GatewayContractTest` |
+| SIN-04 | P0 | Gammu: "nothing was queued" only with proof; every other post-start problem is UNKNOWN | PASS | `GammuGatewayTest`, `SystemProcessRunnerTest` (a small Java child, never Gammu) |
+| SIN-05 | P0 | Historical builds simulate only, by construction; live capability is an explicit property of the maintained build | PASS | `BuildInfoTest`, `SimulationOnlyBuildTest`, jar check in `verify.sh`, `scripts/replay-isolated.sh` |
+| SIN-06 | P1 | Vonage `type` follows the estimated encoding; sender is up to 15 digits or up to 11 letters and digits | PASS | `OutcomeEvidenceTest`, `GatewayContractTest`, `ProviderOptionsTest` |
+| SIN-07 | P1 | Android, Jasmin and Twilio success needs the documented types, IDs and states. HTTP 408 is UNKNOWN whatever provider options, such as a SIM, are set | PASS | `OutcomeEvidenceTest`, `ProviderOptionsTest` (every SIM choice with every status class), `LiveSafetyFlowTest` (408 up to History). The vendors' real replies: NOT VERIFIED |
+| SIN-08 | P1 | Control characters anywhere in a number are refused, including at the ends | PASS | `PhoneNumberTest`, `InteractionFlowTest` (paste) |
+| SIN-09 | P1 | Overview separates attempts, accepted or queued, rejected, unavailable and unknown; parts are estimates | PASS | `BooksTest`, screenshots |
+| SIN-10 | P1 | Live Send is disabled with a visible reason until the recipient is allowed; the confirmation is masked by default with a deliberate reveal | PASS | `LiveSafetyFlowTest`, `InteractionFlowTest` (real dialog) |
+| SIN-11 | P1 | History opt-in is prospective; one startup read; entries expire during long sessions; leftovers are disclosed | PASS | `BooksTest`, `AppPersistenceTest`, `OrderedWriterTest` |
+| SIN-12 | P1 | No write after the folder lock is handed over; unsaved work is shown before the window closes | PASS | `OrderedWriterTest` (lock handover, retry, unsaved files), `AppPersistenceTest` |
+| SIN-13 | P1 | The maintained launchers take a validated data folder option that really reaches the application | PASS (Linux) | `scripts/smoke-run-maintained.sh`; PowerShell plan mode with `pwsh`, NOT VERIFIED on Windows |
+| SIN-14 | P1 | Verification fails on absent, malformed, missing, skipped, failed or duplicate results; CI runs lane C through it | PASS locally | `scripts/check-reports.py --self-test` (15 kinds of incomplete run); the hosted workflow has NEVER run |
+| SIN-15 | P1 | Every display-scale run keeps its own report | PASS | `surefire-reports-scaled-125/150/200`, checked by `check-reports.py` |
+| SIN-16 | P1 | Packages come from the maintained lane by default; wrong or stale inputs are refused | PASS (Linux) | `package-unix.sh`, `lane.sh` checks; PowerShell plan mode only |
+| SIN-17 | P1 | The packaged runtime can speak modern https and still refuses bad certificates | PASS (Linux) | `scripts/check-image-tls.sh`, including a runtime without `jdk.crypto.ec` that fails |
+| SIN-18 | P1 | Package smoke test proves which runtime ran and closes the window normally; real install stays open | PASS for the unpacked payload | `scripts/smoke-package.sh [--deb FILE]`; installing it: B2-09 |
+| SIN-19 | P1 | Platform and IDE prerequisites documented; other systems stay open | PASS for the text | Prerequisites and refusals (`ide.md`, `fetch-jdks.sh`). IDEs on Linux: B2-07. Windows and macOS: NOT VERIFIED |
+| SIN-20 | P1 | History keeps result and number visible when narrow; focus, keyboard and truncation evidence covers tables and wrapped text | PASS (Linux) | `KeyboardAccessTest`, `ScaledLayoutTest`, `StatesScreenshotTest`; screen reader NOT VERIFIED |
+| SIN-21 | P1 | Every bootstrap and shipped artifact is mapped and scanned | PASS | `scripts/advisory-map.py`, `advisory-map.tsv` |
+| SIN-22 | P2 | The provider form keeps profile, server, trust and live state in sight | PASS | `KeyboardAccessTest`, screenshots |
+| SIN-23 | P2 | The set of changes that turn live sending off is written down and matches the code | PASS | `LiveSafetyFlowTest`, paragraph below |
+| SIN-24 | P2 | Each provider says whether it is simulated, fixture-tested or hardware-tested | PASS for the labels | Provider form, `providers.md`, `uat-plan.md`; hardware and accounts: NOT VERIFIED |
+
+**Changes that turn live sending off:** choosing another provider; saving any edit to the provider in use (name, address, credential, sender, SIM, routing, command); removing any provider; "Forget credentials"; "Reset appearance and providers"; closing Sinyal. Theme, motion, text size and history settings do not: they cannot change where or how a message goes.
+
+## B2 corrections (repository, platforms, packaging)
+
+Defects found while preparing Gate B2. None adds a feature. Statuses and evidence for the whole gate: [b2-verification.md](b2-verification.md).
+
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| B2-01 | P1 | Text files keep LF on every system, so the lane checks and the jar do not depend on Git settings | PASS | Checkout with Windows Git settings: `lane.sh` refused the wrapper before, accepts it now |
+| B2-02 | P1 | The test suite can pass on Windows: only assertions about POSIX permission bits are left out there, none is skipped | PASS in emulation | `ProcessTrustTest`, `GammuGatewayTest` with a Windows JDK under Wine; real Windows NOT VERIFIED |
+| B2-03 | P1 | Gammu trust accepts a config owned by the current account on Windows too, where Java reports owners as `MACHINE\user`. The account is compared, not its name; an account that cannot be looked up is refused. Administrators count like root | PASS in emulation | the same |
+| B2-04 | P1 | A failed `jlink` or `jpackage` stops the Windows script; the macOS bundle gets a version macOS accepts | NOT VERIFIED | written from the OpenJDK source; needs both systems |
+| B2-05 | P1 | The package carries the license texts of OpenJFX and Gson | PASS (Linux) | `packaging/legal/`, `package-unix.sh` |
+| B2-06 | P1 | The hosted workflow starts by hand only until a hosted run has passed | PASS (static) | `verify.yml`, `CONTRIBUTING.md` |
+| B2-07 | P1 | IDEs import the project without errors: `module-info.java` lies at the source root, where Eclipse, VS Code and NetBeans look for it; NetBeans gets module-path Run and Debug actions | PASS (Linux) | `ide.md` |
+| B2-08 | P1 | Every provider form and every Settings tab, with the longest profile name: controls named, no cut text, list buttons whole at 800x600 with large text. The list never hides a profile's LIVE or "in use" mark | PASS (Linux) | `FormCoverageTest`; `design/review.md` |
+| B2-09 | P1 | Installing, upgrading, a failed upgrade, removing and purging the `.deb` work and keep the user's settings | PASS in a container | `scripts/test-deb-container.sh`; a real desktop NOT VERIFIED |
+| B2-10 | P1 | Gammu trust refuses an explicit config whose owner cannot be verified, for whatever reason (no owner on that file system, unreadable, access denied). Without a verified owner nothing is approved and nothing runs | PASS | `ProcessTrustTest`: a file system without owners, a missing file, a denied path, an unknown account. `GammuGatewayTest`: the fake process runner is never called |
+| B2-11 | P1 | `package-unix.sh` hands the installer step the image `jpackage` really makes: `Sinyal.app` on macOS, `Sinyal` on Linux. Without that image it stops | PASS for the paths, with stand-ins for the tools; a real DMG NOT VERIFIED | `scripts/test-package-paths.sh`, part of `verify.sh` |
+| B2-12 | P1 | Sinyal is under the MIT License. Packages carry the text and name the public maintainer; the `.deb` has the contact address the owner supplied | PASS for the `.deb` in a container; MSI and DMG NOT VERIFIED | `LICENSE`, `scripts/test-deb-container.sh` |
+| B2-13 | P2 | The macOS bundle version cannot collide with a later release | Decided: no public DMG before 1.0.0. A real DMG NOT VERIFIED | `adr/0016-macos-bundle-version.md` |
+
+## B2 completion (independent audit of the corrected candidate, 2026-12-24)
+
+The audit confirmed B2-10 and B2-11 and returned the candidate for the findings below (R1 to R14). Each local defect was first shown by a failing test. Where a row here says more than an older row, this one holds.
+
+| ID | Audit | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|---|
+| BC-01 | R1 | P0 | "Reset appearance and providers" resets theme, motion, text size and provider profiles, and forgets unsaved provider edits, credentials, approvals and allowed destinations. History, the choice to keep it, its age limit and templates stay, also after a restart. Only the Privacy tab deletes saved history, after a question | PASS | `SettingsResetFlowTest`, `ConfigTest` |
+| BC-02 | R2 | P0 | A credential has one source, chosen by Save: the typed value or the environment variable. The other one is never used in its place. The form names the source in use, never its value. "Forget credentials" also drops typed values that were not saved | PASS | `CredentialSourceFlowTest`, `ConfigTest` |
+| BC-03 | R3 | P0 | Every live send that ended UNKNOWN is remembered until Sinyal closes, as a keyed hash of number and text. The same number and text warn again whatever happened in between and whichever provider is used. When the memory is full, every live send warns | PASS | `PendingSendFlowTest`, `UnresolvedSendsTest`. Limits: ADR 0018 |
+| BC-04 | R4 | P0 | While a send runs, the provider in use cannot be switched, edited, removed or reset, whatever screen asks. Turning live sending off always works | PASS | `PendingSendFlowTest` (a held fake gateway; success, exception, timeout) |
+| BC-05 | R5 | P1 | Settings, Overview and History show the current state: provider count and live state, history choice and age limit, dates after midnight and after 24 hours. A provider named "All" can be filtered | PASS | `CurrentStateFlowTest` (a clock the test moves) |
+| BC-06 | R6 | P1 | The Messaging tab separates the 160-character limit of Sinyal from the units that decide the number of parts, with examples | PASS | `CurrentStateFlowTest`, `SegmentEstimatorTest` |
+| BC-07 | R6 | P1 | Philippine mobile numbers are 09 plus nine digits, or 0813, 0817, 0895, 0896, 0897 or 0898 plus seven; every other 08 number is refused ([ADR 0017](adr/0017-philippine-mobile-prefixes.md)) | PASS | `PhoneNumberTest` (all 100 prefixes 0800 to 0899) |
+| BC-08 | R7 | P1 | "Deleted" is said when the disk confirms it; a failure says what stays and what to do. Local files are read strictly: exact types, whole schema numbers, no duplicate ids. A file too large to be read back is never written | PASS | `DeleteFlowTest` (real dialogs), `BooksTest`, `StorageTest`, `ConfigTest`, `OrderedWriterTest` |
+| BC-09 | R14 | P0 | A build can send only if it says both `live=true` and lane `maintained` | PASS | `BuildInfoTest`, `SimulationOnlyBuildTest` |
+
+## Cross-artifact analysis (Gate A)
+
+Conflicts and gaps found while reading the brief against the framework, the machine and Maven Central:
+
+1. **Reference path.** The brief says the files live in a private reference directory; they first sat, untracked, in the project folder. Resolved in B1: files hash-verified and moved out; the repo no longer depends on them; only the two SVGs live in resources.
+2. **No JDK 17 installed; global installs forbidden.** Resolved by ADR 0006 (two local lanes).
+3. **Module name.** The mandated package contains a digit-terminated component, which `-Xlint:all -Werror` rejects as a module name. Resolved by ADR 0001 (module `sinyal`).
+4. **Test tooling vs the cutoff.** TestFX 4.0.18 (2024-02-07) and Monocle 17.0.10 (2024-02-11) are *after* 2024-01-26. TestFX 4.0.17 is before, but pulls JUnit 4, Mockito and old Monocle. B0 uses plain `Platform.startup` for a display lane instead. Consequence: there is no headless JavaFX lane yet; the FX tests are skipped when no display exists, and that gap is NOT VERIFIED, not hidden.
+5. **Maven wrapper plugin.** `maven-wrapper-plugin` 3.2.0's jar is dated 2023-03-08; one POM copy on Central shows a 2025 re-upload date. The wrapper was generated once with it; no build uses it. Recorded in `baseline.md`.
+6. **Brief says "JDK HttpClient"** but B0 has no network code; `java.net.http` is added in B1 together with the first adapter.
+7. **"Task/Service" vs headless tests.** JavaFX `Task` needs the toolkit. The single-flight rule lives in plain Java so it can be tested without a display; the `Task` wrapper is tested in the display lane.
+8. **Placeholders.** The brief forbids placeholder navigation in the final candidate. B0 shows Templates/History/five providers as honest "not available yet" states; B1 must replace every one. Tracked in the rows above.
+9. **Legal.** Local-only personal-data handling (recipient numbers) is noted in `risk.md`; no legal conformity is claimed.

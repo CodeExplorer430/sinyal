@@ -1,0 +1,55 @@
+package io.github.codeexplorer430.sinyal.ui.components;
+
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+/** Inline message with icon, bold title and body. Tone is also spelled out in the icon, not only the colour. */
+public final class Banner extends HBox {
+
+    /** What the banner is telling you. */
+    public enum Tone {
+        INFO("info", Icons.INFO, "muted"),
+        OK("ok", Icons.CHECK, "ok"),
+        WARN("warn", Icons.ALERT, "warn"),
+        DANGER("danger", Icons.ALERT, "danger");
+
+        private final String style;
+        private final Icons icon;
+        private final String iconStyle;
+
+        Tone(String style, Icons icon, String iconStyle) {
+            this.style = style;
+            this.icon = icon;
+            this.iconStyle = iconStyle;
+        }
+    }
+
+    private final VBox text = new VBox(2);
+    private final Label title = new Label();
+    private final Label body = new Label();
+
+    public Banner(Tone tone, String titleText, String bodyText) {
+        getStyleClass().addAll("banner", tone.style);
+        title.getStyleClass().add("banner-title");
+        title.setWrapText(true);
+        body.setWrapText(true);
+        text.getChildren().add(title);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        getChildren().addAll(tone.icon.node(18, tone.iconStyle), text);
+        set(titleText, bodyText);
+    }
+
+    public void set(String titleText, String bodyText) {
+        title.setText(titleText);
+        title.setVisible(!titleText.isEmpty());
+        title.setManaged(!titleText.isEmpty());
+        body.setText(bodyText);
+        text.getChildren().remove(body);
+        if (!bodyText.isEmpty()) {
+            text.getChildren().add(body);
+        }
+        setAccessibleText((titleText + ". " + bodyText).strip());
+    }
+}

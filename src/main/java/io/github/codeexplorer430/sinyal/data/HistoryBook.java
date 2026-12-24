@@ -1,0 +1,262 @@
+package io.github.codeexplorer430.sinyal.data;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.provider.ProviderType;
+import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
+import io.github.codeexplorer430.sinyal.storage.LoadResult;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
+/**
+ * Send history, newest first. Lives in memory. Only records made while saving is on are written to
+ * disk: turning it on never reaches back to earlier ones. Entries older than the retention window are
+ * dropped on load, on every change and whenever {@link #expire} is called.
+ */
+public final class HistoryBook {
+
+    public static final int MAX_ENTRIES = 1000;
+    private static final String SAVE_FAILED = "History could not be saved to disk. Until that works, new entries last for this session "
+            + "only and an entry you deleted may come back. Sinyal tries again with the next change and when you close it.";
+
+    private final ObservableList<HistoryEntry> entries = FXCollections.observableArrayList();
+    private final ReadOnlyStringWrapper notice = new ReadOnlyStringWrapper("");
+    private final JsonFileStore file;
+    private final Clock clock;
+    private final Supplier<String> ids;
+    /** Records made while saving was off, or kept after it was turned off. Never written. */
+    private final Set<String> sessionOnly = new HashSet<>();
+    private boolean persistent;
+    private boolean fileRemoved;
+    private int retentionDays = 30;
+
+    public HistoryBook(JsonFileStore file, Clock clock) {
+        this(file, clock, () -> "h-" + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    public HistoryBook(JsonFileStore file, Clock clock, Supplier<String> ids) {
+        this.file = file;
+        this.clock = clock;
+        this.ids = ids;
+    }
+
+    public ObservableList<HistoryEntry> entries() {
+        return entries;
+    }
+
+    public ReadOnlyStringProperty noticeProperty() {
+        return notice.getReadOnlyProperty();
+    }
+
+    public boolean isPersistent() {
+        return persistent;
+    }
+
+    public int retentionDays() {
+        return retentionDays;
+    }
+
+    /** The one read at startup. Writes nothing unless entries expired. */
+    public void start(boolean persist, int days) {
+        persistent = persist;
+        retentionDays = days;
+        load();
+        if (hasLeftoverFile()) {
+            notice.set("A saved history file is still in the data folder although saving is off. Turn saving on to use it "
+                    + "again, or delete history.json by hand.");
+        }
+    }
+
+    /** A saved file from before, while saving is off. Sinyal leaves it alone. */
+    public boolean hasLeftoverFile() {
+        return !persistent && file != null && file.file().toFile().exists();
+    }
+
+    /** Opting out deletes the file at once. Opting in saves what is recorded from now on. */
+    public void configure(boolean persist, int days) {
+        boolean wasPersistent = persistent;
+        persistent = persist;
+        retentionDays = days;
+        expire();
+        if (persist) {
+            if (!wasPersistent && !fileRemoved) {
+                load();
+            }
+            String recovered = notice.get();
+            save(List.of());
+            notice.set(recovered);
+        } else if (wasPersistent) {
+            entries.forEach(e -> sessionOnly.add(e.id()));
+            deleteFile(() -> { });
+        }
+    }
+
+    public HistoryEntry record(Instant at, String alias, ProviderType type, String maskedRecipient, int segments,
+                               DeliveryStatus status) {
+        HistoryEntry entry = new HistoryEntry(ids.get(), at, alias, type, maskedRecipient, segments, status);
+        if (!persistent) {
+            sessionOnly.add(entry.id());
+        }
+        entries.add(0, entry);
+        while (entries.size() > MAX_ENTRIES) {
+            entries.remove(entries.size() - 1);
+        }
+        expire();
+        forgetRemoved();
+        save(List.of());
+        return entry;
+    }
+
+    /** @param onDeleted runs once the entry is gone, on disk either; a failed write sets the notice instead */
+    public boolean delete(String id, Runnable onDeleted) {
+        boolean wasSaved = persistent && !sessionOnly.contains(id);
+        boolean removed = entries.removeIf(e -> e.id().equals(id));
+        if (removed) {
+            forgetRemoved();
+            if (wasSaved) {
+                save(List.of(onDeleted));
+            } else {
+                onDeleted.run();
+            }
+        }
+        return removed;
+    }
+
+    /** @param onCleared runs once nothing is left, on disk either; a failed delete sets the notice instead */
+    public void clear(Runnable onCleared) {
+        entries.clear();
+        sessionOnly.clear();
+        if (persistent) {
+            deleteFile(onCleared);
+        } else {
+            onCleared.run();
+        }
+    }
+
+    /** Drops entries older than the retention window. */
+    public void expire() {
+        Instant cutoff = clock.instant().minus(Duration.ofDays(retentionDays));
+        if (entries.removeIf(e -> e.at().isBefore(cutoff))) {
+            forgetRemoved();
+            save(List.of());
+        }
+    }
+
+    private void forgetRemoved() {
+        sessionOnly.retainAll(entries.stream().map(HistoryEntry::id).collect(Collectors.toSet()));
+    }
+
+    private void load() {
+        notice.set("");
+        if (file == null || !persistent) {
+            return;
+        }
+        LoadResult result = file.load();
+        if (result.status() == LoadResult.Status.RECOVERED) {
+            notice.set(result.note() + " History starts empty.");
+            return;
+        }
+        if (result.status() == LoadResult.Status.OK) {
+            JsonElement list = result.data().get("entries");
+            if (list != null && list.isJsonArray()) {
+                for (JsonElement e : list.getAsJsonArray()) {
+                    if (entries.size() < MAX_ENTRIES && e.isJsonObject()) {
+                        restore(e.getAsJsonObject());
+                    }
+                }
+            }
+            entries.sort(Comparator.comparing(HistoryEntry::at).reversed());
+            expire();
+        }
+    }
+
+    private void restore(JsonObject o) {
+        try {
+            String id = text(o, "id");
+            ProviderType type = ProviderType.valueOf(text(o, "type"));
+            DeliveryStatus status = DeliveryStatus.valueOf(text(o, "status"));
+            String masked = text(o, "to");
+            String alias = text(o, "provider");
+            JsonPrimitive parts = o.getAsJsonPrimitive("segments");
+            int segments = parts.isNumber() ? Integer.parseInt(parts.getAsString()) : 0; // as written: 1.9 is not 1
+            Instant at = Instant.parse(text(o, "at"));
+            // Anything that does not look like a masked number is dropped rather than shown.
+            if (!masked.matches("[+0-9•]{6,20}") || masked.chars().filter(Character::isDigit).count() > 6
+                    || alias.length() > 40
+                    || alias.chars().anyMatch(Character::isISOControl) || segments < 1 || segments > 10 || id.isBlank()
+                    || entries.stream().anyMatch(x -> x.id().equals(id))) {
+                return;
+            }
+            entries.add(new HistoryEntry(id, at, alias, type, masked, segments, status));
+        } catch (RuntimeException e) {
+            // damaged record: skipped
+        }
+    }
+
+    /** Text only: a number or a list in its place is a damaged record, not something to convert. */
+    private static String text(JsonObject o, String key) {
+        JsonPrimitive value = o.getAsJsonPrimitive(key);
+        if (!value.isString()) {
+            throw new IllegalArgumentException(key);
+        }
+        return value.getAsString();
+    }
+
+    private void save(List<Runnable> onSaved) {
+        if (file == null || !persistent) {
+            onSaved.forEach(Runnable::run);
+            return;
+        }
+        JsonArray array = new JsonArray();
+        for (HistoryEntry e : entries) {
+            if (sessionOnly.contains(e.id())) {
+                continue;
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("id", e.id());
+            o.addProperty("at", e.at().toString());
+            o.addProperty("provider", e.providerAlias());
+            o.addProperty("type", e.providerType().name());
+            o.addProperty("to", e.maskedRecipient());
+            o.addProperty("segments", e.segments());
+            o.addProperty("status", e.status().name());
+            array.add(o);
+        }
+        JsonObject root = new JsonObject();
+        root.add("entries", array);
+        notice.set("");
+        fileRemoved = false;
+        List<Runnable> done = new java.util.ArrayList<>(onSaved);
+        done.add(() -> {
+            if (SAVE_FAILED.equals(notice.get())) {
+                notice.set(""); // a retry worked
+            }
+        });
+        file.saveLater(root, done, e -> notice.set(SAVE_FAILED));
+    }
+
+    private void deleteFile(Runnable onDeleted) {
+        fileRemoved = true; // a delete may still be queued: never read the old file back in the meantime
+        notice.set("");
+        if (file == null) {
+            onDeleted.run();
+            return;
+        }
+        file.deleteLater(onDeleted, e -> notice.set("The saved history file could not be deleted. Remove it by hand from the data folder."));
+    }
+}

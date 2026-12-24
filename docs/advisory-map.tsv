@@ -1,0 +1,265 @@
+path	coordinate	sha256	stages	advisories
+aopalliance/aopalliance/1.0/aopalliance-1.0.jar	aopalliance:aopalliance:1.0	0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08	A/B build	-
+boot/plexus-classworlds-2.12.2.jar	org.codehaus.plexus:plexus-classworlds:2.12.2	7aa884e2cd9f300693b151b19ed3197ad2ac1c4bc3f730929b372fda6e36bfa6	C Maven itself	-
+com/github/cliftonlabs/json-simple/3.0.2/json-simple-3.0.2.jar	com.github.cliftonlabs:json-simple:3.0.2	fda65a9ad0e1ac0c88987106e89aa4d8b2a2495e7e042371efa83813f65b7295	C launcher	-
+com/github/luben/zstd-jni/1.5.7-6/zstd-jni-1.5.7-6.jar	com.github.luben:zstd-jni:1.5.7-6	8d6feb1da335f3ab13c584c613e23c7b3c61b392e37956872057baf8f0ca1d6f	C launcher	-
+com/github/luben/zstd-jni/1.5.7-9/zstd-jni-1.5.7-9.jar	com.github.luben:zstd-jni:1.5.7-9	087d02f39a46ab79b18f883ac7c3a3d6c2df1fd3bf7eaafeade699e0743d0dbe	C build, C launcher, C package	-
+com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar	com.google.code.findbugs:jsr305:3.0.2	766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7	A/B build	-
+com/google/code/gson/gson/2.10.1/gson-2.10.1.jar	com.google.code.gson:gson:2.10.1	4241c14a7727c34feea6507ec801318a3d4a90f070e4525681079fb94ee4c593	A/B build	-
+com/google/code/gson/gson/2.15.0/gson-2.15.0.jar	com.google.code.gson:gson:2.15.0	96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d	C build, C launcher, C package, shipped in C image	-
+com/google/errorprone/error_prone_annotations/2.1.3/error_prone_annotations-2.1.3.jar	com.google.errorprone:error_prone_annotations:2.1.3	03d0329547c13da9e17c634d1049ea2ead093925e290567e1a364fd6b1fc7ff8	A/B build	-
+com/google/errorprone/error_prone_annotations/2.50.0/error_prone_annotations-2.50.0.jar	com.google.errorprone:error_prone_annotations:2.50.0	4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a	C build, C launcher, C package	-
+com/google/guava/guava/25.1-android/guava-25.1-android.jar	com.google.guava:guava:25.1-android	f7b8f8fed176b9cf6831b98cb07320d7fbe91d99b29999f752c3821dfe45bdc8	A/B build	GHSA-5mg8-w23w-74h3 GHSA-7g45-4rm6-3mm3 GHSA-xxph-c9ww-hj94
+com/google/inject/guice/4.2.1/guice-4.2.1-no_aop.jar	com.google.inject:guice:4.2.1	158fd8f52d2a4b4ce4293ac2b833bb2427f5ddfe30df4ae0fd4675a1038a3b79	A/B build	-
+com/google/j2objc/j2objc-annotations/1.1/j2objc-annotations-1.1.jar	com.google.j2objc:j2objc-annotations:1.1	2994a7eb78f2710bd3d3bfb639b2c94e219cedac0d4d084d516e78c16dddecf6	A/B build	-
+com/thoughtworks/qdox/qdox/2.0-M9/qdox-2.0-M9.jar	com.thoughtworks.qdox:qdox:2.0-M9	ee2f7fa60b6ef3151f1bb0a242e0bacb832ff29f3ee8fd3da61d26d8608bc1bc	A/B build	-
+com/thoughtworks/qdox/qdox/2.0.3/qdox-2.0.3.jar	com.thoughtworks.qdox:qdox:2.0.3	ff70c10165714fe9546c418a65d74ecd5d57623ba408cecde9428f0a609b5d1c	A/B build	-
+com/thoughtworks/qdox/qdox/2.2.0/qdox-2.2.0.jar	com.thoughtworks.qdox:qdox:2.2.0	c260c3230b2340af97d54bf01f7f67ebc57c901922736c881bb11cb981302be2	C build, C launcher, C package	-
+commons-beanutils/commons-beanutils/1.9.4/commons-beanutils-1.9.4.jar	commons-beanutils:commons-beanutils:1.9.4	7d938c81789028045c08c065e94be75fc280527620d5bd62b519d5838532368a	C launcher	GHSA-wxr5-93ph-8wr9
+commons-codec/commons-codec/1.19.0/commons-codec-1.19.0.jar	commons-codec:commons-codec:1.19.0	5c3881e4f556855e9c532927ee0c9dfde94cc66760d5805c031a59887070af5f	C build, C launcher, C package	-
+commons-collections/commons-collections/3.2.2/commons-collections-3.2.2.jar	commons-collections:commons-collections:3.2.2	eeeae917917144a68a741d4c0dff66aa5c5c5fd85593ff217bced3fc8ca783b8	C launcher	-
+commons-io/commons-io/2.11.0/commons-io-2.11.0.jar	commons-io:commons-io:2.11.0	961b2f6d87dbacc5d54abf45ab7a6e2495f89b75598962d8c723cea9bc210908	A/B build, C build, C launcher, C package	GHSA-78wr-2p64-hpwj
+commons-io/commons-io/2.15.0/commons-io-2.15.0.jar	commons-io:commons-io:2.15.0	a328dad730921d197b6a9b195dffa00e41c974c2dac8fe37e84d31706bca7792	A/B build	-
+commons-io/commons-io/2.21.0/commons-io-2.21.0.jar	commons-io:commons-io:2.21.0	7d643a2afea8b058b762aa6fb90e5b256f6c729739f8b3784c3370ddc609e88d	C launcher	-
+commons-io/commons-io/2.22.0/commons-io-2.22.0.jar	commons-io:commons-io:2.22.0	2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758	C build, C launcher, C package	-
+commons-io/commons-io/2.6/commons-io-2.6.jar	commons-io:commons-io:2.6	f877d304660ac2a142f3865badfc971dec7ed73c747c7f8d5d2f5139ca736513	A/B build	GHSA-78wr-2p64-hpwj GHSA-gwrp-pvrq-jmwv
+commons-logging/commons-logging/1.2/commons-logging-1.2.jar	commons-logging:commons-logging:1.2	daddea1ea0be0f56978ab3006b8ac92834afeefbd9b7e4e6316fca57df0fa636	C launcher	-
+javax/annotation/jsr250-api/1.0/jsr250-api-1.0.jar	javax.annotation:jsr250-api:1.0	a1a922d0d9b6d183ed3800dfac01d1e1eb159f0e8c6f94736931c1def54a941f	A/B build	-
+javax/enterprise/cdi-api/1.0/cdi-api-1.0.jar	javax.enterprise:cdi-api:1.0	1f10b2204cc77c919301f20ff90461c3df1b6e6cb148be1c2d22107f4851d423	A/B build	-
+javax/inject/javax.inject/1/javax.inject-1.jar	javax.inject:javax.inject:1	91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff	A/B build, C build, C launcher, C package	-
+lib/aopalliance-1.0.jar	aopalliance:aopalliance:1.0	0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08	C Maven itself	-
+lib/asm-9.11.1.jar	org.ow2.asm:asm:9.11.1	ae4e6e10d59d0a1500317764b21881ad883f8550e33c66e6142f7032c6fb566c	C Maven itself	-
+lib/commons-cli-1.11.0.jar	commons-cli:commons-cli:1.11.0	8f7f8605d68e15bf32db61ec94eac6fdafc51b1bdbe1e0e0802b57d23f387792	C Maven itself	-
+lib/commons-codec-1.23.0.jar	commons-codec:commons-codec:1.23.0	47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b	C Maven itself	-
+lib/commons-logging-1.4.0.jar	commons-logging:commons-logging:1.4.0	d175dbd751dd782a63bde28c7a039520e971f25e84b79c19b8435edc3603e0dc	C Maven itself	-
+lib/error_prone_annotations-2.50.0.jar	com.google.errorprone:error_prone_annotations:2.50.0	4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a	C Maven itself	-
+lib/failureaccess-1.0.3.jar	com.google.guava:failureaccess:1.0.3	cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb	C Maven itself	-
+lib/gson-2.15.0.jar	com.google.code.gson:gson:2.15.0	96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d	C Maven itself	-
+lib/guava-33.8.0-jre.jar	com.google.guava:guava:33.8.0-jre	97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161	C Maven itself	-
+lib/guice-5.1.0-classes.jar	com.google.inject:guice:5.1.0	142ad4475e19524d2fe3ac995b3f7cbc962fc726f2edb9dbdccc61feab9b2bf9	C Maven itself	-
+lib/httpclient-4.5.14.jar	org.apache.httpcomponents:httpclient:4.5.14	c8bc7e1c51a6d4ce72f40d2ebbabf1c4b68bfe76e732104b04381b493478e9d6	C Maven itself	-
+lib/httpcore-4.4.16.jar	org.apache.httpcomponents:httpcore:4.4.16	6c9b3dd142a09dc468e23ad39aad6f75a0f2b85125104469f026e52a474e464f	C Maven itself	-
+lib/jakarta.annotation-api-1.3.5.jar	jakarta.annotation:jakarta.annotation-api:1.3.5	85fb03fc054cdf4efca8efd9b6712bbb418e1ab98241c4539c8585bbc23e1b8a	C Maven itself	-
+lib/javax.inject-1.jar	javax.inject:javax.inject:1	91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff	C Maven itself	-
+lib/jspecify-1.0.1.jar	org.jspecify:jspecify:1.0.1	070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66	C Maven itself	-
+lib/maven-artifact-3.10.3.jar	org.apache.maven:maven-artifact:3.10.3	e5044315a2f99866089144f7862d257480f01f167f6c428d6b75f4f369bc01f7	C Maven itself	-
+lib/maven-builder-support-3.10.3.jar	org.apache.maven:maven-builder-support:3.10.3	32444a6d18ba51082aca43e59a98198b02b4d65d78d49d967a5bf6a968478dff	C Maven itself	-
+lib/maven-compat-3.10.3.jar	org.apache.maven:maven-compat:3.10.3	249261663ab6157e0907a9266ee8547a8af9343e32c585a4b1472aac0009ecf0	C Maven itself	-
+lib/maven-core-3.10.3.jar	org.apache.maven:maven-core:3.10.3	d1ef57a40d37094cc111f4ef6f9ed01ab9dedff5d07c6c397914114078a00500	C Maven itself	-
+lib/maven-embedder-3.10.3.jar	org.apache.maven:maven-embedder:3.10.3	78819d1544d079c28f9699421abdd99533131a852b2ef36cabb4564ba1d1ee7c	C Maven itself	-
+lib/maven-jline-3.10.3.jar	org.apache.maven:maven-jline:3.10.3	48dd6b989c95a3f1c87c5d7a8816abd0dd842549adb0976a7f8e5629216bfa9d	C Maven itself	-
+lib/maven-model-3.10.3.jar	org.apache.maven:maven-model:3.10.3	aa4c9c86469b754962e32b025f15fa5debe544123e162afdec77639401c99b38	C Maven itself	-
+lib/maven-model-builder-3.10.3.jar	org.apache.maven:maven-model-builder:3.10.3	bedde5fe97be6613065ab62714bc1cd2175af48e416f6167d131b7afecfa8d69	C Maven itself	-
+lib/maven-plugin-api-3.10.3.jar	org.apache.maven:maven-plugin-api:3.10.3	e39f2d5ba75151f7c165c15ae2c2542893d9d28c9ea40577468adaac730fb98d	C Maven itself	-
+lib/maven-repository-metadata-3.10.3.jar	org.apache.maven:maven-repository-metadata:3.10.3	7aada7ece98a409ae5b8b52bd50f5b8418014b356cd64ada8baeb110aefbb6bd	C Maven itself	-
+lib/maven-resolver-api-2.0.27.jar	org.apache.maven.resolver:maven-resolver-api:2.0.27	336cebe6c14baa755b656701681eaa34b501145212f504a5b71b5a4b480a67b9	C Maven itself	-
+lib/maven-resolver-connector-basic-2.0.27.jar	org.apache.maven.resolver:maven-resolver-connector-basic:2.0.27	c768094a7f54237646de7220334d6e6f9cb3d4d711b76ef3fc9b5b482134538e	C Maven itself	-
+lib/maven-resolver-impl-2.0.27.jar	org.apache.maven.resolver:maven-resolver-impl:2.0.27	11e879d1f305c0dcbe3231f49dda878991b5abbbc55d65d5fcf6bb1e82a15379	C Maven itself	-
+lib/maven-resolver-named-locks-2.0.27.jar	org.apache.maven.resolver:maven-resolver-named-locks:2.0.27	81f2b4a0f3a17094020cb8ff4a57e59761539b77b8215c459cde543e3dabc62e	C Maven itself	-
+lib/maven-resolver-provider-3.10.3.jar	org.apache.maven:maven-resolver-provider:3.10.3	eda37dd932ee9dca3c8c6ff2f233b844b0191609111821310ed6a5d89a04ad96	C Maven itself	-
+lib/maven-resolver-spi-2.0.27.jar	org.apache.maven.resolver:maven-resolver-spi:2.0.27	3c99c26d631d3b1595e243543cb313968c2edffe7633ca4bf7d322de1203e22c	C Maven itself	-
+lib/maven-resolver-transport-apache-2.0.27.jar	org.apache.maven.resolver:maven-resolver-transport-apache:2.0.27	c65931a15c2495fd3b575615c177bec851d2c492febd1b128a0c73ec39501e29	C Maven itself	-
+lib/maven-resolver-transport-file-2.0.27.jar	org.apache.maven.resolver:maven-resolver-transport-file:2.0.27	91b4eb3e8cda0b451ee2a3d840715e7d5377307bfa063edabe1418c9917e512c	C Maven itself	-
+lib/maven-resolver-transport-wagon-2.0.27.jar	org.apache.maven.resolver:maven-resolver-transport-wagon:2.0.27	05c78796c7cd89e238ec0b7dfb5bd6282810c9190d14e12456bdc996786ad102	C Maven itself	-
+lib/maven-resolver-util-2.0.27.jar	org.apache.maven.resolver:maven-resolver-util:2.0.27	132108fc95454967c93ed68630a23ece30d0f30539c3f37edef405662f2fe9dd	C Maven itself	-
+lib/maven-settings-3.10.3.jar	org.apache.maven:maven-settings:3.10.3	7b4e96b71cc4cd34e0e32ac094699910bc749be1ea2f2483bbd55810b9f79c69	C Maven itself	-
+lib/maven-settings-builder-3.10.3.jar	org.apache.maven:maven-settings-builder:3.10.3	32962eec3aef215cd7af2795d17440ae6afcf6234537d8e76faaa4346a76d94d	C Maven itself	-
+lib/maven-slf4j-provider-3.10.3.jar	org.apache.maven:maven-slf4j-provider:3.10.3	e751a06cf4c550c95e8ad901ea5e69596aa436127ec7c243d99df08bc112012a	C Maven itself	-
+lib/org.eclipse.sisu.inject-1.1.2.jar	org.eclipse.sisu:org.eclipse.sisu.inject:1.1.2	6e1b54f45c95627d02808979a3357f6d937088739668feea552c825c6cbbe07f	C Maven itself	-
+lib/org.eclipse.sisu.plexus-1.1.2.jar	org.eclipse.sisu:org.eclipse.sisu.plexus:1.1.2	fc3753740258c74ef9ee26bb8b0b23215da03dc6d32d0c5f1a2d1fd40017e117	C Maven itself	-
+lib/plexus-cipher-2.0.jar	org.codehaus.plexus:plexus-cipher:2.0	9a7f1b5c5a9effd61eadfd8731452a2f76a8e79111fac391ef75ea801bea203a	C Maven itself	-
+lib/plexus-component-annotations-2.2.0.jar	org.codehaus.plexus:plexus-component-annotations:2.2.0	50edb93c73786e62822b4fe1336e22880fdf147191373cf5c911370e16748fcf	C Maven itself	-
+lib/plexus-interpolation-1.30.1.jar	org.codehaus.plexus:plexus-interpolation:1.30.1	2eae20215d286bc263e13583c4235544ce306a501c93f2001e6fc6e33d8f78e9	C Maven itself	-
+lib/plexus-sec-dispatcher-2.0.jar	org.codehaus.plexus:plexus-sec-dispatcher:2.0	873139960c4c780176dda580b003a2c4bf82188bdce5bb99234e224ef7acfceb	C Maven itself	-
+lib/plexus-utils-3.7.0.jar	org.codehaus.plexus:plexus-utils:3.7.0	89f182529e4919ff6206481b42a6f36984ef8368c2c9fbb2f0b729d72cbe0c2b	C Maven itself	-
+lib/slf4j-api-2.0.20.jar	org.slf4j:slf4j-api:2.0.20	7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439	C Maven itself	-
+lib/wagon-file-3.5.3.jar	org.apache.maven.wagon:wagon-file:3.5.3	afc9216fa97b78dad227b4a8d4d67b9897bf113a57f80598d62993841113e103	C Maven itself	-
+lib/wagon-http-3.5.3.jar	org.apache.maven.wagon:wagon-http:3.5.3	d2b6e48c9fcbe579e1858c622d14464011ff265fa6e28e794004a6882154a509	C Maven itself	-
+lib/wagon-http-shared-3.5.3.jar	org.apache.maven.wagon:wagon-http-shared:3.5.3	8e7da766f55164fde8779aaaa125832506c2848cab4876b5305138873e28037f	C Maven itself	-
+lib/wagon-provider-api-3.5.3.jar	org.apache.maven.wagon:wagon-provider-api:3.5.3	5e72000338945ed3e96f8e4f578d1d0672e1af7e19c0e9014197ae5b31af3ef4	C Maven itself	-
+org/apache/commons/commons-compress/1.16.1/commons-compress-1.16.1.jar	org.apache.commons:commons-compress:1.16.1	a20d8e45315abbe07faf952e095817b9925f38c4fc39e8a211c7d072702e97eb	A/B build	GHSA-4g9r-vxhx-9pgx GHSA-53x6-4x5p-rrvv GHSA-7hfm-57qf-j43q GHSA-crv7-7245-f45f GHSA-hrmr-f5m6-m9pq GHSA-mc84-pj99-q6hh GHSA-xqfj-vm6h-2x34
+org/apache/commons/commons-compress/1.21/commons-compress-1.21.jar	org.apache.commons:commons-compress:1.21	6aecfd5459728a595601cfa07258d131972ffc39b492eb48bdd596577a2f244a	A/B build	GHSA-4265-ccf5-phj5 GHSA-4g9r-vxhx-9pgx
+org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar	org.apache.commons:commons-compress:1.28.0	e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca	C build, C launcher, C package	-
+org/apache/commons/commons-digester3/3.2/commons-digester3-3.2.jar	org.apache.commons:commons-digester3:3.2	1c150e3d2df4b4237b47e28fea2079fb0da324578d5cca6a5fed2e37a62082ec	C launcher	-
+org/apache/commons/commons-exec/1.3/commons-exec-1.3.jar	org.apache.commons:commons-exec:1.3	cb49812dc1bfb0ea4f20f398bcae1a88c6406e213e67f7524fb10d4f8ad9347b	A/B build	-
+org/apache/commons/commons-lang3/3.12.0/commons-lang3-3.12.0.jar	org.apache.commons:commons-lang3:3.12.0	d919d904486c037f8d193412da0c92e22a9fa24230b9d67a57855c5c31c7e94e	A/B build	GHSA-j288-q9x7-2f5v
+org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar	org.apache.commons:commons-lang3:3.18.0	4eeeae8d20c078abb64b015ec158add383ac581571cddc45c68f0c9ae0230720	C build, C launcher, C package	-
+org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.jar	org.apache.commons:commons-lang3:3.20.0	69e5c9fa35da7a51a5fd2099dfe56a2d8d32cf233e2f6d770e796146440263f4	C launcher	-
+org/apache/commons/commons-lang3/3.8.1/commons-lang3-3.8.1.jar	org.apache.commons:commons-lang3:3.8.1	dac807f65b07698ff39b1b07bfef3d87ae3fd46d91bbf8a2bc02b2a831616f68	A/B build	GHSA-j288-q9x7-2f5v
+org/apache/commons/commons-text/1.12.0/commons-text-1.12.0.jar	org.apache.commons:commons-text:1.12.0	de023257ff166044a56bd1aa9124e843cd05dac5806cc705a9311f3556d5a15f	C launcher	-
+org/apache/maven/doxia/doxia-core/2.0.0/doxia-core-2.0.0.jar	org.apache.maven.doxia:doxia-core:2.0.0	939183cf5ced6741745b2475a4adf78ca85885ee0dad6dae28dd3f25bd447ff3	C launcher	-
+org/apache/maven/doxia/doxia-integration-tools/2.0.0/doxia-integration-tools-2.0.0.jar	org.apache.maven.doxia:doxia-integration-tools:2.0.0	4aee72f9b30b507964c2f52b63f70e7b41fb9d957359cb5dc13c428abb4b6189	C launcher	-
+org/apache/maven/doxia/doxia-module-apt/2.0.0/doxia-module-apt-2.0.0.jar	org.apache.maven.doxia:doxia-module-apt:2.0.0	f4a846c448ca85358279184a310f6ee3f46fa39688f74a72961c1bfe222f28a6	C launcher	-
+org/apache/maven/doxia/doxia-module-xdoc/2.0.0/doxia-module-xdoc-2.0.0.jar	org.apache.maven.doxia:doxia-module-xdoc:2.0.0	7956aca14f8adbc48bac86b218701dd44cc990063a69edbfca363b105994a474	C launcher	-
+org/apache/maven/doxia/doxia-module-xhtml5/2.0.0/doxia-module-xhtml5-2.0.0.jar	org.apache.maven.doxia:doxia-module-xhtml5:2.0.0	c91557679a0eb9fde3175055628ceb7b8fd5ab6d308340770d236fb06265dc26	C launcher	-
+org/apache/maven/doxia/doxia-sink-api/2.0.0/doxia-sink-api-2.0.0.jar	org.apache.maven.doxia:doxia-sink-api:2.0.0	fba33eaee3b01547bcd14b05ebc37f7dacef1819ad9ee7a5b27899afd3472cf4	C launcher	-
+org/apache/maven/doxia/doxia-site-model/2.0.0/doxia-site-model-2.0.0.jar	org.apache.maven.doxia:doxia-site-model:2.0.0	f6ec9ef75a41d1b826e5ecf02d92c5de90a6bc70ea93d5340988703223bf2205	C launcher	-
+org/apache/maven/doxia/doxia-site-renderer/2.0.0/doxia-site-renderer-2.0.0.jar	org.apache.maven.doxia:doxia-site-renderer:2.0.0	6cdee370194f4b9f742d12ef46528042f480d9bdf3de832de2792e1ae9ffc68d	C launcher	-
+org/apache/maven/doxia/doxia-skin-model/2.0.0/doxia-skin-model-2.0.0.jar	org.apache.maven.doxia:doxia-skin-model:2.0.0	3ced0d90353f49e8eb1458f54664b93ec117d79b9789a576da41e2f6f99723e0	C launcher	-
+org/apache/maven/maven-archiver/3.6.0/maven-archiver-3.6.0.jar	org.apache.maven:maven-archiver:3.6.0	020221526ffc406d04c2ba5913a4201c55635a620302bdecc7de400e3681a754	A/B build	-
+org/apache/maven/maven-archiver/3.6.2/maven-archiver-3.6.2.jar	org.apache.maven:maven-archiver:3.6.2	1f895a587df4844d9b7565e8e9a6352afe1d55532458a0dbeb746bc1d02e9216	C launcher	-
+org/apache/maven/maven-archiver/3.6.6/maven-archiver-3.6.6.jar	org.apache.maven:maven-archiver:3.6.6	9037dee318a68d7ee5dd2e20f2e657a39597ed2622b52e325ab9becddfbc4d38	C build, C launcher, C package	-
+org/apache/maven/maven-artifact/3.6.0/maven-artifact-3.6.0.jar	org.apache.maven:maven-artifact:3.6.0	3d5a0e77cde76d386b18c7400db1eb16aacef02e031ecd0d954477aeccc92155	A/B build	-
+org/apache/maven/maven-builder-support/3.6.0/maven-builder-support-3.6.0.jar	org.apache.maven:maven-builder-support:3.6.0	56affafea9c76168bbc5b8ee9d26dd2dbe95b8185b70d6b2a46dd9fc39d0dd53	A/B build	-
+org/apache/maven/maven-core/3.6.0/maven-core-3.6.0.jar	org.apache.maven:maven-core:3.6.0	c7611780b8456e2b29284b8c0d37cdd5358facdc1091d64ab46a2feddd2cb6ae	A/B build	GHSA-2f88-5hg8-9x2x
+org/apache/maven/maven-model-builder/3.6.0/maven-model-builder-3.6.0.jar	org.apache.maven:maven-model-builder:3.6.0	a7295f062b54d0cbd513ffbb6d21c9bc9e21d9904547f299831236a988e50ab3	A/B build	-
+org/apache/maven/maven-model/3.6.0/maven-model-3.6.0.jar	org.apache.maven:maven-model:3.6.0	a1bf0c7856afd1f1b9c81c22818328fb7a796b4047010e08f2e859d1896080a9	A/B build	-
+org/apache/maven/maven-plugin-api/3.6.0/maven-plugin-api-3.6.0.jar	org.apache.maven:maven-plugin-api:3.6.0	0062a08b463314a1b5f8eb1a56207efb830fbdf547c42a3191eb146c4db39b1a	A/B build	-
+org/apache/maven/maven-repository-metadata/3.6.0/maven-repository-metadata-3.6.0.jar	org.apache.maven:maven-repository-metadata:3.6.0	21702a5beccf3731ecdd6ed87f8fd0ae2bb7856b12fe91585b5513840722b0c3	A/B build	-
+org/apache/maven/maven-resolver-provider/3.6.0/maven-resolver-provider-3.6.0.jar	org.apache.maven:maven-resolver-provider:3.6.0	3e7d265ef4e9ade0f5de998961c6cac634cbf3fbdb839bb50a3a50b2ffbba7f8	A/B build	-
+org/apache/maven/maven-settings-builder/3.6.0/maven-settings-builder-3.6.0.jar	org.apache.maven:maven-settings-builder:3.6.0	271a82555c399d9b06c7751a802c3b919081a06b7c9b839bd70e93ea2df386e3	A/B build	-
+org/apache/maven/maven-settings/3.6.0/maven-settings-3.6.0.jar	org.apache.maven:maven-settings:3.6.0	053655dc2890f119cb13ddb90b1888b9cfcf1cea3a374c0656d53595b4f37542	A/B build	-
+org/apache/maven/plugins/maven-clean-plugin/3.3.2/maven-clean-plugin-3.3.2.jar	org.apache.maven.plugins:maven-clean-plugin:3.3.2	0c86dc6dc7c3370ebe08b353a02a98fb17d14303036c00eb12f0c8977f264b9f	A/B build	-
+org/apache/maven/plugins/maven-clean-plugin/3.5.0/maven-clean-plugin-3.5.0.jar	org.apache.maven.plugins:maven-clean-plugin:3.5.0	a15977e3457ff8cd803c1a37e1e53aad76e4609cd23bbca8e8f783e5c78e5fa8	C build, C package	-
+org/apache/maven/plugins/maven-compiler-plugin/3.11.0/maven-compiler-plugin-3.11.0.jar	org.apache.maven.plugins:maven-compiler-plugin:3.11.0	b806a9ddc7ed5cfd7623ecb044e6fa506831987ee0c3df7d1358fd7568c396f7	A/B build	-
+org/apache/maven/plugins/maven-compiler-plugin/3.15.0/maven-compiler-plugin-3.15.0.jar	org.apache.maven.plugins:maven-compiler-plugin:3.15.0	6ea0ca0558ccf248c514aa94908d1f895a92e9b4e4604c1bb29f7a4ab1b833f0	C build, C launcher, C package	-
+org/apache/maven/plugins/maven-dependency-plugin/3.10.0/maven-dependency-plugin-3.10.0.jar	org.apache.maven.plugins:maven-dependency-plugin:3.10.0	f5c804d7cdecb3591e04e1dd423600c2f0d13605ee6d4a5d1393a5bc5a3b9070	C launcher	-
+org/apache/maven/plugins/maven-jar-plugin/3.3.0/maven-jar-plugin-3.3.0.jar	org.apache.maven.plugins:maven-jar-plugin:3.3.0	17edc5d0289dc0a9b61bd5db15fdb5804b5fb73d7dbe458771e33fbc1d51fa94	A/B build	-
+org/apache/maven/plugins/maven-jar-plugin/3.5.1/maven-jar-plugin-3.5.1.jar	org.apache.maven.plugins:maven-jar-plugin:3.5.1	c83db6059be3fec9a4a68a0e226caefaa944663008617c697e087444415181d5	C build, C launcher, C package	-
+org/apache/maven/plugins/maven-resources-plugin/3.3.1/maven-resources-plugin-3.3.1.jar	org.apache.maven.plugins:maven-resources-plugin:3.3.1	eb4069c7fe50a313b3f5295ccd214f30402f63971c26f443f7f3e798be8cc2a7	A/B build	-
+org/apache/maven/plugins/maven-resources-plugin/3.5.0/maven-resources-plugin-3.5.0.jar	org.apache.maven.plugins:maven-resources-plugin:3.5.0	2c923c63a197565a3e78f2b16d762d0f49bb83250dd2b1e6286704ea0f447060	C build, C launcher, C package	-
+org/apache/maven/plugins/maven-surefire-plugin/3.2.3/maven-surefire-plugin-3.2.3.jar	org.apache.maven.plugins:maven-surefire-plugin:3.2.3	b395caef49297e4f5316ae442b6490f0f4dd3f51c81a1ebcc191441dc5e3d16e	A/B build	-
+org/apache/maven/plugins/maven-surefire-plugin/3.5.6/maven-surefire-plugin-3.5.6.jar	org.apache.maven.plugins:maven-surefire-plugin:3.5.6	5fea3d2f0ad1d790717d66aa31d995c22ca528612316f8380d67c40367af3464	C build, C launcher, C package	-
+org/apache/maven/reporting/maven-reporting-api/4.0.0/maven-reporting-api-4.0.0.jar	org.apache.maven.reporting:maven-reporting-api:4.0.0	cb2cbde3c9c7288f7398a250dcf3c90cf92714cff301f22b298e1091b5def33c	C launcher	-
+org/apache/maven/reporting/maven-reporting-impl/4.0.0/maven-reporting-impl-4.0.0.jar	org.apache.maven.reporting:maven-reporting-impl:4.0.0	e9e70fdb26ff8b1f15435e3a68866a25c85b1694007e0fbdfe84e48e946fe463	C launcher	-
+org/apache/maven/resolver/maven-resolver-api/1.3.1/maven-resolver-api-1.3.1.jar	org.apache.maven.resolver:maven-resolver-api:1.3.1	6be437d670dffa24bac4187bc1567c34fab04fc569836f8b45b9d79cbfd493ea	A/B build	-
+org/apache/maven/resolver/maven-resolver-api/1.4.1/maven-resolver-api-1.4.1.jar	org.apache.maven.resolver:maven-resolver-api:1.4.1	33dc67306cc95da14e5444e8b494d967924abf1d01bae1894676164cbd3f6112	C build, C launcher, C package	-
+org/apache/maven/resolver/maven-resolver-impl/1.3.1/maven-resolver-impl-1.3.1.jar	org.apache.maven.resolver:maven-resolver-impl:1.3.1	aaa41b53ed4fcc13b3d719d85f45b0fba21ee026dd4b625dd82210a28ee8e2fe	A/B build	-
+org/apache/maven/resolver/maven-resolver-spi/1.3.1/maven-resolver-spi-1.3.1.jar	org.apache.maven.resolver:maven-resolver-spi:1.3.1	d4d15a6d473d78608412818c091b3c01d37bdf4f0e453156a19724af843a03ea	A/B build	-
+org/apache/maven/resolver/maven-resolver-util/1.3.1/maven-resolver-util-1.3.1.jar	org.apache.maven.resolver:maven-resolver-util:1.3.1	a7c2d81cd7d6df38e2997bf09507e0bca6fa85dfb635de4bf28a7c501cb574f4	A/B build	-
+org/apache/maven/resolver/maven-resolver-util/1.4.1/maven-resolver-util-1.4.1.jar	org.apache.maven.resolver:maven-resolver-util:1.4.1	6b2184872fa7cc2ef5a90481b56af9711c15b371e69ab52f0f31bf24e910dd82	C build, C launcher, C package	-
+org/apache/maven/resolver/maven-resolver-util/1.9.25/maven-resolver-util-1.9.25.jar	org.apache.maven.resolver:maven-resolver-util:1.9.25	e31330fdb29045f3087b4985cb488a5b5ebbcbd7d879fda14e6ed4dd61b1fdf7	C launcher	-
+org/apache/maven/shared/file-management/3.1.0/file-management-3.1.0.jar	org.apache.maven.shared:file-management:3.1.0	2e8cb2d546a01c2259cb17f1e06732db3d14b079d19622bf8400c82cb1ee6b96	A/B build	-
+org/apache/maven/shared/file-management/3.2.0/file-management-3.2.0.jar	org.apache.maven.shared:file-management:3.2.0	32ac469785dd1547ac71437e4c3916c4a56a3d69303cb08d789ecdd0bfd1d6de	C build, C launcher, C package	-
+org/apache/maven/shared/maven-artifact-transfer/0.13.1/maven-artifact-transfer-0.13.1.jar	org.apache.maven.shared:maven-artifact-transfer:0.13.1	1ac88accde99ed71e65253bd130868c0e654f940f01ade073b895eb2f817cf06	C launcher	-
+org/apache/maven/shared/maven-common-artifact-filters/3.1.1/maven-common-artifact-filters-3.1.1.jar	org.apache.maven.shared:maven-common-artifact-filters:3.1.1	4a8eea7663992e49206d9f928138f334a835ad3fbbc40929342ef007ccf5471b	A/B build	-
+org/apache/maven/shared/maven-common-artifact-filters/3.4.0/maven-common-artifact-filters-3.4.0.jar	org.apache.maven.shared:maven-common-artifact-filters:3.4.0	931a77aa9dad6c91f10fcfafa70adc7608c004576b4924c74ecbffb27568a880	C build, C launcher, C package	-
+org/apache/maven/shared/maven-dependency-analyzer/1.17.0/maven-dependency-analyzer-1.17.0.jar	org.apache.maven.shared:maven-dependency-analyzer:1.17.0	2710707f61af4556ccd9fb21ceb8f59119afcb8637b100ddabb3225bd948b9be	C launcher	-
+org/apache/maven/shared/maven-dependency-tree/3.3.0/maven-dependency-tree-3.3.0.jar	org.apache.maven.shared:maven-dependency-tree:3.3.0	a3353f6a82feb950d5e7e64b0cd4ceadea7eb62112e447172e34974a510316f4	C launcher	-
+org/apache/maven/shared/maven-filtering/3.3.1/maven-filtering-3.3.1.jar	org.apache.maven.shared:maven-filtering:3.3.1	b12663187d9ffc6a1ee76139c0ef497fe9400efbe2ebe01616fe2703656fb4f0	A/B build	-
+org/apache/maven/shared/maven-filtering/3.5.0/maven-filtering-3.5.0.jar	org.apache.maven.shared:maven-filtering:3.5.0	7adb0e46b5fff4fc03aab4baafbdee0b29e444cffe4478858c63082d497220bf	C build, C launcher, C package	-
+org/apache/maven/shared/maven-shared-incremental/1.1/maven-shared-incremental-1.1.jar	org.apache.maven.shared:maven-shared-incremental:1.1	61988e54486a5dc38f06c70fdae5b108556c63bd433697b9f4305fcdb30fa40e	A/B build, C build, C launcher, C package	-
+org/apache/maven/shared/maven-shared-utils/3.2.1/maven-shared-utils-3.2.1.jar	org.apache.maven.shared:maven-shared-utils:3.2.1	3ba9c619893c767db0f9c3e826d5118b57c35229301bcd16d865a89cec16a7e5	A/B build	GHSA-rhgr-952r-6p8q
+org/apache/maven/shared/maven-shared-utils/3.3.4/maven-shared-utils-3.3.4.jar	org.apache.maven.shared:maven-shared-utils:3.3.4	7925d9c5a0e2040d24b8fae3f612eb399cbffe5838b33ba368777dc7bddf6dda	A/B build	-
+org/apache/maven/shared/maven-shared-utils/3.4.2/maven-shared-utils-3.4.2.jar	org.apache.maven.shared:maven-shared-utils:3.4.2	b613357e1bad4dfc1dead801691c9460f9585fe7c6b466bc25186212d7d18487	C build, C launcher, C package	-
+org/apache/maven/surefire/common-java5/3.2.3/common-java5-3.2.3.jar	org.apache.maven.surefire:common-java5:3.2.3	ef1b816fce727e2cca7e712cca42db16c23691dd25176e9239da67d8193ba44a	A/B build	-
+org/apache/maven/surefire/common-java5/3.5.6/common-java5-3.5.6.jar	org.apache.maven.surefire:common-java5:3.5.6	250fc362ca832d09b266336c0aaf7f2e9c65edbf672cd1b962519bf113f4b802	C build	-
+org/apache/maven/surefire/maven-surefire-common/3.2.3/maven-surefire-common-3.2.3.jar	org.apache.maven.surefire:maven-surefire-common:3.2.3	286535a6c799516033535892613a89a32e3cb1e2b7076726a61451b222aac4e3	A/B build	-
+org/apache/maven/surefire/maven-surefire-common/3.5.6/maven-surefire-common-3.5.6.jar	org.apache.maven.surefire:maven-surefire-common:3.5.6	30c9e2bb7f1bb800482e42c208c144124132ec3c3b4b87ab5abda8b60c9f29b9	C build, C launcher, C package	-
+org/apache/maven/surefire/surefire-api/3.2.3/surefire-api-3.2.3.jar	org.apache.maven.surefire:surefire-api:3.2.3	a8de90dfd4e82505776587a233bc539f2edf319582b0331cdbb3779e54b52834	A/B build	-
+org/apache/maven/surefire/surefire-api/3.5.6/surefire-api-3.5.6.jar	org.apache.maven.surefire:surefire-api:3.5.6	331defab7586a785e541a476f08112881b07068981ece3239676e1b3aa58ca14	C build, C launcher, C package	-
+org/apache/maven/surefire/surefire-booter/3.2.3/surefire-booter-3.2.3.jar	org.apache.maven.surefire:surefire-booter:3.2.3	8e17fb7515a968eebae8e4a41ead220a7fffd7a884b4f44fdef0e5a781294482	A/B build	-
+org/apache/maven/surefire/surefire-booter/3.5.6/surefire-booter-3.5.6.jar	org.apache.maven.surefire:surefire-booter:3.5.6	5b1c75591b42467926b22ba0e80e2e68cb4779024097694f34a53321ba5acf9d	C build, C launcher, C package	-
+org/apache/maven/surefire/surefire-extensions-api/3.2.3/surefire-extensions-api-3.2.3.jar	org.apache.maven.surefire:surefire-extensions-api:3.2.3	8c34ca976444685605784dc4c5cb3ac8b838b2b475310a9fcd2b3e2a545de16a	A/B build	-
+org/apache/maven/surefire/surefire-extensions-api/3.5.6/surefire-extensions-api-3.5.6.jar	org.apache.maven.surefire:surefire-extensions-api:3.5.6	57ce1a7a9eb87f8ba2eda7f7449877d8c03da8e541e9036cd9c5cdfb1b7a1c08	C build, C launcher, C package	-
+org/apache/maven/surefire/surefire-extensions-spi/3.2.3/surefire-extensions-spi-3.2.3.jar	org.apache.maven.surefire:surefire-extensions-spi:3.2.3	5eae9d42b9da855b005adc385a35ddd62659aefbe0a3ebeab4dff2c56762c56f	A/B build	-
+org/apache/maven/surefire/surefire-extensions-spi/3.5.6/surefire-extensions-spi-3.5.6.jar	org.apache.maven.surefire:surefire-extensions-spi:3.5.6	ae22348985e0acdf223f11615846290704899f12aeec8ad82b4d1db38a0767db	C build, C launcher, C package	-
+org/apache/maven/surefire/surefire-junit-platform/3.2.3/surefire-junit-platform-3.2.3.jar	org.apache.maven.surefire:surefire-junit-platform:3.2.3	fdafaebb80ec6246efcdb11b61b4270635188a5e820b82306035d65900710fb5	A/B build	-
+org/apache/maven/surefire/surefire-junit-platform/3.5.6/surefire-junit-platform-3.5.6.jar	org.apache.maven.surefire:surefire-junit-platform:3.5.6	ed116a2be618e0d4f69b0d463a1f45e4a8561a17300722c662c3e746931a6553	C build	-
+org/apache/maven/surefire/surefire-logger-api/3.2.3/surefire-logger-api-3.2.3.jar	org.apache.maven.surefire:surefire-logger-api:3.2.3	b77ad337f49661dbc87c26f791009a591791598d63046b5bfbff0d7eec7e1efe	A/B build	-
+org/apache/maven/surefire/surefire-logger-api/3.5.6/surefire-logger-api-3.5.6.jar	org.apache.maven.surefire:surefire-logger-api:3.5.6	ac67f08b58d5e490272f3f41ed511ea0ee8ef177d515b93d392e144251ad856c	C build, C launcher, C package	-
+org/apache/maven/surefire/surefire-shared-utils/3.2.3/surefire-shared-utils-3.2.3.jar	org.apache.maven.surefire:surefire-shared-utils:3.2.3	b63df8785c206268c7ea094aaa63869f0f78d64080eaf8695558818e05008468	A/B build	-
+org/apache/maven/surefire/surefire-shared-utils/3.5.6/surefire-shared-utils-3.5.6.jar	org.apache.maven.surefire:surefire-shared-utils:3.5.6	b21563bce49411d872bd48a402af06dfc07670464bfdaa2ef7918f216c42758a	C build, C launcher, C package	-
+org/apache/velocity/tools/velocity-tools-generic/3.1/velocity-tools-generic-3.1.jar	org.apache.velocity.tools:velocity-tools-generic:3.1	8258cfdcaa16127f35ffe610a3fa4f76b7ebe51b88922c73c4ee39ce8f378ce5	C launcher	-
+org/apache/velocity/velocity-engine-core/2.4.1/velocity-engine-core-2.4.1.jar	org.apache.velocity:velocity-engine-core:2.4.1	1c19157d1171d560088e485be97c93a7a2f7e9f56e517f0a30273c5c39df6231	C launcher	-
+org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar	org.apiguardian:apiguardian-api:1.1.2	b509448ac506d607319f182537f0b35d71007582ec741832a1f111e5b5b70b38	A/B build, C build, C launcher, C package	-
+org/checkerframework/checker-compat-qual/2.0.0/checker-compat-qual-2.0.0.jar	org.checkerframework:checker-compat-qual:2.0.0	a40b2ce6d8551e5b90b1bf637064303f32944d61b52ab2014e38699df573941b	A/B build	-
+org/codehaus/mojo/animal-sniffer-annotations/1.14/animal-sniffer-annotations-1.14.jar	org.codehaus.mojo:animal-sniffer-annotations:1.14	2068320bd6bad744c3673ab048f67e30bef8f518996fa380033556600669905d	A/B build	-
+org/codehaus/plexus/plexus-archiver/3.6.0/plexus-archiver-3.6.0.jar	org.codehaus.plexus:plexus-archiver:3.6.0	e4d5c60de429a3eb782688218a0513b6d4ad16c50fe787b4c39ff05173eff17c	A/B build	GHSA-wh3p-fphp-9h2m
+org/codehaus/plexus/plexus-archiver/4.11.0/plexus-archiver-4.11.0.jar	org.codehaus.plexus:plexus-archiver:4.11.0	d24c3ca2185009d81b1ce3ee90cff1cfeab53b70fadbb3ae0c02a867d7c96034	C launcher	-
+org/codehaus/plexus/plexus-archiver/4.12.0/plexus-archiver-4.12.0.jar	org.codehaus.plexus:plexus-archiver:4.12.0	b1e9798a6d711d1e7760d50c78be8be746bb546b87df0a2d7ef67db5eda5431e	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-archiver/4.4.0/plexus-archiver-4.4.0.jar	org.codehaus.plexus:plexus-archiver:4.4.0	43c75ef577d610ab77ec2894acbde0c72604416ba8ba8b49e9a740d045a40250	A/B build	GHSA-wh3p-fphp-9h2m
+org/codehaus/plexus/plexus-build-api/1.2.0/plexus-build-api-1.2.0.jar	org.codehaus.plexus:plexus-build-api:1.2.0	570ae55a95e1887c3004882d30dc4e9035d2a46ba8d58b991de04175f141d88f	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-classworlds/2.5.2/plexus-classworlds-2.5.2.jar	org.codehaus.plexus:plexus-classworlds:2.5.2	b2931d41740490a8d931cbe0cfe9ac20deb66cca606e679f52522f7f534c9fd7	A/B build	-
+org/codehaus/plexus/plexus-classworlds/2.6.0/plexus-classworlds-2.6.0.jar	org.codehaus.plexus:plexus-classworlds:2.6.0	52f77c5ec49f787c9c417ebed5d6efd9922f44a202f217376e4f94c0d74f3549	C launcher	-
+org/codehaus/plexus/plexus-compiler-api/2.13.0/plexus-compiler-api-2.13.0.jar	org.codehaus.plexus:plexus-compiler-api:2.13.0	3acc24026612969cc83548f3f775ea2d3326cc0104a0aa3b8fa1e558ba4819d4	A/B build	-
+org/codehaus/plexus/plexus-compiler-api/2.16.2/plexus-compiler-api-2.16.2.jar	org.codehaus.plexus:plexus-compiler-api:2.16.2	db34d13c8d688063a946922f4de448c909ba43fec355ea15514495f33072b031	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-compiler-javac/2.13.0/plexus-compiler-javac-2.13.0.jar	org.codehaus.plexus:plexus-compiler-javac:2.13.0	f1f472a5c82a0632c0cde6ca2a10f765825cf47ab65816651e19e537f8e84bd4	A/B build	-
+org/codehaus/plexus/plexus-compiler-javac/2.16.2/plexus-compiler-javac-2.16.2.jar	org.codehaus.plexus:plexus-compiler-javac:2.16.2	e48141c146d6cb96619aafb07b2e10e1ac08f339e96ae4067ddd9c2d0f626672	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-compiler-manager/2.13.0/plexus-compiler-manager-2.13.0.jar	org.codehaus.plexus:plexus-compiler-manager:2.13.0	4cd6f4bd5b84f3ff1d00e5f274eacfa4d0e812a508bb38e33bb826f12427d313	A/B build	-
+org/codehaus/plexus/plexus-compiler-manager/2.16.2/plexus-compiler-manager-2.16.2.jar	org.codehaus.plexus:plexus-compiler-manager:2.16.2	99630ac196571a2754baa143a12723795b13020631902a6dff18dfb997e59b0e	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-component-annotations/1.5.5/plexus-component-annotations-1.5.5.jar	org.codehaus.plexus:plexus-component-annotations:1.5.5	4df7a6a7be64b35bbccf60b5c115697f9ea3421d22674ae67135dde375fcca1f	A/B build	-
+org/codehaus/plexus/plexus-component-annotations/1.7.1/plexus-component-annotations-1.7.1.jar	org.codehaus.plexus:plexus-component-annotations:1.7.1	a7fee9435db716bff593e9fb5622bcf9f25e527196485929b0cd4065c43e61df	A/B build	-
+org/codehaus/plexus/plexus-component-annotations/2.0.0/plexus-component-annotations-2.0.0.jar	org.codehaus.plexus:plexus-component-annotations:2.0.0	405eef6fc9188241ec88579c3e473f5c8997455c69bcd62e142492aca15106bc	C launcher	-
+org/codehaus/plexus/plexus-i18n/1.1.0/plexus-i18n-1.1.0.jar	org.codehaus.plexus:plexus-i18n:1.1.0	995c0792669a031c94d91960a5beb60e1516abcec17a104f9f47470b36e56e27	C launcher	-
+org/codehaus/plexus/plexus-interpolation/1.25/plexus-interpolation-1.25.jar	org.codehaus.plexus:plexus-interpolation:1.25	e003802501574637f7abdc4e83e6d509a31e9ff825d12da6d1e419acf9688705	A/B build	-
+org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar	org.codehaus.plexus:plexus-interpolation:1.26	b3b5412ce17889103ea564bcdfcf9fb3dfa540344ffeac6b538a73c9d7182662	A/B build	-
+org/codehaus/plexus/plexus-interpolation/1.27/plexus-interpolation-1.27.jar	org.codehaus.plexus:plexus-interpolation:1.27	3fb4fb6143fdf964024c3cb738551524b9ea84e5c211cd660c559ad0703e5230	C launcher	-
+org/codehaus/plexus/plexus-interpolation/1.29/plexus-interpolation-1.29.jar	org.codehaus.plexus:plexus-interpolation:1.29	088d444dbcedfb384630d8686697ece3c401d6f33c8f8b3aa7259ea1c6996878	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-io/3.0.1/plexus-io-3.0.1.jar	org.codehaus.plexus:plexus-io:3.0.1	3806c1798f494eeb8081d952746a99f4bffc2cde08512e0e20a6ec11ce6d02e3	A/B build	-
+org/codehaus/plexus/plexus-io/3.4.0/plexus-io-3.4.0.jar	org.codehaus.plexus:plexus-io:3.4.0	cd4da2ffd9adddfa30878350878286a5cfb332f7aeb08a39f24465c55e0cfb38	A/B build	-
+org/codehaus/plexus/plexus-io/3.6.0/plexus-io-3.6.0.jar	org.codehaus.plexus:plexus-io:3.6.0	fc0f3effea7514e4f214df1afb672f54c982e78e5ca3b32b34196c7d056a1aa4	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-java/0.9.11/plexus-java-0.9.11.jar	org.codehaus.plexus:plexus-java:0.9.11	9257760942403865b0dd1191bab4cd65ae08eaf2317e94ab65aca15892eab271	A/B build	-
+org/codehaus/plexus/plexus-java/1.1.2/plexus-java-1.1.2.jar	org.codehaus.plexus:plexus-java:1.1.2	83659e0d3fa0eda61dc4e8d78ea5a5fe05b7985f88b8557716c295409e64b7f5	A/B build	-
+org/codehaus/plexus/plexus-java/1.2.0/plexus-java-1.2.0.jar	org.codehaus.plexus:plexus-java:1.2.0	4d2d63cdcad46feba432110ef64bcdc8f8fad48538fda5cd2253686b45a94304	A/B build	-
+org/codehaus/plexus/plexus-java/1.5.2/plexus-java-1.5.2.jar	org.codehaus.plexus:plexus-java:1.5.2	1e6a4298e145c1e23af430b04ac53d76dc11077e0f3d36ef9c027ce790d96505	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-utils/3.1.0/plexus-utils-3.1.0.jar	org.codehaus.plexus:plexus-utils:3.1.0	0ffa0ad084ebff5712540a7b7ea0abda487c53d3a18f78c98d1a3675dab9bf61	A/B build	GHSA-6fmv-xxpf-w3cw
+org/codehaus/plexus/plexus-utils/3.4.2/plexus-utils-3.4.2.jar	org.codehaus.plexus:plexus-utils:3.4.2	f957f13604ea1686de805801862f339dbbb6eab9a66f9cc7e4a5c5b27e4fcecc	A/B build	GHSA-6fmv-xxpf-w3cw
+org/codehaus/plexus/plexus-utils/3.5.0/plexus-utils-3.5.0.jar	org.codehaus.plexus:plexus-utils:3.5.0	e5182eb3e5e73cf89d6426ca7f5cbae2e72819b9bed68d872f80f3b535269cb8	A/B build	GHSA-6fmv-xxpf-w3cw
+org/codehaus/plexus/plexus-utils/3.5.1/plexus-utils-3.5.1.jar	org.codehaus.plexus:plexus-utils:3.5.1	86e0255d4c879c61b4833ed7f13124e8bb679df47debb127326e7db7dd49a07b	A/B build	GHSA-6fmv-xxpf-w3cw
+org/codehaus/plexus/plexus-utils/3.6.0/plexus-utils-3.6.0.jar	org.codehaus.plexus:plexus-utils:3.6.0	27ef130e32c236090e408fb5498d94cb9ea26d14070fb1c8985d607b62d098d1	C build, C launcher, C package	GHSA-6fmv-xxpf-w3cw
+org/codehaus/plexus/plexus-utils/4.0.0/plexus-utils-4.0.0.jar	org.codehaus.plexus:plexus-utils:4.0.0	270cd703b48c6e5c8c691f1875f22d62d22cfe072c73ae2f5814d83d68c1da0b	A/B build	GHSA-6fmv-xxpf-w3cw
+org/codehaus/plexus/plexus-utils/4.0.2/plexus-utils-4.0.2.jar	org.codehaus.plexus:plexus-utils:4.0.2	8957274e75fe2c278b1428dd16a0daeee1dd38152cb6eff816177ac28fccb697	C build, C launcher, C package	GHSA-6fmv-xxpf-w3cw
+org/codehaus/plexus/plexus-utils/4.0.3/plexus-utils-4.0.3.jar	org.codehaus.plexus:plexus-utils:4.0.3	421ff6ed146c53a9d4eaade8f629b52b12af7187101f1bd06c2c64e904019f3c	C build, C launcher, C package	-
+org/codehaus/plexus/plexus-velocity/2.2.0/plexus-velocity-2.2.0.jar	org.codehaus.plexus:plexus-velocity:2.2.0	3e7e902f492c973cf210ddb8267843a3b65e83f5067467e2f4d9af0051f6b8b9	C launcher	-
+org/codehaus/plexus/plexus-xml/3.0.1/plexus-xml-3.0.1.jar	org.codehaus.plexus:plexus-xml:3.0.1	c1a510a87a62bd2d74ac1472dd31c3f9e9b0b8b8568f37d77c0f135415bebd05	C build, C launcher, C package	-
+org/eclipse/aether/aether-api/1.0.0.v20140518/aether-api-1.0.0.v20140518.jar	org.eclipse.aether:aether-api:1.0.0.v20140518	84b98521684ab22f9528470fa6d8ab68a230e1b211623c989ba7016c306eb773	A/B build	-
+org/eclipse/aether/aether-util/1.0.0.v20140518/aether-util-1.0.0.v20140518.jar	org.eclipse.aether:aether-util:1.0.0.v20140518	aff0951639837c4e3a4699a421fa79f410032f603f5c6a5bba435e98531f3984	A/B build	-
+org/eclipse/sisu/org.eclipse.sisu.inject/0.3.3/org.eclipse.sisu.inject-0.3.3.jar	org.eclipse.sisu:org.eclipse.sisu.inject:0.3.3	c6935e0b7d362ed4ca768c9b71d5d4d98788ff0a79c0d2bb954c221a078b166b	A/B build	-
+org/eclipse/sisu/org.eclipse.sisu.inject/0.9.0.M4/org.eclipse.sisu.inject-0.9.0.M4.jar	org.eclipse.sisu:org.eclipse.sisu.inject:0.9.0.M4	1cbd7a965a5e2a9ea823bab311962a4e5aa5c240705bdbad5a52b40ffdfa1004	C launcher	-
+org/eclipse/sisu/org.eclipse.sisu.plexus/0.3.3/org.eclipse.sisu.plexus-0.3.3.jar	org.eclipse.sisu:org.eclipse.sisu.plexus:0.3.3	98045f5ecd802d6a96ba00394f8cb61259f9ac781ec2cb51ca0cb7b2c94ac720	A/B build	-
+org/eclipse/sisu/org.eclipse.sisu.plexus/0.9.0.M4/org.eclipse.sisu.plexus-0.9.0.M4.jar	org.eclipse.sisu:org.eclipse.sisu.plexus:0.9.0.M4	b90579bc652eac7331436e0a25533fce14130b9c6e015f2dd3a3d4bb07e942b7	C build, C launcher, C package	-
+org/iq80/snappy/snappy/0.4/snappy-0.4.jar	org.iq80.snappy:snappy:0.4	46a0c87d504ce9d6063e1ff6e4d20738feb49d8abf85b5071a7d18df4f11bac9	A/B build	GHSA-8wh2-6qhj-h7j9
+org/junit/jupiter/junit-jupiter-api/5.10.1/junit-jupiter-api-5.10.1.jar	org.junit.jupiter:junit-jupiter-api:5.10.1	60d5c398c32dc7039b99282514ad6064061d8417cf959a1f6bd2038cc907c913	A/B build	-
+org/junit/jupiter/junit-jupiter-api/5.14.5/junit-jupiter-api-5.14.5.jar	org.junit.jupiter:junit-jupiter-api:5.14.5	508e560d6f5e624bcc0077982f77cfb849188bfe4ffd866c6737fd97700ba9e3	C build, C launcher, C package	-
+org/junit/jupiter/junit-jupiter-engine/5.10.1/junit-jupiter-engine-5.10.1.jar	org.junit.jupiter:junit-jupiter-engine:5.10.1	02930dfe495f93fe70b26550ace3a28f7e1b900c84426c2e4626ce020c7282d6	A/B build	-
+org/junit/jupiter/junit-jupiter-engine/5.14.5/junit-jupiter-engine-5.14.5.jar	org.junit.jupiter:junit-jupiter-engine:5.14.5	5af62c2d7f2667dc5c913dde20b3827941450cad8b37a4308327bc3e238e5195	C build, C launcher, C package	-
+org/junit/jupiter/junit-jupiter-params/5.10.1/junit-jupiter-params-5.10.1.jar	org.junit.jupiter:junit-jupiter-params:5.10.1	c8cf62debcbb354deefe1ffd0671eff785514907567d22a615ff8a8de4522b21	A/B build	-
+org/junit/jupiter/junit-jupiter-params/5.14.5/junit-jupiter-params-5.14.5.jar	org.junit.jupiter:junit-jupiter-params:5.14.5	ae3336641d3dcd118485ef592baf3714131658fcad9411d7028e6334c3b7e79b	C build, C launcher, C package	-
+org/junit/jupiter/junit-jupiter/5.10.1/junit-jupiter-5.10.1.jar	org.junit.jupiter:junit-jupiter:5.10.1	c1a386e901fae28e493185a47c8cea988fb1a37422b353a0f8b4df2e6c5d6037	A/B build	-
+org/junit/jupiter/junit-jupiter/5.14.5/junit-jupiter-5.14.5.jar	org.junit.jupiter:junit-jupiter:5.14.5	0e69c19623d10d0992b88bf33d567d284beff0f8c5cbbee26844db6b980224cb	C build, C launcher, C package	-
+org/junit/platform/junit-platform-commons/1.10.1/junit-platform-commons-1.10.1.jar	org.junit.platform:junit-platform-commons:1.10.1	7d9855ee3f3f71f015eb1479559bf923783243c24fbfbd8b29bed8e8099b5672	A/B build	-
+org/junit/platform/junit-platform-commons/1.12.2/junit-platform-commons-1.12.2.jar	org.junit.platform:junit-platform-commons:1.12.2	e683a01e85dfabea520c056ac6015a6162756e602ec653c0da85e233f0afbc18	C build	-
+org/junit/platform/junit-platform-commons/1.14.5/junit-platform-commons-1.14.5.jar	org.junit.platform:junit-platform-commons:1.14.5	30944be7344eb5637789afa7d6a8f19c657c67ce49c305b64d89fb0d4026a274	C build, C launcher, C package	-
+org/junit/platform/junit-platform-commons/1.9.3/junit-platform-commons-1.9.3.jar	org.junit.platform:junit-platform-commons:1.9.3	8519157df813c210e85fc1414b74109e3d85f43d7092563ed704c43c48f0d5e6	A/B build	-
+org/junit/platform/junit-platform-engine/1.10.1/junit-platform-engine-1.10.1.jar	org.junit.platform:junit-platform-engine:1.10.1	baa48e470d6dee7369a0a8820c51da89c1463279eda6e13a304d11f45922c760	A/B build	-
+org/junit/platform/junit-platform-engine/1.12.2/junit-platform-engine-1.12.2.jar	org.junit.platform:junit-platform-engine:1.12.2	cef0efcb5bd2e05e2b808d38bab5c655089c0c3001527376e74cb606a7911ec8	C build	-
+org/junit/platform/junit-platform-engine/1.14.5/junit-platform-engine-1.14.5.jar	org.junit.platform:junit-platform-engine:1.14.5	a5cafbf2ea2ddd52bcd5b0b532db67b939d1fc3338555b6e073c32b46d7645f5	C build, C launcher, C package	-
+org/junit/platform/junit-platform-engine/1.9.3/junit-platform-engine-1.9.3.jar	org.junit.platform:junit-platform-engine:1.9.3	0c39553d9a03510757227f5a1c6cc6530287b1a321ed6258450664874aa2a16a	A/B build	-
+org/junit/platform/junit-platform-launcher/1.10.1/junit-platform-launcher-1.10.1.jar	org.junit.platform:junit-platform-launcher:1.10.1	ded414c504e88d02270331071969084e1b2fd9bcf8443f35d44da2c6e3301bc2	A/B build	-
+org/junit/platform/junit-platform-launcher/1.12.2/junit-platform-launcher-1.12.2.jar	org.junit.platform:junit-platform-launcher:1.12.2	dccf2c1fa0a977c53ad094ad859bfdddd524d97594b76307ad787de71985757f	C build	-
+org/junit/platform/junit-platform-launcher/1.14.5/junit-platform-launcher-1.14.5.jar	org.junit.platform:junit-platform-launcher:1.14.5	fe3900474a50d89e5241f3c74faaf913ffd4baffa30beba5666b65f4cef51fb9	C build	-
+org/junit/platform/junit-platform-launcher/1.9.3/junit-platform-launcher-1.9.3.jar	org.junit.platform:junit-platform-launcher:1.9.3	8515e91808a09c8c9af5e359185b5991b5e76b8adcf185b9a3dab4ec8e5ba8ff	A/B build	-
+org/objenesis/objenesis/2.6/objenesis-2.6.jar	org.objenesis:objenesis:2.6	5e168368fbc250af3c79aa5fef0c3467a2d64e5a7bd74005f25d8399aeb0708d	A/B build	-
+org/openjfx/javafx-base/17.0.10/javafx-base-17.0.10-linux.jar	org.openjfx:javafx-base:17.0.10	dc4d07b78e3fa15a04fa9ffdc07c7ee65f08cc092141b64e79d32c928ac4f029	A/B build	-
+org/openjfx/javafx-base/17.0.10/javafx-base-17.0.10.jar	org.openjfx:javafx-base:17.0.10	9aff54b645962383d0167610a2e734d644bc9616445b9435604afa9c2ec38a96	A/B build	-
+org/openjfx/javafx-base/21.0.13.1/javafx-base-21.0.13.1-linux.jar	org.openjfx:javafx-base:21.0.13.1	e7f4925b7e3fff970e343b4fe866939f443b75f27b701965d7796b1e7f47007b	C build, C launcher, C package, shipped in C image	-
+org/openjfx/javafx-base/21.0.13.1/javafx-base-21.0.13.1.jar	org.openjfx:javafx-base:21.0.13.1	bae21907b77bee95a56a57d9c075b3e046bf960179dfca773917fd4a73301957	C build, C launcher, C package	-
+org/openjfx/javafx-controls/17.0.10/javafx-controls-17.0.10-linux.jar	org.openjfx:javafx-controls:17.0.10	0c4431ab96d507fed34550d40dc88aba69f9e85477788dbe3d35d98c702a9647	A/B build	-
+org/openjfx/javafx-controls/17.0.10/javafx-controls-17.0.10.jar	org.openjfx:javafx-controls:17.0.10	e315426bb3ce3211f6b9ce63107f4bdd6aa078f0d266636d418cd00909d57c88	A/B build	-
+org/openjfx/javafx-controls/21.0.13.1/javafx-controls-21.0.13.1-linux.jar	org.openjfx:javafx-controls:21.0.13.1	d206fcc8844e9bf243b1a33af244648b8d998eaad37c0dfefc3ca84289c36b0d	C build, C launcher, C package, shipped in C image	-
+org/openjfx/javafx-controls/21.0.13.1/javafx-controls-21.0.13.1.jar	org.openjfx:javafx-controls:21.0.13.1	071910e209342ea7b1be9a1a30e255431f874ea76b3242ee6eaec7a097d95c49	C build, C launcher, C package	-
+org/openjfx/javafx-fxml/17.0.10/javafx-fxml-17.0.10-linux.jar	org.openjfx:javafx-fxml:17.0.10	fffa374968b0fa96c1a2c217d2fecf9ac1b5c67bbbb404f491b1191b580a36de	A/B build	-
+org/openjfx/javafx-fxml/17.0.10/javafx-fxml-17.0.10.jar	org.openjfx:javafx-fxml:17.0.10	4704658510b80759bbf46d3a77351821b5942ac355ae5f8a86af30037b56dd25	A/B build	-
+org/openjfx/javafx-fxml/21.0.13.1/javafx-fxml-21.0.13.1-linux.jar	org.openjfx:javafx-fxml:21.0.13.1	16e6ffc0ea8d42271f0784481ede16a025c10a43d6a663f875608cf46fb4ebbb	C build, C launcher, C package, shipped in C image	-
+org/openjfx/javafx-fxml/21.0.13.1/javafx-fxml-21.0.13.1.jar	org.openjfx:javafx-fxml:21.0.13.1	0e302a460852a91182305c231f27fe7dc9efdaf798f60f0d4630a4a35496bd4d	C build, C launcher, C package	-
+org/openjfx/javafx-graphics/17.0.10/javafx-graphics-17.0.10-linux.jar	org.openjfx:javafx-graphics:17.0.10	a5b1a0428f616104c845f916c472baa3abf1434001d32edf32cb11066d94bf4a	A/B build	-
+org/openjfx/javafx-graphics/17.0.10/javafx-graphics-17.0.10.jar	org.openjfx:javafx-graphics:17.0.10	ce23db5a755c5713451698e7b8e0ccca4bbc6f2fb8fb673576f86a613753d2d1	A/B build	-
+org/openjfx/javafx-graphics/21.0.13.1/javafx-graphics-21.0.13.1-linux.jar	org.openjfx:javafx-graphics:21.0.13.1	85fd7bf5668d57ad2f33a45e10e964c5eb345071d40179c9d30f88e5b82848f4	C build, C launcher, C package, shipped in C image	-
+org/openjfx/javafx-graphics/21.0.13.1/javafx-graphics-21.0.13.1.jar	org.openjfx:javafx-graphics:21.0.13.1	5894a75d72f69b5d0ad31592986a688905164a23dc91e0af4ee15d6d66455000	C build, C launcher, C package	-
+org/openjfx/javafx-maven-plugin/0.0.8/javafx-maven-plugin-0.0.8.jar	org.openjfx:javafx-maven-plugin:0.0.8	c5de70d38f7bf7526f68e98c3a6d80af43f3606c057b22c3415709303c1bcb52	A/B build	-
+org/opentest4j/opentest4j/1.2.0/opentest4j-1.2.0.jar	org.opentest4j:opentest4j:1.2.0	58812de60898d976fb81ef3b62da05c6604c18fd4a249f5044282479fc286af2	A/B build	-
+org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar	org.opentest4j:opentest4j:1.3.0	48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b	A/B build, C build, C launcher, C package	-
+org/ow2/asm/asm/7.0-beta/asm-7.0-beta.jar	org.ow2.asm:asm:7.0-beta	ba84438f0f08ae2c2f85423dc3628361d20197c46a194687defdf63ed1896a3a	A/B build	-
+org/ow2/asm/asm/9.4/asm-9.4.jar	org.ow2.asm:asm:9.4	39d0e2b3dc45af65a09b097945750a94a126e052e124f93468443a1d0e15f381	A/B build	-
+org/ow2/asm/asm/9.6/asm-9.6.jar	org.ow2.asm:asm:9.6	3c6fac2424db3d4a853b669f4e3d1d9c3c552235e19a319673f887083c2303a1	A/B build	-
+org/ow2/asm/asm/9.9.1/asm-9.9.1.jar	org.ow2.asm:asm:9.9.1	6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd	C build, C launcher, C package	-
+org/slf4j/slf4j-api/1.7.25/slf4j-api-1.7.25.jar	org.slf4j:slf4j-api:1.7.25	18c4a0095d5c1da6b817592e767bb23d29dd2f560ad74df75ff3961dbde25b79	A/B build	-
+org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar	org.slf4j:slf4j-api:1.7.36	d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0	A/B build, C build, C launcher, C package	-
+org/sonatype/plexus/plexus-build-api/0.0.7/plexus-build-api-0.0.7.jar	org.sonatype.plexus:plexus-build-api:0.0.7	934171640fbd3d2495c50b79b0d9adb11e2c83e65bad157df8fe34bcac0ff798	A/B build, C build, C launcher, C package	-
+org/sonatype/plexus/plexus-cipher/1.4/plexus-cipher-1.4.jar	org.sonatype.plexus:plexus-cipher:1.4	5a15fdba22669e0fdd06e10dcce6320879e1f7398fbc910cd0677b50672a78c4	A/B build	-
+org/sonatype/plexus/plexus-sec-dispatcher/1.4/plexus-sec-dispatcher-1.4.jar	org.sonatype.plexus:plexus-sec-dispatcher:1.4	da73e32b58132e64daf12269fd9d011c0b303f234840f179908725a632b6b57c	A/B build	-
+org/tukaani/xz/1.11/xz-1.11.jar	org.tukaani:xz:1.11	0a4077f6aeae2865532a564807af8d30c26acc6f63b7928d93bd7ab1f2190449	C launcher	-
+org/tukaani/xz/1.12/xz-1.12.jar	org.tukaani:xz:1.12	3e158a87bd73d8afb4b6e8239c013b7d049c48563f45860ce99cd2e448cf4a6b	C build, C launcher, C package	-
+org/tukaani/xz/1.8/xz-1.8.jar	org.tukaani:xz:1.8	8c7964b36fe3f0cbe644b04fcbff84e491ce81917db2f5bfa0cba8e9548aff5d	A/B build	-
+org/tukaani/xz/1.9/xz-1.9.jar	org.tukaani:xz:1.9	211b306cfc44f8f96df3a0a3ddaf75ba8c5289eed77d60d72f889bb855f535e5	A/B build	-

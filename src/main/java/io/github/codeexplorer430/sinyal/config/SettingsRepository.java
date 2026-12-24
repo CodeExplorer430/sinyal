@@ -1,0 +1,151 @@
+package io.github.codeexplorer430.sinyal.config;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
+import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
+import io.github.codeexplorer430.sinyal.provider.ProviderType;
+import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
+import io.github.codeexplorer430.sinyal.storage.LoadResult;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Reads and writes settings.json: theme, motion, history opt-in and named non-secret profiles.
+ * Secrets, the selected profile and live mode are never written: every launch starts on the simulator.
+ */
+public final class SettingsRepository {
+
+    private final JsonFileStore file;
+    private String notice = "";
+
+    public SettingsRepository(JsonFileStore file) {
+        this.file = file;
+    }
+
+    /** Recovery note from the last load; empty when the file was fine or absent. */
+    public String notice() {
+        return notice;
+    }
+
+    public void load(Preferences prefs, ProfileBook book) {
+        LoadResult result = file.load();
+        notice = result.status() == LoadResult.Status.RECOVERED ? result.note() + " Settings were reset to defaults." : "";
+        if (result.status() != LoadResult.Status.OK) {
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        JsonObject root = result.data();
+        prefs.themeProperty().set(Theme.parse(string(root, "theme"), Theme.LIGHT));
+        prefs.motionProperty().set(MotionPreference.parse(string(root, "motion"), MotionPreference.AUTO));
+        JsonElement history = root.get("history");
+        if (history != null && history.isJsonObject()) {
+            JsonObject h = history.getAsJsonObject();
+            prefs.persistHistoryProperty().set(h.has("persist") && h.get("persist").isJsonPrimitive()
+                    && h.get("persist").getAsJsonPrimitive().isBoolean() && h.get("persist").getAsBoolean());
+            if (h.has("retentionDays")) {
+                int days = wholeDays(h.get("retentionDays"));
+                if (days > 0) {
+                    prefs.setRetentionDays(days);
+                } else { // never the nearest value: one day instead of zero would delete history
+                    text.append("The saved age limit for history was not valid. It is ").append(Preferences.DEFAULT_RETENTION_DAYS)
+                            .append(" days again. ");
+                }
+            }
+        }
+        JsonElement large = root.get("largeText");
+        prefs.largeTextProperty().set(large != null && large.isJsonPrimitive() && large.getAsJsonPrimitive().isBoolean()
+                && large.getAsBoolean());
+        JsonElement list = root.get("profiles");
+        int skipped = 0;
+        if (list != null && list.isJsonArray()) {
+            for (JsonElement e : list.getAsJsonArray()) {
+                if (!e.isJsonObject() || !restoreProfile(e.getAsJsonObject(), book)) {
+                    skipped++;
+                }
+            }
+        }
+        if (book.profiles().stream().anyMatch(p -> book.needsReconfiguration(p.id()))) {
+            text.append("Some providers used a credential setting from an older version. It was dropped and never "
+                    + "read. Open Settings, SMS providers, and set up their credentials again. ");
+        }
+        if (book.profiles().stream().map(p -> p.settings().getOrDefault("baseUrl", ""))
+                .anyMatch(base -> !base.isEmpty() && EndpointPolicy.problem(base) != null)) {
+            text.append("Some providers use a server address that is no longer allowed, such as http:// on your network. "
+                    + "They are kept but cannot be used. Open Settings, SMS providers, and switch them to https. ");
+        }
+        if (skipped > 0) {
+            text.append(skipped).append(" saved provider(s) were not valid and were skipped. ");
+        }
+        notice = text.toString().strip();
+    }
+
+    /** The number as written, or 0 when it is not a whole number in range. */
+    private static int wholeDays(JsonElement e) {
+        String text = e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsString() : "";
+        int days = text.matches("\\d{1,3}") ? Integer.parseInt(text) : 0;
+        return days >= Preferences.MIN_RETENTION_DAYS && days <= Preferences.MAX_RETENTION_DAYS ? days : 0;
+    }
+
+    private static boolean restoreProfile(JsonObject o, ProfileBook book) {
+        try {
+            ProviderType type = ProviderType.valueOf(string(o, "type"));
+            Map<String, String> settings = new HashMap<>();
+            JsonElement raw = o.get("settings");
+            if (raw != null && raw.isJsonObject()) {
+                raw.getAsJsonObject().entrySet().forEach(en -> {
+                    if (en.getValue().isJsonPrimitive() && en.getValue().getAsJsonPrimitive().isString()) {
+                        settings.put(en.getKey(), en.getValue().getAsString());
+                    }
+                });
+            }
+            return book.restore(string(o, "id"), string(o, "alias"), type, settings);
+        } catch (IllegalArgumentException e) {
+            return false; // unknown provider type or invalid profile: skipped
+        }
+    }
+
+    public void save(Preferences prefs, ProfileBook book) throws IOException {
+        file.save(snapshot(prefs, book));
+    }
+
+    /** Takes the snapshot now and writes it later; failure goes to the callback. */
+    public void saveLater(Preferences prefs, ProfileBook book, java.util.function.Consumer<IOException> onFailure) {
+        file.saveLater(snapshot(prefs, book), onFailure);
+    }
+
+    private static JsonObject snapshot(Preferences prefs, ProfileBook book) {
+        JsonObject root = new JsonObject();
+        root.addProperty("theme", prefs.themeProperty().get().name());
+        root.addProperty("motion", prefs.motionProperty().get().name());
+        root.addProperty("largeText", prefs.largeTextProperty().get());
+        JsonObject history = new JsonObject();
+        history.addProperty("persist", prefs.persistHistoryProperty().get());
+        history.addProperty("retentionDays", prefs.retentionDaysProperty().get());
+        root.add("history", history);
+        JsonArray profiles = new JsonArray();
+        for (ProviderProfile p : book.profiles()) {
+            if (p.type().isSimulated()) {
+                continue;
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("id", p.id());
+            o.addProperty("alias", p.alias());
+            o.addProperty("type", p.type().name());
+            JsonObject settings = new JsonObject();
+            p.settings().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                    .forEach(en -> settings.addProperty(en.getKey(), en.getValue()));
+            o.add("settings", settings);
+            profiles.add(o);
+        }
+        root.add("profiles", profiles);
+        return root;
+    }
+
+    private static String string(JsonObject o, String key) {
+        JsonElement e = o.get(key);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() ? e.getAsString() : "";
+    }
+}

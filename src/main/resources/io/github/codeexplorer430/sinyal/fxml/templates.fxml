@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="io.github.codeexplorer430.sinyal.ui.TemplatesController"
+            fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+  <VBox styleClass="page">
+    <VBox spacing="2">
+      <Label text="Templates" styleClass="page-title"/>
+      <Label text="Messages you send often. Stored on this device as plain text, so keep secrets out of them." styleClass="page-lead" wrapText="true"/>
+    </VBox>
+    <VBox fx:id="noticeBox" id="noticeBox" spacing="8"/>
+    <HBox spacing="16">
+      <VBox styleClass="panel" minWidth="240" prefWidth="280" maxWidth="320" spacing="8">
+        <HBox spacing="8" alignment="CENTER_LEFT">
+          <TextField fx:id="searchField" id="searchField" promptText="Search" accessibleText="Search templates" minWidth="110" HBox.hgrow="ALWAYS"/>
+          <Button fx:id="newButton" id="newButton" text="New" minWidth="-Infinity" onAction="#newTemplate"/>
+        </HBox>
+        <ListView fx:id="list" id="list" accessibleText="Templates" prefHeight="340" VBox.vgrow="ALWAYS"/>
+      </VBox>
+      <VBox fx:id="editorPanel" id="editorPanel" styleClass="panel" HBox.hgrow="ALWAYS" minWidth="320" spacing="6">
+        <Label fx:id="editorTitle" id="editorTitle" styleClass="section-title"/>
+        <Label text="Name" styleClass="field-label"/>
+        <TextField fx:id="nameField" id="nameField" accessibleText="Template name" promptText="e.g. Running late"/>
+        <Label fx:id="nameError" id="nameError" styleClass="field-error" wrapText="true" managed="false" visible="false"/>
+        <Label text="Message" styleClass="field-label"/>
+        <TextArea fx:id="bodyArea" id="bodyArea" accessibleText="Template message" wrapText="true" prefRowCount="5" minHeight="130"/>
+        <Label fx:id="counter" id="counter" styleClass="hint" wrapText="true"/>
+        <Label fx:id="bodyError" id="bodyError" styleClass="field-error" wrapText="true" managed="false" visible="false"/>
+        <Label fx:id="actionHint" id="actionHint" text="Select a template from the list to enable Delete and Use in Compose." styleClass="hint" wrapText="true"/>
+        <FlowPane hgap="10" vgap="8">
+          <Button fx:id="deleteButton" id="deleteButton" text="Delete" minWidth="-Infinity" styleClass="danger" onAction="#deleteTemplate"/>
+          <Button fx:id="useButton" id="useButton" text="Use in Compose" minWidth="-Infinity" onAction="#useInCompose"/>
+          <Button fx:id="saveButton" id="saveButton" text="Save template" minWidth="-Infinity" styleClass="primary" onAction="#save"/>
+        </FlowPane>
+      </VBox>
+    </HBox>
+  </VBox>
+</ScrollPane>

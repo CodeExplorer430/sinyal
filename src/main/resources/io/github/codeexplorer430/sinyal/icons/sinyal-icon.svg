@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Sinyal">
+<rect width="128" height="128" rx="31" fill="#281278"/>
+<path fill="#fff" d="M84 28A12 12 0 0 0 100 44A42 42 0 0 1 41 99L25 105Q20 106 22 100L28 85A42 42 0 0 1 84 28Z"/>
+<g fill="#281278"><rect x="40" y="66" width="12" height="16" rx="3"/><rect x="57" y="56" width="12" height="26" rx="3"/><rect x="74" y="45" width="12" height="37" rx="3"/></g>
+<circle cx="96" cy="32" r="8" fill="#49F2BA"/></svg>

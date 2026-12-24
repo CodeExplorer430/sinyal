@@ -1,0 +1,24 @@
+# Local toolchains and build output
+.tools/
+target/
+# Editor and IDE state
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/private/
+nbactions-*.xml
+nb-configuration.xml
+.factorypath
+*.launch
+# Isolated local Maven repo/user home used by scripts/verify.sh
+.mvn/repository/
+# Local runtime data
+*.log
+hs_err_pid*
+.DS_Store
+Thumbs.db
+.impeccable/
+.mvn/repository-*/

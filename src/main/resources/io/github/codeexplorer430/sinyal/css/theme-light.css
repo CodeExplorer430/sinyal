@@ -1,0 +1,31 @@
+/* Light tokens. Every theme defines the same names; components.css uses only these. */
+.root {
+  -sy-bg: #F4F2FC;
+  -sy-surface: #FFFFFF;
+  -sy-surface-2: #EFECFF;
+  -sy-line: #D5D0EC;
+  -sy-line-strong: #7D77A6;
+  -sy-text: #1B1640;
+  -sy-muted: #55507A;
+  -sy-accent: #5234C5;
+  -sy-accent-text: #4527B5;
+  -sy-on-accent: #FFFFFF;
+  -sy-accent-soft: #E7E2FF;
+  -sy-focus: #5234C5;
+  -sy-ok: #0A6B50;
+  -sy-ok-bg: #DDF6EC;
+  -sy-warn: #7A4300;
+  -sy-warn-bg: #FFEFCF;
+  -sy-unsure: #3A4F7A;
+  -sy-unsure-bg: #E6ECF7;
+  -sy-danger: #A82219;
+  -sy-danger-bg: #FDE7E4;
+  -sy-live: #FFB020;
+  -sy-on-live: #2B1A00;
+  -sy-rail: #1D144F;
+  -sy-rail-text: #D3CEF5;
+  -sy-rail-strong: #FFFFFF;
+  -sy-rail-active: #3A2C86;
+  -sy-signal: #49F2BA;
+  -sy-shadow: dropshadow(gaussian, rgba(29,20,79,0.18), 18, 0.0, 0, 6);
+}

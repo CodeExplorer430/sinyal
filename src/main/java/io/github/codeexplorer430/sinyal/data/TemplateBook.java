@@ -1,0 +1,199 @@
+package io.github.codeexplorer430.sinyal.data;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import io.github.codeexplorer430.sinyal.domain.MessageBody;
+import io.github.codeexplorer430.sinyal.domain.ValidationResult;
+import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
+import io.github.codeexplorer430.sinyal.storage.LoadResult;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
+/** Reusable message texts: CRUD with duplicate-name prevention, size limits and recovery on load. */
+public final class TemplateBook {
+
+    public static final int MAX_TEMPLATES = 200;
+    private static final String SAVE_FAILED = "Templates could not be saved to disk. Until that works, your latest changes last for this "
+            + "session only and a deleted template may come back. Sinyal tries again with your next change and when you close it.";
+
+    private final ObservableList<Template> items = FXCollections.observableArrayList();
+    private final ReadOnlyStringWrapper notice = new ReadOnlyStringWrapper("");
+    private final JsonFileStore file;
+    private final Supplier<String> ids;
+
+    /** In-memory only (tests, or when storage is unavailable). */
+    public TemplateBook() {
+        this(null);
+    }
+
+    public TemplateBook(JsonFileStore file) {
+        this(file, () -> "t-" + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    public TemplateBook(JsonFileStore file, Supplier<String> ids) {
+        this.file = file;
+        this.ids = ids;
+    }
+
+    public ObservableList<Template> items() {
+        return items;
+    }
+
+    /** Last storage problem or recovery note shown in the UI; empty when all is well. */
+    public ReadOnlyStringProperty noticeProperty() {
+        return notice.getReadOnlyProperty();
+    }
+
+    public void load() {
+        if (file == null) {
+            return;
+        }
+        LoadResult result = file.load();
+        items.clear();
+        if (result.status() == LoadResult.Status.RECOVERED) {
+            notice.set(result.note() + " Your templates start empty.");
+            return;
+        }
+        if (result.status() == LoadResult.Status.OK) {
+            JsonElement list = result.data().get("templates");
+            if (list != null && list.isJsonArray()) {
+                for (JsonElement e : list.getAsJsonArray()) {
+                    if (items.size() < MAX_TEMPLATES && e.isJsonObject()) {
+                        restore(e.getAsJsonObject());
+                    }
+                }
+            }
+        }
+        notice.set("");
+    }
+
+    private void restore(JsonObject o) {
+        String id = text(o, "id");
+        String name = text(o, "name");
+        String body = text(o, "body");
+        if (!id.isBlank() && checkName(name, null) == null && MessageBody.validate(body).isValid()
+                && items.stream().noneMatch(t -> t.id().equals(id))) {
+            items.add(new Template(id, name.strip(), body));
+        }
+    }
+
+    private static String text(JsonObject o, String key) {
+        JsonElement e = o.get(key);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() ? e.getAsString() : "";
+    }
+
+    public ValidationResult<Template> add(String name, String body) {
+        if (items.size() >= MAX_TEMPLATES) {
+            return ValidationResult.fail("You can keep up to " + MAX_TEMPLATES + " templates.");
+        }
+        String problem = check(name, body, null);
+        if (problem != null) {
+            return ValidationResult.fail(problem);
+        }
+        Template template = new Template(ids.get(), name.strip(), body);
+        items.add(template);
+        return persisted(template);
+    }
+
+    public ValidationResult<Template> update(String id, String name, String body) {
+        int index = indexOf(id);
+        if (index < 0) {
+            return ValidationResult.fail("That template no longer exists.");
+        }
+        String problem = check(name, body, id);
+        if (problem != null) {
+            return ValidationResult.fail(problem);
+        }
+        Template template = new Template(id, name.strip(), body);
+        items.set(index, template);
+        return persisted(template);
+    }
+
+    /** @param onDeleted runs once the template is gone, on disk either; a failed write sets the notice instead */
+    public ValidationResult<Template> delete(String id, Runnable onDeleted) {
+        int index = indexOf(id);
+        if (index < 0) {
+            return ValidationResult.fail("That template no longer exists.");
+        }
+        Template removed = items.remove(index);
+        return persisted(removed, onDeleted);
+    }
+
+    public Optional<Template> find(String id) {
+        return items.stream().filter(t -> t.id().equals(id)).findFirst();
+    }
+
+    /** Case-insensitive match on name or text. Empty query returns everything. */
+    public List<Template> search(String query) {
+        String q = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        return items.stream().filter(t -> q.isEmpty() || t.name().toLowerCase(Locale.ROOT).contains(q)
+                || t.body().toLowerCase(Locale.ROOT).contains(q)).toList();
+    }
+
+    /** Null when acceptable. */
+    public String check(String name, String body, String ownId) {
+        String nameProblem = checkName(name, ownId);
+        if (nameProblem != null) {
+            return nameProblem;
+        }
+        return MessageBody.validate(body).error();
+    }
+
+    private String checkName(String name, String ownId) {
+        String text = name == null ? "" : name.strip();
+        if (text.isEmpty() || text.length() > Template.MAX_NAME || text.chars().anyMatch(Character::isISOControl)) {
+            return "Give the template a name of 1-" + Template.MAX_NAME + " characters.";
+        }
+        for (Template t : items) {
+            if (!t.id().equals(ownId) && t.name().equalsIgnoreCase(text)) {
+                return "A template named \"" + text + "\" already exists.";
+            }
+        }
+        return null;
+    }
+
+    private int indexOf(String id) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).id().equals(id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private ValidationResult<Template> persisted(Template template) {
+        return persisted(template, () -> { });
+    }
+
+    private ValidationResult<Template> persisted(Template template, Runnable onSaved) {
+        if (file == null) {
+            onSaved.run();
+            return ValidationResult.ok(template);
+        }
+        JsonArray array = new JsonArray();
+        for (Template t : items) {
+            JsonObject o = new JsonObject();
+            o.addProperty("id", t.id());
+            o.addProperty("name", t.name());
+            o.addProperty("body", t.body());
+            array.add(o);
+        }
+        JsonObject root = new JsonObject();
+        root.add("templates", array);
+        notice.set("");
+        file.saveLater(root, List.of(onSaved, () -> {
+            if (SAVE_FAILED.equals(notice.get())) {
+                notice.set(""); // a retry worked
+            }
+        }), e -> notice.set(SAVE_FAILED));
+        return ValidationResult.ok(template);
+    }
+}

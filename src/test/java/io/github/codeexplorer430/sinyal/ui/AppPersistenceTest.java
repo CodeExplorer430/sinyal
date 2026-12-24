@@ -1,0 +1,102 @@
+package io.github.codeexplorer430.sinyal.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.codeexplorer430.sinyal.config.Theme;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Changes reach disk through the background writer, and closing the app writes the last one. Display lane. */
+class AppPersistenceTest {
+
+    @TempDir Path data;
+
+    @Test
+    void lastChangesSurviveCloseAndRestart() throws Exception {
+        try (UiFixture first = new UiFixture(data)) {
+            FxSupport.runFx(() -> {
+                first.context.prefs().themeProperty().set(Theme.DARK);
+                first.context.prefs().themeProperty().set(Theme.CLASSIC);
+                first.context.templates().add("Pickup", "I'll pick you up at 6 PM.");
+                first.context.templates().add("Late", "Running late.");
+            });
+        }
+        try (UiFixture second = new UiFixture(data)) {
+            assertEquals(Theme.CLASSIC, FxSupport.onFx(() -> second.context.prefs().themeProperty().get()));
+            assertEquals(2, FxSupport.onFx(() -> second.context.templates().items().size()));
+        }
+        assertTrue(Files.readString(data.resolve("settings.json")).contains("CLASSIC"));
+        assertFalse(Files.readString(data.resolve("settings.json")).contains("DARK"));
+    }
+
+    /** SIN-12: the window does not close over unsaved work without asking. */
+    @Test
+    void closingAsksWhenTheLastChangeCannotBeWritten() throws Exception {
+        try (UiFixture ui = new UiFixture(data)) {
+            Path blocker = data.resolve("settings.json").resolve("in-the-way");
+            Files.createDirectories(blocker);
+            FxSupport.runFx(() -> {
+                ui.context.prefs().themeProperty().set(Theme.DARK);
+                ui.dialogs.answer = false;
+                assertFalse(ui.context.readyToClose(new javafx.scene.control.Label()), "Cancel keeps Sinyal open");
+                assertTrue(ui.dialogs.asked.get(0).contains("settings.json"), ui.dialogs.asked.toString());
+            });
+            Files.delete(blocker);
+            Files.delete(blocker.getParent());
+            FxSupport.runFx(() -> assertTrue(ui.context.readyToClose(new javafx.scene.control.Label()), "retried and saved"));
+            assertEquals(1, ui.dialogs.asked.size());
+        }
+        assertTrue(Files.readString(data.resolve("settings.json")).contains("DARK"));
+    }
+
+    /** SIN-11: retention applies while the window stays open, not only at the next start. */
+    @Test
+    void oldEntriesExpireWithoutAnyActivity() throws Exception {
+        try (UiFixture ui = new UiFixture(data)) {
+            FxSupport.runFx(() -> {
+                ui.context.prefs().setRetentionDays(1);
+                ui.context.history().entries().add(new io.github.codeexplorer430.sinyal.data.HistoryEntry("old",
+                        UiFixture.NOW.minusSeconds(2 * 86400L), "P", io.github.codeexplorer430.sinyal.provider.ProviderType.SIMULATOR,
+                        "+63•••••••567", 1, io.github.codeexplorer430.sinyal.domain.DeliveryStatus.SIMULATED));
+                ui.context.tickEvery(java.time.Duration.ofMillis(20));
+            });
+            assertTrue(FxSupport.waitFor(() -> ui.context.history().entries().isEmpty()));
+        }
+    }
+
+    @Test
+    void aDamagedHistoryFileIsAnnouncedAtStartup() throws Exception {
+        try (UiFixture first = new UiFixture(data)) {
+            FxSupport.runFx(() -> first.context.prefs().persistHistoryProperty().set(true));
+        }
+        Files.writeString(data.resolve("history.json"), "garbage");
+        try (UiFixture second = new UiFixture(data)) {
+            assertTrue(FxSupport.onFx(() -> second.context.notices().stream().anyMatch(n -> n.contains("history.json.corrupt-"))));
+        }
+    }
+
+    @Test
+    void historyOptOutDeletesTheFileAndItStaysDeletedAfterRestart() throws Exception {
+        try (UiFixture first = new UiFixture(data)) {
+            FxSupport.runFx(() -> {
+                first.context.prefs().persistHistoryProperty().set(true);
+                first.context.history().record(UiFixture.NOW, "Local simulator",
+                        io.github.codeexplorer430.sinyal.provider.ProviderType.SIMULATOR, "+63•••••••567", 1,
+                        io.github.codeexplorer430.sinyal.domain.DeliveryStatus.SIMULATED);
+            });
+        }
+        assertTrue(Files.exists(data.resolve("history.json")));
+        try (UiFixture second = new UiFixture(data)) {
+            assertEquals(1, FxSupport.onFx(() -> second.context.history().entries().size()));
+            FxSupport.runFx(() -> second.context.prefs().persistHistoryProperty().set(false));
+        }
+        assertFalse(Files.exists(data.resolve("history.json")), "opt-out removed the saved file");
+        try (UiFixture third = new UiFixture(data)) {
+            assertEquals(0, FxSupport.onFx(() -> third.context.history().entries().size()));
+        }
+    }
+}

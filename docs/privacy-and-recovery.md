@@ -1,0 +1,42 @@
+# Privacy, costs, limitations and recovery
+
+## What is stored, where
+| Data | Default | If you opt in | Never |
+|---|---|---|---|
+| Settings (theme, motion, profiles without secrets) | user data folder, `settings.json` | | secrets, selection, live mode |
+| Templates | `templates.json`, plain text (do not put secrets in them) | | |
+| History | memory only, gone when Sinyal closes | `history.json`: time, provider name, **masked** number, parts, result, for 1-365 days then deleted, also while Sinyal stays open. Only sends made **after** you turn it on; earlier ones of the session are not added | full number, message text, credentials, raw provider replies |
+| Secrets | session memory only | a boolean "read from environment" (the variable name is derived, never typed). Saved with it, the typed value is wiped | disk, logs, history, URLs |
+| Allowed destinations, live state, approvals of a Gammu command, trusted server origins | session memory only | | disk, logs, history |
+| Live sends with an unknown outcome, to warn before a repeat | session memory only, as a hash that cannot be read back | | number, text, disk, logs |
+
+No accounts, no usage tracking, no sync. The Overview page counts your own history on this device; nothing about it is sent anywhere. Sinyal contacts a provider only when you press Send with live sending on, to a destination on your allowed list.
+
+You can delete one history entry, clear all (with confirmation), or switch persistence off (which deletes the file; this session's entries stay on screen until you close Sinyal and are not saved if you turn it on again). If a `history.json` is found while saving is off, Sinyal says so and leaves it alone. Clearing with saving off names such a file too. "Deleted" appears once the file on disk is changed; if that fails, a notice says so and Sinyal tries again.
+
+"Reset appearance and providers" (Settings, General) leaves history, its settings and templates alone. "Forget credentials" (Settings, Privacy) wipes typed credentials, saved or not, but cannot unset an environment variable. Java may keep copies of text in memory for a while, so no complete erasure is promised.
+
+## Costs
+Live providers may bill per segment and per carrier. Sinyal shows an estimate of parts and never promises a price or that a number is reachable. Multipart messages can cost more.
+
+## Limitations (honest list)
+- Live behaviour of all five external providers is NOT VERIFIED; only loopback fixtures and a fake process runner were used.
+- The warning before a repeated send covers the same number and text, in this session only. A reworded text or a restart gets none; look into History and at your provider.
+- Philippine 08 numbers: only 0813, 0817 and 0895 to 0898, as published in 2026 (ADR 0017). An accepted number may still not exist.
+- Delivery is never confirmed. "Accepted" and "Queued" are the strongest words Sinyal uses.
+- One recipient, one message, 160 characters; no bulk, scheduled or inbound messages.
+- Live sending to a number needs that number on the session's allowed list. The list is lost when you turn live off, change a provider, forget credentials, reset providers or quit; that is on purpose.
+- Gammu trust checks stop a changed or world-writable program or config, not an attacker who already runs as you (a check-then-run window remains). Windows file permissions for the same checks are NOT VERIFIED.
+- Windows and macOS runs, installers, screen-reader use, are NOT VERIFIED; 125/150/200% scaling was checked on Linux only.
+- Local data privacy law compliance (for example RA 10173) is not claimed.
+
+## Recovery
+- **Damaged file** (settings, templates, history): Sinyal moves it aside as `<name>.corrupt-<time>`, starts with defaults, and shows a notice. Nothing is deleted. **These copies are never touched again**: turning history off, clearing it or the age limit do not remove a `history.json.corrupt-…` file. Fix or delete it yourself.
+- **"Address that is no longer allowed" notice after an update:** a provider used `http://` on your network. It is kept but blocked; see the setup guide for the two ways to connect.
+- **Simulation-only build:** the historical builds cannot send and keep their files in a separate `sinyal-replay` folder.
+- **Full disk or read-only folder:** edits stay in memory for the session and a notice says they were not saved. The previous file is untouched because writes go to a temporary file and are moved into place.
+- **"Already running":** only one Sinyal may use a data folder. Close the other one. A leftover `sinyal.lock` file is harmless.
+- **Wrong age limit in `settings.json`** (not a whole number from 1 to 365): it goes back to 30 days with a notice.
+- **Forgot a secret:** Sinyal cannot show one. Type it again, or choose the environment option and set the variable shown in the form before you start Sinyal. If the variable is missing, nothing is sent; a value typed earlier is not used instead.
+- **"Set up the credentials again" notice after an update:** an older version stored a custom environment variable name. It was dropped and never read; enter the credential or choose the environment option, then save.
+- **Saves are queued:** settings, templates and history are written by a background writer. If a write fails you get a notice and the data stays in memory. When you close the window Sinyal tries once more for up to two seconds; if something is still not on disk it names the files and asks whether to stay open or quit without them.

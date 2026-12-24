@@ -1,0 +1,58 @@
+# What is still open, and how it would be closed
+
+Nothing on this page has been done. Each part needs its own go-ahead from the owner. Status words as in [spec.md](spec.md). An emulator, a container or reading a script closes nothing here.
+
+## 1. Real systems (R9)
+Steps for every row: [packaging/test-plan.md](../packaging/test-plan.md). A row passes only with the system version, CPU, commit, package SHA-256 and the result of each step.
+
+| System | Needs | Must show, besides the common steps | Status |
+|---|---|---|---|
+| Ubuntu 24.04, GNOME on Wayland and on X11 | A real session, a throwaway account | Menu entry, restart, Orca on Compose, the provider form and the live question | NOT VERIFIED |
+| Windows 11 x64 | A real or virtual machine, JDK 17, WiX 3.x | the test suite of lane C (command in `verify.yml`); owner and ACL checks of Gammu trust on NTFS, with an account name that has a space or an accent; MSI install, upgrade, failed upgrade, removal; 100 to 200 % scaling; Narrator and NVDA | NOT VERIFIED |
+| Windows 10 22H2 | The same | The same; it is the historical reference and out of general support | NOT VERIFIED |
+| macOS, Apple Silicon | A Mac with an ARM JDK 17 | App image, private DMG, VoiceOver; the bundle says 1.1.0 (ADR 0016) | NOT VERIFIED |
+| macOS, Intel | An Intel Mac, not Rosetta | The same, built there | NOT VERIFIED |
+
+## 2. Real accounts and devices (R10)
+Steps: [uat-plan.md](uat-plan.md). Common conditions: the owner's own account, one consenting recipient, a price limit written down first, the maintained build, a fresh data folder. **API acceptance, parts and delivery are three separate results.**
+
+| Provider | Needs | Open question it answers | Status |
+|---|---|---|---|
+| Simulator | Nothing | None; stays offline | PASS |
+| SMS Gateway for Android | A phone, app 1.39.0 or later | Does the chosen SIM send; what does an absent SIM do; local, private and cloud mode one by one | NOT VERIFIED |
+| Gammu SMSD | A modem or phone, SIM, `gammu-smsd` | Exit codes and texts of the real version and locale; what lies in the outbox after a failure | NOT VERIFIED |
+| Jasmin | A test server with a simulated SMSC | Tags, priority, Unicode, 412 without a route | NOT VERIFIED |
+| Twilio | A trial account | Accepted against delivered, parts billed against the estimate | NOT VERIFIED |
+| Vonage | A trial account | A reply for several parts where one fails | NOT VERIFIED |
+
+Moving Android from `/message` to `/messages` is a change of its own: one path, no second try on the other, the `textMessage` and `simNumber` tests kept.
+
+## 3. Native packages (R11)
+Decided: **no public DMG before Sinyal 1.0.0** (ADR 0016). The version is not raised for the sake of a package.
+
+Before any binary is given to others:
+1. Section 1 passes for that system.
+2. Decide on signing: Windows certificate, Apple Developer membership and notarization. Both cost money; without them the systems warn.
+3. Fix the names for good: vendor and name decide how Windows recognizes an upgrade.
+4. Remove private test packages first, and show that settings survive upgrade, failure and removal.
+5. Publish SHA-256 sums and the license texts with the files.
+
+## 4. Dependencies (R12)
+The historical pins do not move. Lane C resolves four build libraries with advisories; they are not shipped ([advisories.md](advisories.md), "Options for lane C"). Review before **2027-01-23** or before a release, whichever comes first.
+
+1. The owner picks an option. Each one is a separate change, dates and checksums in `baseline.md` first.
+2. In a throwaway copy: resolve into an empty repository, compare the full list, run `advisory-map.py`, all three lanes and two clean builds.
+3. Check that lanes A and B still produce the same jars.
+4. Way back: the previous `pom.xml` and inventory, both kept in the review archive.
+
+Not covered by today's scan: the JDK itself and the native libraries inside the JavaFX jars.
+
+## 5. Publication (R13)
+In this order; each step waits for the one before.
+1. Owner: read the public contact address in `package-unix.sh`, the MIT text and the notices once more.
+2. Owner: switch on private vulnerability reporting at GitHub, or name another private way in `SECURITY.md`. It relies on that switch today.
+3. Rebuild the commit list and compare it with a fresh checkout: line endings, executable flags, `scripts/manifest.sh` (needs GNU tools).
+4. First local commit, then the push as a separate decision. The repository is public, so the push publishes everything at once.
+5. One hosted run by hand from the default branch, on all three systems. Record it in [b2-verification.md](b2-verification.md).
+6. Automatic checks only after that run passed (`CONTRIBUTING.md`).
+7. With the first binary: a component list made from the real image, including JDK, JavaFX natives and licenses.

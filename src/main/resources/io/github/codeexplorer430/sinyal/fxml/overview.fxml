@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="io.github.codeexplorer430.sinyal.ui.OverviewController"
+            fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+  <VBox styleClass="page">
+    <VBox spacing="2">
+      <Label text="Overview" styleClass="page-title"/>
+      <Label text="What Sinyal knows, from this device only. Acceptance is not delivery, so delivery is never counted."
+             styleClass="page-lead" wrapText="true"/>
+    </VBox>
+    <VBox fx:id="noticeBox" id="noticeBox" spacing="8"/>
+    <VBox fx:id="signalsPanel" id="signalsPanel" styleClass="panel"/>
+    <FlowPane fx:id="row" id="row" hgap="16" vgap="16">
+      <VBox fx:id="chartPanel" id="chartPanel" styleClass="panel" minWidth="0"/>
+      <VBox fx:id="gatewayPanel" id="gatewayPanel" styleClass="panel" minWidth="0"/>
+    </FlowPane>
+    <VBox fx:id="recentPanel" id="recentPanel" styleClass="panel"/>
+  </VBox>
+</ScrollPane>

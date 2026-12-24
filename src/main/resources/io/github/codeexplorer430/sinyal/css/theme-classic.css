@@ -1,0 +1,38 @@
+/* Classic: flat, grey, square, high contrast. No gradients, no shadows, no glass. */
+.root {
+  -sy-bg: #E6E6E6;
+  -sy-surface: #FFFFFF;
+  -sy-surface-2: #F2F2F2;
+  -sy-line: #8C8C8C;
+  -sy-line-strong: #000000;
+  -sy-text: #000000;
+  -sy-muted: #3A3A3A;
+  -sy-accent: #0B4EA2;
+  -sy-accent-text: #0B4EA2;
+  -sy-on-accent: #FFFFFF;
+  -sy-accent-soft: #DCE8F8;
+  -sy-focus: #000000;
+  -sy-ok: #00602B;
+  -sy-ok-bg: #D8F0DF;
+  -sy-warn: #6B3A00;
+  -sy-warn-bg: #FFE9B8;
+  -sy-unsure: #2A3F6B;
+  -sy-unsure-bg: #DDE4F2;
+  -sy-danger: #9B0000;
+  -sy-danger-bg: #FADCDC;
+  -sy-live: #FFC000;
+  -sy-on-live: #000000;
+  -sy-rail: #C9C9C9;
+  -sy-rail-text: #101010;
+  -sy-rail-strong: #000000;
+  -sy-rail-active: #FFFFFF;
+  -sy-signal: #00602B;
+  -sy-shadow: dropshadow(gaussian, transparent, 0, 0, 0, 0);
+}
+.theme-classic .button.primary,
+.theme-classic .toast,
+.theme-classic .panel { -fx-effect: null; }
+.theme-classic .page-title { -fx-font-size: 1.6em; }
+.theme-classic .nav-button:selected { -fx-border-color: -sy-line; }
+.theme-classic .nav-button:selected:focused { -fx-border-color: -sy-line-strong; }
+.theme-classic .live-band { -fx-border-color: -sy-line-strong; }

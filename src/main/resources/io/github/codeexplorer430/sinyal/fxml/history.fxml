@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="io.github.codeexplorer430.sinyal.ui.HistoryController"
+            fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+  <VBox styleClass="page">
+    <VBox spacing="2">
+      <Label text="History" styleClass="page-title"/>
+      <Label fx:id="lead" id="lead" styleClass="page-lead" wrapText="true"/>
+    </VBox>
+    <VBox fx:id="noticeBox" id="noticeBox" spacing="8"/>
+    <VBox styleClass="panel" spacing="10">
+      <FlowPane hgap="16" vgap="8">
+        <HBox spacing="8" alignment="CENTER_LEFT">
+          <Label text="Provider" styleClass="field-label"/>
+          <ComboBox fx:id="providerFilter" id="providerFilter" accessibleText="Filter by provider" prefWidth="170"/>
+        </HBox>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+          <Label text="Result" styleClass="field-label"/>
+          <ComboBox fx:id="statusFilter" id="statusFilter" accessibleText="Filter by result" prefWidth="170"/>
+        </HBox>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+          <Label text="Date" styleClass="field-label"/>
+          <ComboBox fx:id="dateFilter" id="dateFilter" accessibleText="Filter by date" prefWidth="130"/>
+        </HBox>
+      </FlowPane>
+      <TableView fx:id="table" id="table" accessibleText="History entries" minHeight="240"/>
+      <HBox spacing="10" alignment="CENTER_LEFT">
+        <VBox HBox.hgrow="ALWAYS">
+          <Label fx:id="count" id="count" styleClass="hint"/>
+          <Label fx:id="actionHint" id="actionHint" styleClass="hint" wrapText="true"/>
+        </VBox>
+        <Button fx:id="deleteButton" id="deleteButton" minWidth="-Infinity" text="Delete selected" onAction="#deleteSelected"/>
+        <Button fx:id="clearButton" id="clearButton" minWidth="-Infinity" text="Clear all history" styleClass="danger" onAction="#clearAll"/>
+      </HBox>
+    </VBox>
+  </VBox>
+</ScrollPane>
