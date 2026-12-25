@@ -6,8 +6,6 @@ import io.github.codeexplorer430.sinyal.config.ProfileBook;
 import io.github.codeexplorer430.sinyal.config.SettingsRepository;
 import io.github.codeexplorer430.sinyal.data.HistoryBook;
 import io.github.codeexplorer430.sinyal.data.TemplateBook;
-import io.github.codeexplorer430.sinyal.domain.SendOutcome;
-import io.github.codeexplorer430.sinyal.domain.SendRequest;
 import io.github.codeexplorer430.sinyal.net.JdkHttpTransport;
 import io.github.codeexplorer430.sinyal.net.SystemProcessRunner;
 import io.github.codeexplorer430.sinyal.provider.LiveMode;
@@ -31,11 +29,10 @@ import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.function.UnaryOperator;
-import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -67,11 +64,12 @@ public final class AppContext implements AutoCloseable {
     private final ObservableList<String> notices = FXCollections.observableArrayList();
     private final StringProperty recipient = new SimpleStringProperty("");
     private final StringProperty body = new SimpleStringProperty("");
-    private final BooleanProperty sending = new SimpleBooleanProperty();
     private final ObjectProperty<Destination> destination = new SimpleObjectProperty<>(Destination.COMPOSE);
     private Runnable allowListOpener = () -> { };
     private Runnable typedCredentialsForgetter = () -> { };
     private final UnresolvedSends unresolvedSends = new UnresolvedSends();
+    private final CurrentSend currentSend;
+    private boolean askingToClose;
     private final StringProperty settingsTab = new SimpleStringProperty("");
     private final ReadOnlyIntegerWrapper clockTicks = new ReadOnlyIntegerWrapper();
     private boolean loading = true;
@@ -114,9 +112,10 @@ public final class AppContext implements AutoCloseable {
         this.dataDir = writer == null ? null : dataDir;
         this.templates = new TemplateBook(templatesFile);
         this.history = new HistoryBook(historyFile, clock);
+        this.currentSend = new CurrentSend(sendService, history, unresolvedSends, clock);
         this.settingsRepo = settingsFile == null ? null : new SettingsRepository(settingsFile);
         loadAll();
-        profiles.lockSelectedWhile(sending::get);
+        profiles.lockSelectedWhile(sendingProperty()::get);
         wirePersistence();
         tickEvery(Duration.ofMinutes(1));
     }
@@ -171,11 +170,33 @@ public final class AppContext implements AutoCloseable {
     }
 
     /**
-     * Gives waiting writes two seconds (failed ones get another try), then asks before anything is lost.
+     * Asks before a live send is left behind, and before anything that could not be saved is lost.
      *
-     * @return true when the window may close
+     * @return true when the window may close; false also while one of these questions is still on screen
      */
     public boolean readyToClose(Node anchor) {
+        if (askingToClose) {
+            return false;
+        }
+        askingToClose = true;
+        try {
+            return mayLeaveSend(anchor) && mayLoseChanges(anchor);
+        } finally {
+            askingToClose = false;
+        }
+    }
+
+    /** The send goes on behind the question; when it ends there, its result counts. */
+    private boolean mayLeaveSend(Node anchor) {
+        return !currentSend.isLive() || dialogs.confirm(anchor, "A message is being sent",
+                "It may already be on its way and cannot be recalled. If you quit now, Sinyal does not wait for the result. "
+                        + (history.isSaving() ? "History keeps this send as \"Unknown outcome\"."
+                                : "History is not saved, so after a restart Sinyal knows nothing about this send.")
+                        + " Check your provider before you send it again. Cancel keeps Sinyal open.", "Quit anyway");
+    }
+
+    /** Gives waiting writes two seconds; failed ones get another try. */
+    private boolean mayLoseChanges(Node anchor) {
         List<String> unsaved = writer == null ? List.of() : writer.unsaved(Duration.ofSeconds(2));
         return unsaved.isEmpty() || dialogs.confirm(anchor, "Your latest changes are not saved",
                 "Sinyal could not write " + String.join(", ", unsaved) + " to the data folder. If you quit now, the "
@@ -264,12 +285,6 @@ public final class AppContext implements AutoCloseable {
         typedCredentialsForgetter = forgetter;
     }
 
-    /** Records a finished send without the message text or the full number. */
-    public void recordSend(SendRequest request, SendOutcome outcome) {
-        history.record(clock.instant(), request.profile().alias(), request.profile().type(),
-                request.recipient().masked(), request.estimate().segments(), outcome.status());
-    }
-
     /** Short confirmation shown bottom-right and announced to assistive technology. */
     public void toast(String message) {
         toaster.accept(message);
@@ -345,8 +360,12 @@ public final class AppContext implements AutoCloseable {
     }
 
     /** True while a send is in progress; provider changes are blocked meanwhile. */
-    public BooleanProperty sendingProperty() {
-        return sending;
+    public ReadOnlyBooleanProperty sendingProperty() {
+        return currentSend.runningProperty();
+    }
+
+    CurrentSend currentSend() {
+        return currentSend;
     }
 
     public ObjectProperty<Destination> destinationProperty() {
@@ -384,6 +403,7 @@ public final class AppContext implements AutoCloseable {
         expiry.cancel();
         liveMode.disarm();
         sendService.close();
+        currentSend.leave(); // before the writer stops
         if (writer != null) {
             writer.close(); // writes what is still queued, then its thread releases the folder
         }

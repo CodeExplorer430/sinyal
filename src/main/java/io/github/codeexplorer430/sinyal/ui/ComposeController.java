@@ -21,7 +21,6 @@ import java.util.Objects;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
-import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -292,33 +291,21 @@ public final class ComposeController {
     }
 
     private void startSend(SendRequest request) {
-        Task<SendOutcome> task;
         try {
-            task = context.sendService().submit(request);
+            context.currentSend().start(request, (entry, outcome) -> finish(outcome));
         } catch (IllegalStateException e) {
             showOutcome(new SendOutcome(DeliveryStatus.UNAVAILABLE, e.getMessage()));
             return;
         }
-        context.sendingProperty().set(true);
         progress.setProgress(javafx.scene.control.ProgressIndicator.INDETERMINATE_PROGRESS);
         progress.setVisible(true);
         progress.setManaged(true);
         ladder.showSubmitting();
-        task.setOnSucceeded(e -> finish(request, task.getValue()));
-        task.setOnFailed(e -> finish(request, new SendOutcome(DeliveryStatus.UNKNOWN,
-                "The send failed unexpectedly. The request may or may not have been sent.")));
-        task.setOnCancelled(e -> finish(request, new SendOutcome(DeliveryStatus.UNKNOWN,
-                "The send was cancelled. A request already transmitted cannot be recalled.")));
     }
 
-    private void finish(SendRequest request, SendOutcome outcome) {
-        context.sendingProperty().set(false);
+    private void finish(SendOutcome outcome) {
         progress.setVisible(false);
         progress.setManaged(false);
-        if (outcome.status() == DeliveryStatus.UNKNOWN && !request.profile().type().isSimulated()) {
-            context.unresolvedSends().add(request.recipient().e164(), request.body());
-        }
-        context.recordSend(request, outcome);
         showOutcome(outcome);
         sendButton.requestFocus();
     }

@@ -37,10 +37,13 @@ final class UiFixture implements AutoCloseable {
         /** Full numbers a masked dialog could show on request. */
         final List<String> revealable = new ArrayList<>();
         boolean answer = true;
+        /** Runs while a question is open, after it was noted and before it is answered. */
+        Runnable whileOpen = () -> { };
 
         @Override
         public boolean confirm(Node anchor, String title, String message, String actionLabel) {
             asked.add(title + " | " + actionLabel + " | " + message);
+            whileOpen.run();
             return answer;
         }
 
@@ -60,6 +63,8 @@ final class UiFixture implements AutoCloseable {
     /** Calls that reached the (fake) Twilio gateway; only counted after a test sets {@code allowLive}. */
     final AtomicInteger liveCalls = new AtomicInteger();
     volatile boolean allowLive;
+    /** What the simulator does; tests may hold it. */
+    volatile SmsGateway simulator = new SimulatorGateway();
     final ScriptedDialogs dialogs = new ScriptedDialogs();
     /** Every environment variable name the app asked for. */
     final List<String> envLookups = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -87,7 +92,6 @@ final class UiFixture implements AutoCloseable {
 
     /** {@code android}: also offer the production Android gateway over this (loopback) transport; null leaves it out. */
     UiFixture(Path dataDir, boolean realDialogs, HttpTransport android) throws Exception {
-        SimulatorGateway inner = new SimulatorGateway();
         // Providers other than the simulator are fakes that refuse any call unless a test allows it: no provider is ever reached.
         SmsGateway fake = request -> {
             if (!allowLive) {
@@ -99,7 +103,7 @@ final class UiFixture implements AutoCloseable {
         Map<ProviderType, SmsGateway> gateways = new HashMap<>(Map.of(
                 ProviderType.SIMULATOR, request -> {
                     simulatorCalls.incrementAndGet();
-                    return inner.send(request);
+                    return simulator.send(request);
                 },
                 ProviderType.TWILIO, fake, ProviderType.VONAGE, fake));
         if (android != null) {
@@ -223,7 +227,11 @@ final class UiFixture implements AutoCloseable {
     @Override
     public void close() {
         if (context != null) {
-            context.close();
+            try {
+                FxSupport.runFx(context::close); // where the app closes it, so a send that ends just now cannot interfere
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
         }
     }
 }

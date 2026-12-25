@@ -68,6 +68,11 @@ public final class HistoryBook {
         return persistent;
     }
 
+    /** Whether a new entry goes to disk: saving is on, and the file is one that Sinyal may write. */
+    public boolean isSaving() {
+        return persistent && file != null && file.protection().isEmpty();
+    }
+
     public int retentionDays() {
         return retentionDays;
     }
