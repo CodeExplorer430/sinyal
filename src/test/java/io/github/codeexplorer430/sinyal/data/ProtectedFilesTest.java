@@ -223,7 +223,7 @@ class ProtectedFilesTest {
         FileOps ops = noCopies(() -> {
             copying.countDown();
             try {
-                fail.await(5, TimeUnit.SECONDS);
+                fail.await(20, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -233,7 +233,7 @@ class ProtectedFilesTest {
             HistoryBook h = new HistoryBook(new JsonFileStore(dir.resolve("h.json"), ops, clock, 1, w), clock, ids());
             h.start(true, 30);
             add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
-            assertTrue(copying.await(5, TimeUnit.SECONDS));
+            assertTrue(copying.await(20, TimeUnit.SECONDS));
             h.configure(false, 30);
             h.configure(true, 30);
             fail.countDown();

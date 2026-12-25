@@ -59,7 +59,7 @@ Nothing here blocks local use. "Trigger" says when it is worth doing.
 | D-05 | The `.deb` cannot be installed on a system without desktop menus, and its library names fit Ubuntu 24.04 and later | Expected for a desktop program built there | A wish for older systems: build there |
 | D-06 | The macOS test bundle carries version 1.1.0, which a real release will use later | None while DMGs stay private: decided, none is public before 1.0.0 ([ADR 0016](adr/0016-macos-bundle-version.md)) | Version 1.0.0: drop the mapping, remove test bundles |
 | D-07 | At 800x600 with large text the provider list shows one row and the Settings tabs need their menu arrow | Cramped, everything reachable | A layout change of that page |
-| D-09 | Display tests wait at most 10 s for the JavaFX thread | False alarms on an overloaded or emulated machine, never a false pass | A hosted runner that shows it |
+| D-09 | Display tests wait at most 30 s for the JavaFX thread or a state on screen | False alarms on an overloaded or emulated machine, never a false pass | A hosted runner that shows it |
 | D-10 | `FormCoverageTest` takes about two minutes | Slower checks | The checks become a burden: fewer captures |
 
 ## Privacy

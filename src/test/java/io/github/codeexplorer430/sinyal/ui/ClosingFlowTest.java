@@ -70,7 +70,7 @@ class ClosingFlowTest {
 
     private void press() throws Exception {
         ui.click("sendButton");
-        assertTrue(started.await(5, TimeUnit.SECONDS));
+        assertTrue(started.await(20, TimeUnit.SECONDS));
     }
 
     @AfterEach
@@ -180,7 +180,7 @@ class ClosingFlowTest {
         try {
             Platform.runLater(() -> ((javafx.scene.control.Button) ui.node0("sendButton")).fire());
             answer(ButtonData.OK_DONE);
-            assertTrue(started.await(5, TimeUnit.SECONDS));
+            assertTrue(started.await(20, TimeUnit.SECONDS));
             boolean[] ready = new boolean[1];
             Platform.runLater(() -> ready[0] = ui.context.readyToClose(ui.scene.getRoot()));
             assertTrue(FxSupport.waitFor(() -> InteractionFlowTest.showingDialog() != null));

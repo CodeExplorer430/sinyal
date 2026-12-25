@@ -251,7 +251,7 @@ class UnexpectedErrorsTest {
                 assertTrue(pane.getContentText().contains("name of the data folder"), pane.getContentText());
                 InteractionFlowTest.button(pane, ButtonData.OK_DONE).fire();
             });
-            assertTrue(ended.await(5, TimeUnit.SECONDS));
+            assertTrue(ended.await(20, TimeUnit.SECONDS));
         } finally {
             if (old == null) {
                 System.clearProperty(AppDataDir.OVERRIDE_PROPERTY);

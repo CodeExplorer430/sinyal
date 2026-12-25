@@ -126,7 +126,8 @@ class InteractionFlowTest {
         assertEquals(0, ui.liveCalls.get(), "Cancel sends nothing");
         sendAndDismiss(pane -> button(pane, ButtonData.OK_DONE).fire());
         assertTrue(FxSupport.waitFor(() -> ui.liveCalls.get() == 1));
-        Thread.sleep(150);
+        assertTrue(FxSupport.waitFor(() -> ui.context.history().entries().size() == 1 && !ui.context.sendService().isBusy()), "it is over");
+        FxSupport.settle();
         assertEquals(1, ui.liveCalls.get(), "one confirmation, one send");
     }
 

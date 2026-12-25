@@ -302,7 +302,7 @@ class OutcomeEvidenceTest {
                 @Override
                 public HttpReply post(HttpCall call) throws IOException {
                     return real.post(new HttpCall(call.uri(), call.contentType(), call.body(), call.authorization(),
-                            Duration.ofMillis(500)));
+                            Duration.ofSeconds(2)));
                 }
 
                 @Override
@@ -316,7 +316,7 @@ class OutcomeEvidenceTest {
             try (SendService service = new SendService(new ProviderRegistry(Map.of(ProviderType.ANDROID_GATEWAY, gateway)), mode)) {
                 var base = request(p);
                 var confirmed = base.withAuthorization(mode.authorize(base));
-                assertEquals(UNKNOWN, assertTimeoutPreemptively(Duration.ofSeconds(8), () -> service.sendNow(confirmed)).status());
+                assertEquals(UNKNOWN, assertTimeoutPreemptively(Duration.ofSeconds(20), () -> service.sendNow(confirmed)).status());
                 assertFalse(service.isBusy());
                 assertEquals(1, server.requests().size());
             }

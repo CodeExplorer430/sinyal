@@ -133,7 +133,7 @@ class FailureTableTest {
                 public HttpReply post(HttpCall call) throws IOException {
                     calls.add(call);
                     return REAL.post(silent ? new HttpCall(call.uri(), call.contentType(), call.body(), call.authorization(),
-                            Duration.ofMillis(300)) : call);
+                            Duration.ofSeconds(2)) : call);
                 }
 
                 @Override

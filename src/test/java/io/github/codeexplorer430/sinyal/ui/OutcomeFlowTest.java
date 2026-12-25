@@ -279,7 +279,7 @@ class OutcomeFlowTest {
     void theFocusComesBackToSendWhenNothingElseTookIt() throws Exception {
         CountDownLatch release = hold(DeliveryStatus.SIMULATED);
         pressSendWithTheKeyboard();
-        Thread.sleep(200); // several frames: JavaFX moves the focus off a disabled button by itself
+        FxSupport.settle(); // a few frames: JavaFX moves the focus off a disabled button by itself
         Node meanwhile = FxSupport.onFx(() -> ui.scene.getFocusOwner());
         assertEquals("progress", FxSupport.onFx(meanwhile::getId), "a place where no key does anything");
         release.countDown();

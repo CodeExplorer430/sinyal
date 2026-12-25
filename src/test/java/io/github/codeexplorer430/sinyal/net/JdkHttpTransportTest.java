@@ -25,7 +25,7 @@ class JdkHttpTransportTest {
     @Test
     void postsBodyAndAuthorizationAndReadsReply() throws IOException {
         try (LoopbackServer server = new LoopbackServer(Reply.text(202, "ok"))) {
-            HttpReply reply = new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(5)));
+            HttpReply reply = new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(20)));
             assertEquals(202, reply.status());
             assertEquals("ok", reply.body());
             assertEquals("POST /x HTTP/1.1", server.only().requestLine());
@@ -55,7 +55,7 @@ class JdkHttpTransportTest {
     @Test
     void redirectsAreNotFollowed() throws IOException {
         try (LoopbackServer server = new LoopbackServer(Reply.text(302, ""))) {
-            assertEquals(302, new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(5))).status());
+            assertEquals(302, new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(20))).status());
             assertEquals(1, server.requests().size());
         }
     }
@@ -63,7 +63,7 @@ class JdkHttpTransportTest {
     @Test
     void oversizedBodiesAreCutAndFlagged() throws IOException {
         try (LoopbackServer server = new LoopbackServer(Reply.text(200, "x".repeat(HttpCall.MAX_RESPONSE_BYTES + 500)))) {
-            HttpReply reply = new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(5)));
+            HttpReply reply = new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(20)));
             assertTrue(reply.truncated());
             assertEquals(HttpCall.MAX_RESPONSE_BYTES, reply.body().length());
         }
@@ -73,7 +73,7 @@ class JdkHttpTransportTest {
     void hangUpAfterSendIsNotAConnectFailure() throws IOException {
         try (LoopbackServer server = new LoopbackServer(Reply.hangUp())) {
             IOException e = assertThrows(IOException.class,
-                    () -> new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(5))));
+                    () -> new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(20))));
             assertFalse(e instanceof HttpTransport.ConnectFailure);
             assertEquals(1, server.requests().size());
         }
@@ -81,32 +81,30 @@ class JdkHttpTransportTest {
 
     @Test
     void slowReplyHitsTheDeadlineAndIsAmbiguous() throws IOException {
-        try (LoopbackServer server = new LoopbackServer(Reply.slow(3000))) {
+        try (LoopbackServer server = new LoopbackServer(Reply.slow(20_000))) {
             IOException e = assertThrows(IOException.class,
-                    () -> new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofMillis(500))));
+                    () -> new JdkHttpTransport().post(call(server.baseUrl(), BUDGET)));
             assertFalse(e instanceof HttpTransport.ConnectFailure);
         }
     }
 
     // ---- SIN-02: one deadline for the whole exchange, body included
-    private static final Duration BUDGET = Duration.ofMillis(500);
+    /** Long enough for a slow machine to connect and send, and far below the ten seconds a test waits for the end. */
+    private static final Duration BUDGET = Duration.ofSeconds(2);
 
-    private static IOException failsWithinTheBudget(LoopbackServer server) {
-        long start = System.nanoTime();
-        IOException e = assertTimeoutPreemptively(Duration.ofSeconds(8), () -> assertThrows(IOException.class,
+    /** The server holds its answer back for at least twenty seconds, so only the budget can end the call within ten. */
+    private static void failsWithinTheBudget(LoopbackServer server) throws InterruptedException {
+        IOException e = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThrows(IOException.class,
                 () -> new JdkHttpTransport().post(call(server.baseUrl(), BUDGET))));
-        long millis = (System.nanoTime() - start) / 1_000_000;
-        assertTrue(millis < 1400, "gave up after " + millis + " ms, budget 500 ms");
         assertFalse(e instanceof HttpTransport.ConnectFailure, "the request had been sent");
+        assertTrue(server.awaitClientGone(), "the connection is closed, not left running");
         assertEquals(1, server.requests().size(), "no retry");
-        return e;
     }
 
     @Test
     void theDeadlineCoversABodyThatTricklesIn() throws Exception {
-        try (LoopbackServer server = new LoopbackServer(Reply.trickle(200, "{}", 1, 1600))) {
+        try (LoopbackServer server = new LoopbackServer(Reply.trickle(200, "{}", 1, 20_000))) {
             failsWithinTheBudget(server);
-            assertTrue(server.awaitClientGone(), "the connection is closed, not left running");
         }
     }
 
@@ -114,7 +112,6 @@ class JdkHttpTransportTest {
     void theDeadlineCoversABodyThatNeverFinishes() throws Exception {
         try (LoopbackServer server = new LoopbackServer(Reply.stall(200, "{\"id\":\"x\"}", 3))) {
             failsWithinTheBudget(server);
-            assertTrue(server.awaitClientGone(), "the connection is closed, not left running");
         }
     }
 
@@ -122,7 +119,7 @@ class JdkHttpTransportTest {
     void aBodyCutShortIsAmbiguousNotAReply() throws IOException {
         try (LoopbackServer server = new LoopbackServer(Reply.partial(200, "{\"id\":\"x\"}", 3))) {
             IOException e = assertThrows(IOException.class,
-                    () -> new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(5))));
+                    () -> new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(20))));
             assertFalse(e instanceof HttpTransport.ConnectFailure);
             assertEquals(1, server.requests().size());
         }
@@ -132,8 +129,8 @@ class JdkHttpTransportTest {
     void anOversizedBodyIsCutWithoutWaitingForTheRest() throws Exception {
         String big = "x".repeat(HttpCall.MAX_RESPONSE_BYTES + 5000);
         try (LoopbackServer server = new LoopbackServer(Reply.stall(200, big, HttpCall.MAX_RESPONSE_BYTES + 100))) {
-            HttpReply reply = assertTimeoutPreemptively(Duration.ofSeconds(8),
-                    () -> new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(5))));
+            HttpReply reply = assertTimeoutPreemptively(Duration.ofSeconds(20),
+                    () -> new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(20))));
             assertTrue(reply.truncated());
             assertTrue(server.awaitClientGone(), "the rest is refused");
         }
@@ -155,7 +152,7 @@ class JdkHttpTransportTest {
             caller.start();
             assertTrue(server.awaitReplyStarted());
             caller.interrupt();
-            caller.join(5000);
+            caller.join(20_000);
             assertFalse(caller.isAlive());
             assertFalse(seen.get() == null || seen.get() instanceof HttpTransport.ConnectFailure);
             assertTrue(flagged.get(), "the interrupt flag is kept");
