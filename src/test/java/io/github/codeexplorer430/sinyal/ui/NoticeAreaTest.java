@@ -20,10 +20,12 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** UI-04: the notice area leaves the page usable and can be read and dismissed by keyboard. Display lane. */
+@Tag("display")
 class NoticeAreaTest {
 
     /** The subjects in the order they are shown. */
