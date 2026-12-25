@@ -175,7 +175,7 @@ public final class ProvidersPane extends VBox {
         if (result.isValid()) {
             list.getSelectionModel().select(result.value());
             form.load(result.value());
-            context.toast("Added " + result.value().alias());
+            context.toastWhenSettingsSaved("Added " + result.value().alias());
         } else {
             context.dialogs().inform(list, "Could not add provider", result.error());
         }
@@ -189,7 +189,7 @@ public final class ProvidersPane extends VBox {
         var result = p == null ? null : context.profiles().duplicate(p.id());
         if (result != null && result.isValid()) {
             list.getSelectionModel().select(result.value());
-            context.toast("Duplicated without credentials");
+            context.toastWhenSettingsSaved("Duplicated without credentials");
         } else if (result != null) {
             context.dialogs().inform(list, "Could not duplicate", result.error());
         }
@@ -210,6 +210,6 @@ public final class ProvidersPane extends VBox {
         context.secrets().clearProfile(p.id());
         list.getSelectionModel().select(context.profiles().selected());
         form.load(context.profiles().selected());
-        context.toast("Removed " + p.alias());
+        context.toastWhenSettingsSaved("Removed " + p.alias());
     }
 }

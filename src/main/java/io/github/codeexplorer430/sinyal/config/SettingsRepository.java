@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
+import io.github.codeexplorer430.sinyal.storage.FileNotice;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
 import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.io.IOException;
@@ -13,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
 
 /**
  * Reads and writes settings.json: theme, motion, history opt-in and named non-secret profiles.
@@ -23,7 +23,7 @@ public final class SettingsRepository {
 
     private final JsonFileStore file;
     private static final String SAVE_FAILED = "Settings could not be saved to disk. They will apply for this session only.";
-    private final ReadOnlyStringWrapper notice = new ReadOnlyStringWrapper("");
+    private final FileNotice notice = new FileNotice();
 
     public SettingsRepository(JsonFileStore file) {
         this.file = file;
@@ -31,23 +31,27 @@ public final class SettingsRepository {
 
     /** Recovery note from the last load, or that saving failed; empty when all is well. */
     public String notice() {
-        return notice.get();
+        return noticeProperty().get();
     }
 
     public ReadOnlyStringProperty noticeProperty() {
-        return notice.getReadOnlyProperty();
+        return notice.textProperty();
+    }
+
+    public void dismissNotice() {
+        notice.dismiss();
     }
 
     public void load(Preferences prefs, ProfileBook book) {
         LoadResult result = file.load();
-        notice.set(result.note());
+        notice.found(result.note());
         if (result.status() == LoadResult.Status.MISSING) {
             return;
         }
         StringBuilder text = new StringBuilder();
         if (result.status() != LoadResult.Status.OK) {
             useLongestLimit(prefs, text);
-            notice.set(result.note() + (result.status() == LoadResult.Status.RECOVERED ? " Settings were reset to defaults. " : " ")
+            notice.found(result.note() + (result.status() == LoadResult.Status.RECOVERED ? " Settings were reset to defaults. " : " ")
                     + text.toString().strip());
             return;
         }
@@ -90,7 +94,7 @@ public final class SettingsRepository {
         if (skipped > 0) {
             text.append("Some saved providers are not valid. ").append(file.leftOut(skipped));
         }
-        notice.set(text.toString().strip());
+        notice.found(text.toString().strip());
     }
 
     /** An unknown limit must not delete anything, and a guess that is too short would. */
@@ -129,14 +133,15 @@ public final class SettingsRepository {
         file.save(snapshot(prefs, book));
     }
 
-    /** Takes the snapshot now and writes it later. The notice says when that fails and goes away when it works. */
+    /** Takes the snapshot now and writes it later. The notice says when that fails. */
     public void saveLater(Preferences prefs, ProfileBook book) {
-        file.saveLater(snapshot(prefs, book), List.of(() -> notice.set("")), e -> {
-            String note = file.protection().isEmpty() ? SAVE_FAILED : file.protection();
-            if (!notice.get().startsWith(note)) { // the one from the start may say more
-                notice.set(note);
-            }
-        });
+        saveLater(prefs, book, () -> { });
+    }
+
+    /** @param onSaved runs once this is on disk; a failed write sets the notice instead */
+    public void saveLater(Preferences prefs, ProfileBook book, Runnable onSaved) {
+        file.saveLater(snapshot(prefs, book), List.of(notice::saved, onSaved),
+                e -> notice.failed(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
     }
 
     private static JsonObject snapshot(Preferences prefs, ProfileBook book) {

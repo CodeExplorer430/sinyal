@@ -150,6 +150,25 @@ class ProtectedFilesTest {
         }
     }
 
+    /** Turning saving on reads the file and writes it at once; what was found must still be said afterwards. */
+    @Test
+    void turningHistoryOnKeepsTheNoticeAboutDamage(@TempDir Path dir) throws IOException {
+        for (String[] c : new String[][] {{"not json", "h.json.corrupt-"}, {"{\"schema\":1,\"entries\":[42]}", "1 entry in h.json"}}) {
+            Files.writeString(dir.resolve("h.json"), c[0]);
+            MutableClock clock = new MutableClock();
+            HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+            h.start(false, 30);
+            assertTrue(h.noticeProperty().get().contains("saving is off"), h.noticeProperty().get());
+            h.configure(true, 30);
+            assertTrue(h.noticeProperty().get().contains(c[1]), h.noticeProperty().get());
+            assertFalse(h.noticeProperty().get().contains("saving is off"), "that is no longer true");
+            h.configure(true, 60);
+            assertTrue(h.noticeProperty().get().contains(c[1]), "after another save: " + h.noticeProperty().get());
+            h.clear(() -> { });
+            assertEquals(c[0].equals("not json"), h.noticeProperty().get().contains(c[1]), "a copy set aside is still there");
+        }
+    }
+
     /** CODE-03 for history: nothing is lost, and only an explicit deletion touches the file. */
     @Test
     void historyOfANewerSinyalIsLeftAloneUntilTheUserDeletesIt(@TempDir Path dir) throws IOException {
@@ -180,6 +199,9 @@ class ProtectedFilesTest {
             noCopy.load(new Preferences(), new ProfileBook());
             assertTrue(noCopy.notice().contains("saved providers") && noCopy.notice().contains(c[1]), noCopy.notice());
             assertThrows(IOException.class, () -> noCopy.save(new Preferences(), new ProfileBook()));
+            noCopy.saveLater(new Preferences(), new ProfileBook());
+            assertTrue(noCopy.notice().contains(c[1]) && noCopy.notice().contains("could not be copied"),
+                    "a failed save says more, not less: " + noCopy.notice());
             assertEquals(text, Files.readString(file), "no copy, no save");
 
             SettingsRepository settings = new SettingsRepository(file(dir, "settings.json", new MutableClock()));

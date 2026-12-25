@@ -1,6 +1,8 @@
 package io.github.codeexplorer430.sinyal.ui;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableMap;
@@ -9,6 +11,7 @@ import javafx.collections.ObservableMap;
 final class Notices {
 
     private final ObservableMap<String, String> shown = FXCollections.observableMap(new LinkedHashMap<>());
+    private final Map<String, Runnable> sources = new HashMap<>();
 
     /** Subject to text, oldest first. */
     ObservableMap<String, String> shown() {
@@ -23,13 +26,14 @@ final class Notices {
         }
     }
 
-    /** Shows this text whenever it changes. A dismissed one stays away until there is something else to say. */
-    void follow(String subject, ReadOnlyStringProperty source) {
+    /** @param dismiss empties the source, so that the same words can come again */
+    void follow(String subject, ReadOnlyStringProperty source, Runnable dismiss) {
+        sources.put(subject, dismiss);
         source.addListener((o, a, text) -> set(subject, text));
         set(subject, source.get());
     }
 
     void dismiss(String subject) {
-        shown.remove(subject);
+        sources.getOrDefault(subject, () -> shown.remove(subject)).run();
     }
 }

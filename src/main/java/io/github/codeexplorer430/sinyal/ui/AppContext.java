@@ -207,12 +207,12 @@ public final class AppContext implements AutoCloseable {
     private void loadAll() {
         if (settingsRepo != null) {
             settingsRepo.load(prefs, profiles);
-            notices.follow("Settings", settingsRepo.noticeProperty());
+            notices.follow("Settings", settingsRepo.noticeProperty(), settingsRepo::dismissNotice);
         }
         history.start(prefs.persistHistoryProperty().get(), prefs.retentionDaysProperty().get());
         templates.load();
-        notices.follow("Templates", templates.noticeProperty());
-        notices.follow("History", history.noticeProperty());
+        notices.follow("Templates", templates.noticeProperty(), templates::dismissNotice);
+        notices.follow("History", history.noticeProperty(), history::dismissNotice);
         loading = false;
     }
 
@@ -243,7 +243,21 @@ public final class AppContext implements AutoCloseable {
         profiles.selectedProperty().addListener((o, a, b) -> liveMode.disarm());
     }
 
-    public void persistSettings() {
+    /** Saves the settings and shows this message once that worked. If it fails, the notice says so instead. */
+    public void toastWhenSettingsSaved(String message) {
+        if (settingsRepo == null) {
+            toastSaved(message);
+        } else {
+            settingsRepo.saveLater(prefs, profiles, () -> toastSaved(message));
+        }
+    }
+
+    /** For a change that was written, or that this window can only keep in memory. */
+    void toastSaved(String message) {
+        toast(writer == null ? message + " for this session only" : message);
+    }
+
+    private void persistSettings() {
         if (loading) {
             return;
         }

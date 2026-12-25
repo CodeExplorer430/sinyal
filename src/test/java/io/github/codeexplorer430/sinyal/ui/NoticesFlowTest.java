@@ -116,9 +116,9 @@ class NoticesFlowTest {
         assertTrue(FxSupport.waitFor(() -> !shows("dismiss-settings")), "it was saved now");
     }
 
-    /** The notice about a damaged file may only go once the new file is really there. */
+    /** What was found at the start stays until it is dismissed. Only "could not be saved" goes when a later save works. */
     @Test
-    void aNoticeStaysWhileTheNextSaveFails() throws Exception {
+    void aFailedSaveIsAddedToWhatWasFoundAndOnlyItGoesAway() throws Exception {
         Files.writeString(data.resolve("templates.json"), "not json");
         open();
         Files.createDirectories(data.resolve("templates.json").resolve("in-the-way"));
@@ -128,9 +128,123 @@ class NoticesFlowTest {
         });
         assertTrue(FxSupport.waitFor(() -> ui.context.templates().noticeProperty().get().contains("could not be saved")));
         assertEquals(1, notices(ui).size(), notices(ui).toString());
+        assertTrue(notices(ui).get(0).contains(".corrupt-"), "and still names the copy: " + notices(ui));
         unblock("templates.json");
         FxSupport.runFx(() -> ui.context.templates().add("Home", "I am home."));
-        assertTrue(FxSupport.waitFor(() -> !shows("dismiss-templates")));
+        assertTrue(FxSupport.waitFor(() -> !ui.context.templates().noticeProperty().get().contains("could not be saved")));
+        assertTrue(notices(ui).get(0).contains(".corrupt-"), "the copy is still there: " + notices(ui));
+        ui.click("dismiss-templates");
+        FxSupport.runFx(() -> ui.context.templates().add("Lunch", "Lunch?"));
+        assertTrue(readyToClose());
+        FxSupport.runFx(() -> { });
+        assertEquals(List.of(), notices(ui), "dismissed is dismissed");
+    }
+
+    @Test
+    void aThemeChangeKeepsTheNoticeThatNamesACopy() throws Exception {
+        Files.writeString(data.resolve("settings.json"), "not json");
+        open();
+        theme(Theme.DARK);
+        assertTrue(readyToClose()); // written
+        FxSupport.runFx(() -> { });
+        assertTrue(notices(ui).get(0).contains("settings.json.corrupt-"), notices(ui).toString());
+    }
+
+    /** The same words again are news: the change after the dismissal was not saved either. */
+    @Test
+    void everyFailedSaveShowsItsNoticeAgain() throws Exception {
+        Files.writeString(data.resolve("history.json"), "{\"schema\":2}"); // may not be written
+        Files.writeString(data.resolve("settings.json"), "{\"schema\":1,\"history\":{\"persist\":true,\"retentionDays\":30}}");
+        open();
+        block("templates.json");
+        block("settings.json");
+        ui.dialogs.asked.clear();
+        for (int i = 0; i < 3; i++) {
+            int round = i;
+            FxSupport.runFx(() -> {
+                ui.context.templates().add("Late " + round, "Running late.");
+                ui.context.prefs().themeProperty().set(Theme.values()[round]);
+                ui.context.prefs().largeTextProperty().set(round % 2 == 0);
+                ui.context.history().record(UiFixture.NOW, "Local simulator", ProviderType.SIMULATOR, "+63•••••••567", 1,
+                        io.github.codeexplorer430.sinyal.domain.DeliveryStatus.SIMULATED);
+            });
+            for (String subject : new String[] {"templates", "settings", "history"}) {
+                assertTrue(FxSupport.waitFor(() -> shows("dismiss-" + subject)), subject + ", round " + round);
+            }
+            readyToClose(); // no write is left that could fail later
+            FxSupport.runFx(() -> { });
+            for (String subject : new String[] {"templates", "settings", "history"}) {
+                ui.click("dismiss-" + subject);
+            }
+            assertEquals(List.of(), notices(ui));
+        }
+    }
+
+    private List<String> toasts() throws Exception {
+        return FxSupport.onFx(() -> ui.node0("toastLayer").lookupAll(".toast").stream().map(Node::getAccessibleText).toList());
+    }
+
+    private void newTemplate(String name) throws Exception {
+        ui.go(Destination.TEMPLATES);
+        ui.click("newButton");
+        TextField field = ui.node("nameField");
+        TextArea body = ui.node("bodyArea");
+        FxSupport.runFx(() -> {
+            field.setText(name);
+            body.setText("Text");
+        });
+        ui.click("saveButton");
+    }
+
+    private void addProvider() throws Exception {
+        ui.settings("SMS providers");
+        javafx.scene.control.MenuButton add = ui.node("addProfileButton");
+        FxSupport.runFx(() -> add.getItems().get(0).fire());
+    }
+
+    /** "Saved" is only said once it is on disk. */
+    @Test
+    void successIsOnlySaidAfterTheWriteWorked() throws Exception {
+        open();
+        block("templates.json");
+        block("settings.json");
+        newTemplate("Late");
+        assertTrue(FxSupport.waitFor(() -> shows("dismiss-templates")));
+        addProvider();
+        ui.click("duplicateProfileButton");
+        ui.click("removeProfileButton");
+        FxSupport.runFx(() -> ((ListView<?>) ui.node0("profileList")).getSelectionModel().select(1));
+        TextField alias = ui.node("field-alias");
+        FxSupport.runFx(() -> alias.setText("Modem"));
+        ui.click("saveProfileButton");
+        assertTrue(FxSupport.waitFor(() -> shows("dismiss-settings")));
+        ui.settings("General");
+        ui.click("resetAllButton");
+        readyToClose();
+        FxSupport.runFx(() -> { });
+        assertEquals(List.of(), toasts(), "nothing was written");
+        unblock("templates.json");
+        unblock("settings.json");
+        newTemplate("Home");
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastLayer").lookupAll(".toast").stream()
+                .anyMatch(t -> t.getAccessibleText().equals("Template saved"))));
+        addProvider();
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastLayer").lookupAll(".toast").stream()
+                .anyMatch(t -> t.getAccessibleText().equals("Added Gammu SMSD"))));
+    }
+
+    @Test
+    void aWindowThatSavesNothingSaysSoInItsMessages() throws Exception {
+        open();
+        try (UiFixture second = new UiFixture(data)) {
+            UiFixture first = ui;
+            ui = second;
+            second.show(1040, 720);
+            newTemplate("Late");
+            addProvider();
+            assertEquals(List.of("Template saved for this session only", "Added Gammu SMSD for this session only"), toasts());
+            ui = first;
+        }
     }
 
     /** Many long notices in the smallest window, with large text: the page keeps the larger part of it. */
