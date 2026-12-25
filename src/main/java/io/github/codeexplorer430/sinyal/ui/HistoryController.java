@@ -51,7 +51,6 @@ public final class HistoryController {
     private final Map<String, Duration> dates = new LinkedHashMap<>();
 
     @FXML private Label lead;
-    @FXML private VBox noticeBox;
     @FXML private ComboBox<ProviderChoice> providerFilter;
     @FXML private ComboBox<String> statusFilter;
     @FXML private ComboBox<String> dateFilter;
@@ -109,8 +108,6 @@ public final class HistoryController {
         actionHint.managedProperty().bind(actionHint.textProperty().isNotEmpty());
         actionHint.visibleProperty().bind(actionHint.managedProperty());
         context.clockTicksProperty().addListener((o, a, b) -> dropAged());
-        context.history().noticeProperty().addListener((o, a, b) -> notice());
-        notice();
         applyFilters();
         context.prefs().persistHistoryProperty().addListener((o, a, b) -> lead());
         context.prefs().retentionDaysProperty().addListener((o, a, b) -> lead());
@@ -227,14 +224,6 @@ public final class HistoryController {
         return e -> (provider == null || provider.alias() == null || e.providerAlias().equals(provider.alias()))
                 && (status == null || ALL.equals(status) || e.status().label().equals(status))
                 && (window == null || e.at().isAfter(context.clock().instant().minus(window)));
-    }
-
-    private void notice() {
-        noticeBox.getChildren().clear();
-        String note = context.history().noticeProperty().get();
-        if (!note.isEmpty()) {
-            noticeBox.getChildren().add(new Banner(Banner.Tone.WARN, "History", note));
-        }
     }
 
     @FXML

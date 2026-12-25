@@ -10,7 +10,9 @@
       <VBox fx:id="rail" id="rail" styleClass="rail" spacing="4"/>
     </left>
     <center>
-      <StackPane fx:id="content" id="content" styleClass="content"/>
+      <VBox fx:id="main">
+        <StackPane fx:id="content" id="content" styleClass="content" minHeight="0" VBox.vgrow="ALWAYS"/>
+      </VBox>
     </center>
   </BorderPane>
   <VBox fx:id="toastLayer" id="toastLayer" alignment="BOTTOM_RIGHT" spacing="8" pickOnBounds="false"

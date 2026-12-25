@@ -10,7 +10,10 @@ import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
 import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 
 /**
  * Reads and writes settings.json: theme, motion, history opt-in and named non-secret profiles.
@@ -19,28 +22,33 @@ import java.util.Map;
 public final class SettingsRepository {
 
     private final JsonFileStore file;
-    private String notice = "";
+    private static final String SAVE_FAILED = "Settings could not be saved to disk. They will apply for this session only.";
+    private final ReadOnlyStringWrapper notice = new ReadOnlyStringWrapper("");
 
     public SettingsRepository(JsonFileStore file) {
         this.file = file;
     }
 
-    /** Recovery note from the last load; empty when the file was fine or absent. */
+    /** Recovery note from the last load, or that saving failed; empty when all is well. */
     public String notice() {
-        return notice;
+        return notice.get();
+    }
+
+    public ReadOnlyStringProperty noticeProperty() {
+        return notice.getReadOnlyProperty();
     }
 
     public void load(Preferences prefs, ProfileBook book) {
         LoadResult result = file.load();
-        notice = result.note();
+        notice.set(result.note());
         if (result.status() == LoadResult.Status.MISSING) {
             return;
         }
         StringBuilder text = new StringBuilder();
         if (result.status() != LoadResult.Status.OK) {
             useLongestLimit(prefs, text);
-            notice += (result.status() == LoadResult.Status.RECOVERED ? " Settings were reset to defaults. " : " ")
-                    + text.toString().strip();
+            notice.set(result.note() + (result.status() == LoadResult.Status.RECOVERED ? " Settings were reset to defaults. " : " ")
+                    + text.toString().strip());
             return;
         }
         JsonObject root = result.data();
@@ -82,7 +90,7 @@ public final class SettingsRepository {
         if (skipped > 0) {
             text.append("Some saved providers are not valid. ").append(file.leftOut(skipped));
         }
-        notice = text.toString().strip();
+        notice.set(text.toString().strip());
     }
 
     /** An unknown limit must not delete anything, and a guess that is too short would. */
@@ -121,14 +129,14 @@ public final class SettingsRepository {
         file.save(snapshot(prefs, book));
     }
 
-    /** Takes the snapshot now and writes it later; failure goes to the callback. */
-    public void saveLater(Preferences prefs, ProfileBook book, java.util.function.Consumer<IOException> onFailure) {
-        file.saveLater(snapshot(prefs, book), onFailure);
-    }
-
-    /** Why settings.json is not written in this session; empty when it is. */
-    public String protection() {
-        return file.protection();
+    /** Takes the snapshot now and writes it later. The notice says when that fails and goes away when it works. */
+    public void saveLater(Preferences prefs, ProfileBook book) {
+        file.saveLater(snapshot(prefs, book), List.of(() -> notice.set("")), e -> {
+            String note = file.protection().isEmpty() ? SAVE_FAILED : file.protection();
+            if (!notice.get().startsWith(note)) { // the one from the start may say more
+                notice.set(note);
+            }
+        });
     }
 
     private static JsonObject snapshot(Preferences prefs, ProfileBook book) {

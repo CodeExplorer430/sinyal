@@ -58,7 +58,7 @@ class SimulationOnlyBuildTest {
                 for (ProviderField field : ProviderSchema.fields(ProviderType.TWILIO)) {
                     assertTrue(!field.secret() || !context.secrets().isPresent(twilio, field));
                 }
-                assertTrue(context.notices().stream().anyMatch(n -> n.contains("Simulation-only build")), "the operator is told");
+                assertTrue(context.notices().shown().containsKey("Simulation-only build"), "the operator is told");
             });
         }
         assertEquals(List.of(), lookups, "the environment is never read for credentials");

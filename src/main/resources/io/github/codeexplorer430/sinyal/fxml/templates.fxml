@@ -11,7 +11,6 @@
       <Label text="Templates" styleClass="page-title"/>
       <Label text="Messages you send often. Stored on this device as plain text, so keep secrets out of them." styleClass="page-lead" wrapText="true"/>
     </VBox>
-    <VBox fx:id="noticeBox" id="noticeBox" spacing="8"/>
     <HBox spacing="16">
       <VBox styleClass="panel" minWidth="240" prefWidth="280" maxWidth="320" spacing="8">
         <HBox spacing="8" alignment="CENTER_LEFT">

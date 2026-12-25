@@ -11,7 +11,6 @@
       <Label text="History" styleClass="page-title"/>
       <Label fx:id="lead" id="lead" styleClass="page-lead" wrapText="true"/>
     </VBox>
-    <VBox fx:id="noticeBox" id="noticeBox" spacing="8"/>
     <VBox styleClass="panel" spacing="10">
       <FlowPane hgap="16" vgap="8">
         <HBox spacing="8" alignment="CENTER_LEFT">

@@ -55,6 +55,7 @@ public final class ShellController {
 
     @FXML private BorderPane frame;
     @FXML private VBox rail;
+    @FXML private VBox main;
     @FXML private StackPane content;
     @FXML private VBox toastLayer;
 
@@ -65,6 +66,7 @@ public final class ShellController {
     @FXML
     private void initialize() {
         buildRail();
+        main.getChildren().add(0, new NoticeArea(context.notices()));
         railWidth.addListener((o, a, w) -> {
             rail.setPrefWidth(w.doubleValue());
             rail.setMinWidth(w.doubleValue());

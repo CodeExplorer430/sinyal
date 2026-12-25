@@ -5,6 +5,7 @@ import io.github.codeexplorer430.sinyal.config.Preferences;
 import io.github.codeexplorer430.sinyal.config.ProfileBook;
 import io.github.codeexplorer430.sinyal.config.SettingsRepository;
 import io.github.codeexplorer430.sinyal.data.HistoryBook;
+import io.github.codeexplorer430.sinyal.data.Template;
 import io.github.codeexplorer430.sinyal.data.TemplateBook;
 import io.github.codeexplorer430.sinyal.net.JdkHttpTransport;
 import io.github.codeexplorer430.sinyal.net.SystemProcessRunner;
@@ -26,11 +27,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -39,8 +40,6 @@ import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.scene.Node;
 
 /** Everything the screens share. Built once per window; closed when the app stops. */
@@ -64,7 +63,7 @@ public final class AppContext implements AutoCloseable {
     private final Path dataDir;
     private final OrderedWriter writer;
     private final Timer expiry = new Timer("sinyal-expiry", true);
-    private final ObservableList<String> notices = FXCollections.observableArrayList();
+    private final Notices notices = new Notices();
     private final StringProperty recipient = new SimpleStringProperty("");
     private final StringProperty body = new SimpleStringProperty("");
     private final ObjectProperty<Destination> destination = new SimpleObjectProperty<>(Destination.COMPOSE);
@@ -72,7 +71,7 @@ public final class AppContext implements AutoCloseable {
     private Runnable typedCredentialsForgetter = () -> { };
     private final UnresolvedSends unresolvedSends = new UnresolvedSends();
     private final CurrentSend currentSend;
-    private boolean askingToClose;
+    private final Closing closing;
     private final StringProperty settingsTab = new SimpleStringProperty("");
     private final ReadOnlyIntegerWrapper clockTicks = new ReadOnlyIntegerWrapper();
     private boolean loading = true;
@@ -104,11 +103,11 @@ public final class AppContext implements AutoCloseable {
                     templatesFile = new JsonFileStore(dataDir.resolve("templates.json"), ops, clock, SCHEMA, writer);
                     historyFile = new JsonFileStore(dataDir.resolve("history.json"), ops, clock, SCHEMA, writer);
                 } else {
-                    notices.add("Another Sinyal window is using the data folder, so this window keeps its settings, "
+                    notices.set("Data folder", "Another Sinyal window is using it, so this window keeps its settings, "
                             + "templates and history in memory only.");
                 }
             } catch (IOException e) {
-                notices.add("The data folder could not be used, so settings, templates and history are kept in "
+                notices.set("Data folder", "It could not be used, so settings, templates and history are kept in "
                         + "memory only for this session.");
             }
         }
@@ -117,6 +116,7 @@ public final class AppContext implements AutoCloseable {
         this.templates = new TemplateBook(templatesFile);
         this.history = new HistoryBook(historyFile, clock);
         this.currentSend = new CurrentSend(sendService, history, unresolvedSends, clock);
+        this.closing = new Closing(dialogs, currentSend, history::isSaving, writer);
         this.settingsRepo = settingsFile == null ? null : new SettingsRepository(settingsFile);
         loadAll();
         profiles.lockSelectedWhile(sendingProperty()::get);
@@ -139,7 +139,7 @@ public final class AppContext implements AutoCloseable {
         }
         AppContext context = new AppContext(dataDir, Clock.systemDefaultZone(), ProviderRegistry.withSimulatorOnly(),
                 new SecretStore(name -> null), dialogs);
-        context.notices.add("Simulation-only build (" + build.lane() + " dependencies). It cannot send real messages, and it "
+        context.notices.set("Simulation-only build", "Made with " + build.lane() + " dependencies. It cannot send real messages, and it "
                 + "keeps its own data folder.");
         return context;
     }
@@ -174,38 +174,21 @@ public final class AppContext implements AutoCloseable {
     }
 
     /**
-     * Asks before a live send is left behind, and before anything that could not be saved is lost.
+     * Asks before a live send is left behind, and before anything that is not saved is lost.
      *
      * @return true when the window may close; false also while one of these questions is still on screen
      */
     public boolean readyToClose(Node anchor) {
-        if (askingToClose) {
-            return false;
-        }
-        askingToClose = true;
-        try {
-            return mayLeaveSend(anchor) && mayLoseChanges(anchor);
-        } finally {
-            askingToClose = false;
-        }
+        return closing.ready(anchor);
     }
 
-    /** The send goes on behind the question; when it ends there, its result counts. */
-    private boolean mayLeaveSend(Node anchor) {
-        return !currentSend.isLive() || dialogs.confirm(anchor, "A message is being sent",
-                "It may already be on its way and cannot be recalled. If you quit now, Sinyal does not wait for the result. "
-                        + (history.isSaving() ? "History keeps this send as \"Unknown outcome\"."
-                                : "History is not saved, so after a restart Sinyal knows nothing about this send.")
-                        + " Check your provider before you send it again. Cancel keeps Sinyal open.", "Quit anyway");
-    }
-
-    /** Gives waiting writes two seconds; failed ones get another try. */
-    private boolean mayLoseChanges(Node anchor) {
-        List<String> unsaved = writer == null ? List.of() : writer.unsaved(Duration.ofSeconds(2));
-        return unsaved.isEmpty() || dialogs.confirm(anchor, "Your latest changes are not saved",
-                "Sinyal could not write " + String.join(", ", unsaved) + " to the data folder. If you quit now, the "
-                        + "latest change to it is lost and the version saved before stays as it was. Cancel keeps Sinyal open.",
-                "Quit without saving");
+    /**
+     * A page with an editor registers here, so that closing can ask about it.
+     *
+     * @param what names the edits that were not saved, or says "" when there are none
+     */
+    public void setUnsavedEdits(String page, Supplier<String> what) {
+        closing.setUnsavedEdits(page, what);
     }
 
     /** Failure callbacks from the writer thread land on the FX thread, where the notices live. */
@@ -220,17 +203,12 @@ public final class AppContext implements AutoCloseable {
     private void loadAll() {
         if (settingsRepo != null) {
             settingsRepo.load(prefs, profiles);
-            if (!settingsRepo.notice().isEmpty()) {
-                notices.add(settingsRepo.notice());
-            }
+            notices.follow("Settings", settingsRepo.noticeProperty());
         }
         history.start(prefs.persistHistoryProperty().get(), prefs.retentionDaysProperty().get());
         templates.load();
-        for (var notice : List.of(templates.noticeProperty().get(), history.noticeProperty().get())) {
-            if (!notice.isEmpty()) {
-                notices.add(notice);
-            }
-        }
+        notices.follow("Templates", templates.noticeProperty());
+        notices.follow("History", history.noticeProperty());
         loading = false;
     }
 
@@ -254,21 +232,22 @@ public final class AppContext implements AutoCloseable {
             }
             save.run();
         });
+        if (writer == null) {
+            templates.items().addListener((javafx.collections.ListChangeListener<Template>) c -> closing.changedInMemory("templates"));
+        }
         // Any change of the selected profile (switching or editing it) takes live mode off.
         profiles.selectedProperty().addListener((o, a, b) -> liveMode.disarm());
     }
 
     public void persistSettings() {
-        if (loading || settingsRepo == null) {
+        if (loading) {
             return;
         }
-        settingsRepo.saveLater(prefs, profiles, e -> {
-            String note = settingsRepo.protection().isEmpty()
-                    ? "Settings could not be saved to disk. They will apply for this session only." : settingsRepo.protection();
-            if (notices.stream().noneMatch(n -> n.startsWith(note))) { // the one from the start may say more
-                notices.add(note);
-            }
-        });
+        if (settingsRepo == null) {
+            closing.changedInMemory("settings");
+        } else {
+            settingsRepo.saveLater(prefs, profiles);
+        }
     }
 
     /** Switches provider. Refused while a send is running; always disarms live mode. */
@@ -355,8 +334,8 @@ public final class AppContext implements AutoCloseable {
         return dialogs;
     }
 
-    /** Startup and storage notes the Overview shows (recovered files, shared data folder, save failures). */
-    public ObservableList<String> notices() {
+    /** Startup and storage notes, shown above every page (recovered files, shared data folder, save failures). */
+    Notices notices() {
         return notices;
     }
 

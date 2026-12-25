@@ -103,9 +103,7 @@ public final class HistoryBook {
             if (!wasPersistent && !fileRemoved) {
                 load();
             }
-            String recovered = notice.get();
-            save(List.of());
-            notice.set(recovered);
+            save(List.of(), ""); // what the file just said about itself stays
         } else if (wasPersistent) {
             entries.forEach(e -> sessionOnly.add(e.id()));
             deleteFile(() -> { });
@@ -252,6 +250,11 @@ public final class HistoryBook {
     }
 
     private void save(List<Runnable> onSaved) {
+        save(onSaved, notice.get());
+    }
+
+    /** @param settled the notice that is no longer true once this is on disk */
+    private void save(List<Runnable> onSaved, String settled) {
         if (file == null || !persistent) {
             onSaved.forEach(Runnable::run);
             return;
@@ -273,24 +276,28 @@ public final class HistoryBook {
         }
         JsonObject root = new JsonObject();
         root.add("entries", array);
-        notice.set("");
         fileRemoved = false;
         List<Runnable> done = new java.util.ArrayList<>(onSaved);
-        done.add(() -> {
-            if (SAVE_FAILED.equals(notice.get())) {
-                notice.set(""); // a retry worked
-            }
-        });
+        done.add(() -> settle(settled));
         file.saveLater(root, done, e -> notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
+    }
+
+    private void settle(String settled) {
+        if (notice.get().equals(settled) || SAVE_FAILED.equals(notice.get())) {
+            notice.set("");
+        }
     }
 
     private void deleteFile(Runnable onDeleted) {
         fileRemoved = true; // a delete may still be queued: never read the old file back in the meantime
-        notice.set("");
+        String settled = notice.get();
         if (file == null) {
             onDeleted.run();
             return;
         }
-        file.deleteLater(onDeleted, e -> notice.set("The saved history file could not be deleted. Remove it by hand from the data folder."));
+        file.deleteLater(() -> {
+            settle(settled);
+            onDeleted.run();
+        }, e -> notice.set("The saved history file could not be deleted. Remove it by hand from the data folder."));
     }
 }

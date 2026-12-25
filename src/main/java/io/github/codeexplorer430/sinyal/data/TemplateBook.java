@@ -195,12 +195,7 @@ public final class TemplateBook {
         }
         JsonObject root = new JsonObject();
         root.add("templates", array);
-        notice.set("");
-        file.saveLater(root, List.of(onSaved, () -> {
-            if (SAVE_FAILED.equals(notice.get())) {
-                notice.set(""); // a retry worked
-            }
-        }), e -> notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
+        file.saveLater(root, List.of(onSaved, () -> notice.set("")), e -> notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
         return ValidationResult.ok(template);
     }
 }

@@ -59,6 +59,9 @@
 .page-scroll, .page-scroll > .viewport { -fx-background-color: -sy-bg; -fx-background: -sy-bg; }
 .page-scroll { -fx-padding: 0; }
 .page { -fx-padding: 28 36 32 36; -fx-spacing: 16; -fx-background-color: -sy-bg; -fx-max-width: 1180px; }
+.notices { -fx-padding: 12 34 0 34; -fx-background-color: -sy-bg; -fx-max-width: 1180px; }
+.notice-area { -fx-border-color: transparent; -fx-border-width: 2; }
+.notice-area:focused { -fx-border-color: -sy-focus; }
 .page-title { -fx-font-size: 1.75em; -fx-font-weight: bold; -fx-text-fill: -sy-text; }
 .page-lead { -fx-text-fill: -sy-muted; }
 .section-title { -fx-font-size: 1.07em; -fx-font-weight: bold; -fx-text-fill: -sy-text; }

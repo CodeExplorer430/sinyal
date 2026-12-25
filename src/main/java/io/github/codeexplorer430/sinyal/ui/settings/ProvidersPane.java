@@ -117,6 +117,7 @@ public final class ProvidersPane extends VBox {
             }
         });
         context.setTypedCredentialsForgetter(form::forgetTyped);
+        context.setUnsavedEdits("providers", () -> form.isDirty() ? "the provider \"" + oldAlias() + "\"" : "");
         context.sendingProperty().addListener((o, a, b) -> updateButtons());
         context.profiles().selectedProperty().addListener((o, a, b) -> {
             list.refresh();

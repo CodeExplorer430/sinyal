@@ -86,7 +86,7 @@ class AppPersistenceTest {
                 assertFalse(ui.context.readyToClose(new javafx.scene.control.Label()));
             });
             assertTrue(ui.dialogs.asked.get(0).contains("settings.json, templates.json"), ui.dialogs.asked.toString());
-            FxSupport.runFx(() -> assertEquals(2, ui.context.notices().size(), ui.context.notices().toString()));
+            FxSupport.runFx(() -> assertEquals(2, ui.context.notices().shown().size(), ui.context.notices().shown().toString()));
         }
         assertEquals(newer, Files.readString(data.resolve("settings.json")));
         assertEquals(newer, Files.readString(data.resolve("templates.json")));
@@ -119,7 +119,7 @@ class AppPersistenceTest {
             assertEquals(java.util.List.of(), settingsCopies());
             assertEquals(text, Files.readString(data.resolve("settings.json")));
             FxSupport.runFx(() -> {
-                assertEquals(1, ui.context.notices().size(), ui.context.notices().toString());
+                assertEquals(1, ui.context.notices().shown().size(), ui.context.notices().shown().toString());
                 ui.context.prefs().themeProperty().set(Theme.CLASSIC);
                 assertTrue(ui.context.readyToClose(new javafx.scene.control.Label()));
             });
@@ -142,7 +142,7 @@ class AppPersistenceTest {
         }
         Files.writeString(data.resolve("history.json"), "garbage");
         try (UiFixture second = new UiFixture(data)) {
-            assertTrue(FxSupport.onFx(() -> second.context.notices().stream().anyMatch(n -> n.contains("history.json.corrupt-"))));
+            assertTrue(FxSupport.onFx(() -> second.context.notices().shown().values().stream().anyMatch(n -> n.contains("history.json.corrupt-"))));
         }
     }
 

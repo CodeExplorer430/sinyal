@@ -12,7 +12,6 @@
       <Label text="What Sinyal knows, from this device only. Acceptance is not delivery, so delivery is never counted."
              styleClass="page-lead" wrapText="true"/>
     </VBox>
-    <VBox fx:id="noticeBox" id="noticeBox" spacing="8"/>
     <VBox fx:id="signalsPanel" id="signalsPanel" styleClass="panel"/>
     <FlowPane fx:id="row" id="row" hgap="16" vgap="16">
       <VBox fx:id="chartPanel" id="chartPanel" styleClass="panel" minWidth="0"/>

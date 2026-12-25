@@ -6,7 +6,6 @@ import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
-import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.StageBar;
@@ -43,7 +42,6 @@ public final class OverviewController {
     private final AppContext context;
     private LocalDate shownDay;
 
-    @FXML private VBox noticeBox;
     @FXML private VBox signalsPanel;
     @FXML private FlowPane row;
     @FXML private VBox chartPanel;
@@ -66,7 +64,6 @@ public final class OverviewController {
         context.profiles().profiles().addListener((ListChangeListener<ProviderProfile>) c -> refresh());
         context.profiles().selectedProperty().addListener((o, a, b) -> refresh());
         context.liveMode().armedProfileIdProperty().addListener((o, a, b) -> refresh());
-        context.notices().addListener((ListChangeListener<String>) c -> refresh());
         context.prefs().persistHistoryProperty().addListener((o, a, b) -> refresh());
         context.prefs().retentionDaysProperty().addListener((o, a, b) -> refresh());
         context.destinationProperty().addListener((o, a, now) -> {
@@ -85,19 +82,10 @@ public final class OverviewController {
     private void refresh() {
         shownDay = LocalDate.now(context.clock());
         HistoryStats stats = new HistoryStats(context.history().entries(), context.clock(), DAYS);
-        notices();
         signals(stats);
         chart(stats);
         gateways();
         recent();
-    }
-
-    private void notices() {
-        noticeBox.getChildren().clear();
-        for (String note : context.notices()) {
-            noticeBox.getChildren().add(new Banner(Banner.Tone.WARN, "Storage", note));
-        }
-        noticeBox.setManaged(!context.notices().isEmpty());
     }
 
     private void signals(HistoryStats stats) {
