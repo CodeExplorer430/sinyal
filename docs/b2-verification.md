@@ -79,7 +79,7 @@ The GitHub repository is already public and empty, so the first push publishes e
 ## Decisions for the owner
 1. Accept or return this B2 candidate. **Accepted on 2026-12-24.**
 2. Build tools: allow the pin changes in `advisories.md`, or keep the review date. Open.
-3. Android: move from `/message` to `/messages`. **Decided: part of the repair round** (PROV-07).
+3. Android: move from `/message` to `/messages`. **Done in the repair round** (PROV-07).
 4. First commit: **done.** Open: push, then one hosted run started by hand, then automatic checks.
 5. Code signing for Windows and macOS, only if packages are to be published. Open.
 
