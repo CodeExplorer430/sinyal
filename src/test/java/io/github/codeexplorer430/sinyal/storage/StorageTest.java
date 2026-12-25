@@ -98,7 +98,9 @@ class StorageTest {
     void damagedFilesAreKeptAsideAndReportedNotDeletedNorCrashed(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("x.json");
         String[] bad = {"{not json", "[1,2,3]", "\"text\"", "", "{\"schema\":\"1\"}", "{\"schema\":1.9}", "{\"schema\":1e0}",
-            "{\"schema\":0}", "{\"schema\":true}", "{\"schema\":null}", "{\"schema\":[1]}", "{}", "null"};
+            "{\"schema\":0}", "{\"schema\":true}", "{\"schema\":null}", "{\"schema\":[1]}", "{}", "null",
+            "{\"schema\":1} // mine", "{'schema':1}", "{schema:1}", "{\"schema\":1}{}", "{\"schema\":1,\"v\":1,\"v\":2}",
+            "{\"schema\":1,\"list\":[{\"id\":\"a\",\"id\":\"b\"}]}"}; // REQ-08
         for (int i = 0; i < bad.length; i++) {
             String content = bad[i];
             Files.writeString(file, content);

@@ -232,6 +232,26 @@ class OutcomeEvidenceTest {
         }
     }
 
+    /** REQ-08: a reply that is not proper JSON proves nothing, however good it looks. */
+    @Test
+    void aGoodReplyThatIsNotStrictJsonIsUnknown() {
+        Map<ProviderProfile, String> good = Map.of(
+                VONAGE, vonage("\"1\"", "0"),
+                TWILIO, "{\"sid\":\"SM" + HEX32 + "\",\"status\":\"queued\"}",
+                ANDROID, "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":[{\"state\":\"Pending\"}]}");
+        good.forEach((p, body) -> {
+            String name = p.type().name();
+            assertEquals(ACCEPTED, judge(p, 200, body).status(), name);
+            assertEquals(UNKNOWN, judge(p, 200, body + " // comment").status(), name);
+            assertEquals(UNKNOWN, judge(p, 200, body + body).status(), name);
+            assertEquals(UNKNOWN, judge(p, 200, body.replace('"', '\'')).status(), name);
+            for (String key : List.of("status", "state", "sid", "id")) { // first the bad value, then the good one that used to win
+                String repeated = body.replaceAll("\"" + key + "\":", "\"" + key + "\":\"x\",\"" + key + "\":");
+                assertEquals(repeated.equals(body) ? ACCEPTED : UNKNOWN, judge(p, 200, repeated).status(), name + " " + key);
+            }
+        });
+    }
+
     /** SIN-02 at the level the operator sees: UNKNOWN, one request, and the send slot is free again. */
     @Test
     void aStalledReplyIsUnknownAndFreesTheSendSlot() throws IOException {

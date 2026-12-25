@@ -3,9 +3,9 @@ package io.github.codeexplorer430.sinyal.provider;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.json.StrictJson;
 import io.github.codeexplorer430.sinyal.net.HttpCall;
 import io.github.codeexplorer430.sinyal.net.HttpReply;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
@@ -89,7 +89,7 @@ final class HttpOutcomes {
 
     static Optional<JsonObject> json(String body) {
         try {
-            JsonElement root = JsonParser.parseString(body);
+            JsonElement root = StrictJson.parse(body);
             return root.isJsonObject() ? Optional.of(root.getAsJsonObject()) : Optional.empty();
         } catch (JsonParseException e) {
             return Optional.empty();
