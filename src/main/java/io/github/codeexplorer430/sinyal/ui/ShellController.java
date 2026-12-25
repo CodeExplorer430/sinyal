@@ -2,6 +2,7 @@ package io.github.codeexplorer430.sinyal.ui;
 
 import io.github.codeexplorer430.sinyal.config.Theme;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
+import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -147,7 +148,7 @@ public final class ShellController {
         Theme[] all = Theme.values();
         Theme next = all[(context.prefs().themeProperty().get().ordinal() + 1) % all.length];
         context.prefs().themeProperty().set(next);
-        toast("Theme: " + next.label());
+        context.toast("Theme: " + next.label());
         updateRail();
     }
 
@@ -242,14 +243,17 @@ public final class ShellController {
         }
     }
 
-    private void toast(String message) {
-        HBox toast = new HBox(10, Icons.CHECK.node(18, "ok"), new Label(message));
+    private void toast(Banner.Tone tone, String message) {
+        Label text = new Label(message);
+        text.setWrapText(true);
+        text.setMinHeight(Region.USE_PREF_SIZE);
+        HBox toast = new HBox(10, tone.icon(), text);
         toast.getStyleClass().add("toast");
         toast.setMaxWidth(420);
         toast.setAccessibleText(message);
         toastLayer.getChildren().add(toast);
         context.motion().enter(toast);
-        PauseTransition life = new PauseTransition(Duration.seconds(3));
+        PauseTransition life = new PauseTransition(Duration.seconds(tone == Banner.Tone.OK ? 3 : 8)); // bad news stays longer
         life.setOnFinished(e -> toastLayer.getChildren().remove(toast));
         life.play();
     }

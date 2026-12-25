@@ -1,5 +1,6 @@
 package io.github.codeexplorer430.sinyal.ui.components;
 
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -24,6 +25,10 @@ public final class Banner extends HBox {
             this.icon = icon;
             this.iconStyle = iconStyle;
         }
+
+        public Node icon() {
+            return icon.node(18, iconStyle);
+        }
     }
 
     private final VBox text = new VBox(2);
@@ -37,7 +42,7 @@ public final class Banner extends HBox {
         body.setWrapText(true);
         text.getChildren().add(title);
         HBox.setHgrow(text, Priority.ALWAYS);
-        getChildren().addAll(tone.icon.node(18, tone.iconStyle), text);
+        getChildren().addAll(tone.icon(), text);
         set(titleText, bodyText);
     }
 

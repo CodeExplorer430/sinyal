@@ -5,7 +5,7 @@
 
 <ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="io.github.codeexplorer430.sinyal.ui.ComposeController"
-            fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+            fx:id="page" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
   <VBox styleClass="page">
     <VBox spacing="2">
       <Label text="Compose" styleClass="page-title"/>
@@ -33,7 +33,11 @@
         <Label fx:id="bodyError" id="bodyError" styleClass="field-error" wrapText="true" managed="false" visible="false"/>
         <VBox fx:id="rulerHost" id="rulerHost"/>
         <Label fx:id="multipartNote" id="multipartNote" styleClass="hint" wrapText="true" managed="false" visible="false"/>
+        <Label fx:id="linkNote" id="linkNote" styleClass="hint" wrapText="true" managed="false" visible="false"
+               text="This text seems to have a link. Philippine networks may block it, even when the provider accepts the message."/>
         <ProgressBar fx:id="progress" id="progress" maxWidth="Infinity" managed="false" visible="false"/>
+        <Label fx:id="recallNote" id="recallNote" styleClass="hint" wrapText="true" managed="false" visible="false"
+               text="Sending a real message. Once submitted it cannot be recalled."/>
         <HBox fx:id="blockedRow" id="blockedRow" alignment="CENTER_RIGHT" spacing="8">
           <Label fx:id="blockedReason" id="blockedReason" styleClass="hint" wrapText="true"/>
           <Hyperlink fx:id="allowLink" id="allowLink" text="Allowed destinations" onAction="#openAllowList" minWidth="-Infinity"/>

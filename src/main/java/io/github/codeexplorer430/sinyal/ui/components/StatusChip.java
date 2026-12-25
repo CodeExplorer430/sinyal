@@ -7,6 +7,12 @@ import javafx.scene.layout.HBox;
 /** A status as icon + words (never colour alone). Simulated results get a dashed outline. */
 public final class StatusChip extends HBox {
 
+    /** The status in words, the same on every screen. */
+    public static String text(DeliveryStatus status, boolean simulated) {
+        return simulated && status != DeliveryStatus.SIMULATED
+                ? "Simulated: " + status.label().toLowerCase(java.util.Locale.ROOT) : status.label();
+    }
+
     public StatusChip(DeliveryStatus status, boolean simulated) {
         getStyleClass().add("chip");
         Icons icon;
@@ -37,9 +43,8 @@ public final class StatusChip extends HBox {
             tone = "sim";
         }
         getStyleClass().add(tone);
-        String text = (simulated && status != DeliveryStatus.SIMULATED ? "Simulated " : "") + status.label();
-        Label label = new Label(simulated && status != DeliveryStatus.SIMULATED
-                ? "Simulated: " + status.label().toLowerCase(java.util.Locale.ROOT) : status.label());
+        String text = text(status, simulated);
+        Label label = new Label(text);
         label.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         getChildren().addAll(icon.node(14, "ok".equals(tone) ? "ok" : "danger".equals(tone) ? "danger"
                 : "unsure".equals(tone) ? "unsure" : "muted"), label);

@@ -1,5 +1,6 @@
 package io.github.codeexplorer430.sinyal.ui;
 
+import io.github.codeexplorer430.sinyal.data.HistoryEntry;
 import io.github.codeexplorer430.sinyal.data.Template;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.MessageBody;
@@ -15,6 +16,7 @@ import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.SegmentRuler;
 import io.github.codeexplorer430.sinyal.ui.components.StatusLadder;
 import io.github.codeexplorer430.sinyal.ui.components.TemplatePicker;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,10 +24,12 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
@@ -43,6 +47,8 @@ public final class ComposeController {
     private final SegmentRuler ruler = new SegmentRuler();
     private final StatusLadder ladder = new StatusLadder();
     private TemplatePicker picker;
+    /** A result arrived while another page was open. */
+    private boolean unseen;
     /** Why nothing can be sent right now; empty when Send may be pressed. */
     private final StringProperty blocked = new SimpleStringProperty("");
     private final Label factProvider = new Label();
@@ -51,6 +57,7 @@ public final class ComposeController {
     private final Label factEncoding = new Label();
     private final Label factParts = new Label();
 
+    @FXML private ScrollPane page;
     @FXML private HBox modeBand;
     @FXML private Label modeText;
     @FXML private Hyperlink modeLink;
@@ -64,7 +71,9 @@ public final class ComposeController {
     @FXML private Label bodyError;
     @FXML private VBox rulerHost;
     @FXML private Label multipartNote;
+    @FXML private Label linkNote;
     @FXML private ProgressBar progress;
+    @FXML private Label recallNote;
     @FXML private Button clearButton;
     @FXML private Button sendButton;
     @FXML private HBox blockedRow;
@@ -102,8 +111,20 @@ public final class ComposeController {
         });
         context.liveMode().armedProfileIdProperty().addListener((o, a, b) -> refreshMode());
         context.liveMode().allowListVersionProperty().addListener((o, a, b) -> refreshMode());
-        context.recipientProperty().addListener((o, a, b) -> refreshDraft());
-        context.bodyProperty().addListener((o, a, b) -> refreshDraft());
+        for (StringProperty edited : List.of(context.recipientProperty(), context.bodyProperty())) {
+            edited.addListener((o, a, b) -> {
+                refreshDraft();
+                if (recipientError.isVisible() || bodyError.isVisible()) {
+                    check(recipientError.isVisible(), bodyError.isVisible());
+                }
+            });
+        }
+        context.destinationProperty().addListener((o, a, now) -> {
+            if (now == Destination.COMPOSE && unseen) {
+                unseen = false;
+                scrollToOutcome(); // only now: a page that is not shown forgets where it was scrolled to
+            }
+        });
         sendButton.disableProperty().bind(context.sendingProperty().or(blocked.isNotEmpty()));
         sendButton.accessibleHelpProperty().bind(blocked);
         blockedReason.textProperty().bind(blocked);
@@ -214,6 +235,9 @@ public final class ComposeController {
         factEncoding.setText(text.isEmpty() ? "—" : estimate.encoding().label());
         factParts.setText(text.isEmpty() ? "—" : String.valueOf(estimate.segments()));
         ValidationResult<PhoneNumber> number = PhoneNumber.parse(context.recipientProperty().get());
+        boolean link = number.isValid() && number.value().e164().startsWith("+63") && MessageBody.hasLink(text);
+        linkNote.setVisible(link);
+        linkNote.setManaged(link);
         factTo.setText(number.isValid() ? number.value().masked() : "—");
         ladder.showReady(number.isValid() && MessageBody.validate(text).isValid());
         blocked.set(blockedReason());
@@ -234,30 +258,19 @@ public final class ComposeController {
     @FXML
     private void send() {
         outcomeHost.getChildren().clear();
-        List<String> problems = new ArrayList<>();
-        ValidationResult<PhoneNumber> number = PhoneNumber.parse(recipientField.getText());
-        ValidationResult<String> text = MessageBody.validate(bodyArea.getText());
-        fieldError(recipientField, recipientError, number.isValid() ? null : number.error());
-        fieldError(bodyArea, bodyError, text.isValid() ? null : text.error());
-        if (!number.isValid()) {
-            problems.add("Recipient: " + number.error());
-        }
-        if (!text.isValid()) {
-            problems.add("Message: " + text.error());
-        }
-        showProblems(problems);
-        if (!problems.isEmpty()) {
-            (number.isValid() ? bodyArea : recipientField).requestFocus();
+        if (!check(true, true)) {
+            (recipientError.isVisible() ? recipientField : bodyArea).requestFocus();
             return;
         }
+        ValidationResult<PhoneNumber> number = PhoneNumber.parse(recipientField.getText());
+        ValidationResult<String> text = MessageBody.validate(bodyArea.getText());
         ProviderProfile profile = context.profiles().selected();
         boolean live = !profile.type().isSimulated();
         SegmentEstimate estimate = SegmentEstimator.estimate(text.value());
         SendRequest request = new SendRequest(number.value(), text.value(), estimate, profile, context.clock().instant());
         if (live) {
             if (!context.liveMode().allowedDestinations(profile).contains(number.value().e164())) {
-                showOutcome(new SendOutcome(DeliveryStatus.UNAVAILABLE,
-                        "That number is not on your allowed destinations list. Nothing was sent."));
+                refused(request, "That number is not on your allowed destinations list. Nothing was sent.");
                 return;
             }
             if (!confirmLive(profile, number.value(), estimate, text.value())) {
@@ -266,11 +279,32 @@ public final class ComposeController {
             try {
                 request = request.withAuthorization(context.liveMode().authorize(request));
             } catch (IllegalStateException e) {
-                showOutcome(new SendOutcome(DeliveryStatus.UNAVAILABLE, e.getMessage()));
+                refused(request, e.getMessage());
                 return;
             }
         }
         startSend(request);
+    }
+
+    /** Marks the fields it is asked about, clears the ones that are right, and lists what is left. */
+    private boolean check(boolean recipient, boolean body) {
+        List<String> problems = new ArrayList<>();
+        if (recipient) {
+            ValidationResult<PhoneNumber> number = PhoneNumber.parse(recipientField.getText());
+            fieldError(recipientField, recipientError, number.error());
+            if (!number.isValid()) {
+                problems.add("Recipient: " + number.error());
+            }
+        }
+        if (body) {
+            ValidationResult<String> text = MessageBody.validate(bodyArea.getText());
+            fieldError(bodyArea, bodyError, text.error());
+            if (!text.isValid()) {
+                problems.add("Message: " + text.error());
+            }
+        }
+        showProblems(problems);
+        return problems.isEmpty();
     }
 
     private boolean confirmLive(ProviderProfile profile, PhoneNumber to, SegmentEstimate estimate, String text) {
@@ -286,47 +320,76 @@ public final class ComposeController {
         return context.dialogs().confirmMasked(sendButton, "Send a real SMS?",
                 "Provider: " + profile.alias() + (details.isEmpty() ? "" : "\n" + details) + "\nTo: " + to.masked() + twin
                         + "\nParts: " + estimate.segments() + " (" + estimate.encoding().label() + ")\n\n"
-                        + "This submits the message to a real provider and may cost money. Sinyal cannot confirm delivery."
+                        + "This submits the message to a real provider and may cost money. Once submitted it cannot be recalled, "
+                        + "and Sinyal cannot confirm delivery."
                         + repeat, "Send for real", to.masked(), to.e164());
     }
 
     private void startSend(SendRequest request) {
+        boolean sendHadFocus = focusOwner() == sendButton;
         try {
-            context.currentSend().start(request, (entry, outcome) -> finish(outcome));
+            context.currentSend().start(request, this::finish);
         } catch (IllegalStateException e) {
-            showOutcome(new SendOutcome(DeliveryStatus.UNAVAILABLE, e.getMessage()));
+            refused(request, e.getMessage());
             return;
         }
+        boolean live = context.currentSend().isLive();
         progress.setProgress(javafx.scene.control.ProgressIndicator.INDETERMINATE_PROGRESS);
-        progress.setVisible(true);
-        progress.setManaged(true);
+        progress.setAccessibleText(live ? recallNote.getText() : "Simulating the send.");
+        showWhileSending(true, live);
+        if (sendHadFocus) {
+            progress.requestFocus(); // Send is disabled now, and JavaFX would move on to a button of the menu
+        }
         ladder.showSubmitting();
     }
 
-    private void finish(SendOutcome outcome) {
-        progress.setVisible(false);
-        progress.setManaged(false);
-        showOutcome(outcome);
-        sendButton.requestFocus();
+    private void showWhileSending(boolean sending, boolean live) {
+        progress.setVisible(sending);
+        progress.setManaged(sending);
+        recallNote.setVisible(live);
+        recallNote.setManaged(live);
     }
 
-    private void showOutcome(SendOutcome outcome) {
-        ladder.showOutcome(outcome.status());
-        Banner.Tone tone = switch (outcome.status()) {
-            case ACCEPTED, QUEUED -> Banner.Tone.OK;
-            case REJECTED -> Banner.Tone.DANGER;
-            case UNAVAILABLE, UNKNOWN -> Banner.Tone.WARN;
-            default -> Banner.Tone.INFO;
-        };
-        String next = switch (outcome.status()) {
-            case UNKNOWN -> " Check your provider before sending again; Sinyal will not retry for you.";
-            case UNAVAILABLE -> " Check the provider settings or connection.";
-            case REJECTED -> " Check the number, the message and your provider settings.";
-            default -> "";
-        };
-        Banner banner = new Banner(tone, outcome.status().label(), outcome.detail() + next);
+    private Node focusOwner() {
+        return page.getScene() == null ? null : page.getScene().getFocusOwner();
+    }
+
+    private void finish(HistoryEntry entry, SendOutcome outcome) {
+        boolean nobodyTookTheFocus = focusOwner() == progress;
+        showWhileSending(false, false);
+        showOutcome(outcome, entry.simulated(), entry.maskedRecipient(), entry.at());
+        if (nobodyTookTheFocus) {
+            sendButton.requestFocus();
+        }
+        if (context.destinationProperty().get() != Destination.COMPOSE) {
+            unseen = true;
+            OutcomeText text = OutcomeText.of(outcome, entry.simulated());
+            context.toast(text.tone(), text.title() + ": " + entry.maskedRecipient() + ". Open Compose for details.");
+        }
+    }
+
+    /** Nothing was started, so there is no history entry either. */
+    private void refused(SendRequest request, String reason) {
+        showOutcome(new SendOutcome(DeliveryStatus.UNAVAILABLE, reason), request.profile().type().isSimulated(),
+                request.recipient().masked(), context.clock().instant());
+    }
+
+    private void showOutcome(SendOutcome outcome, boolean simulated, String masked, Instant at) {
+        ladder.showOutcome(outcome.status(), simulated);
+        OutcomeText text = OutcomeText.of(outcome, simulated);
+        // Number and time: the result stays while the next message is typed.
+        Banner banner = new Banner(text.tone(), text.title(),
+                "To " + masked + ", " + HistoryController.when(at, context.clock()) + ". " + text.body());
         banner.setId("outcomeBanner");
         outcomeHost.getChildren().setAll(banner);
+        scrollToOutcome();
+    }
+
+    /** The result is the last thing on the page, below the fold in a small window. */
+    private void scrollToOutcome() {
+        page.applyCss();
+        page.layout();
+        page.setVvalue(page.getVmax());
     }
 
     @FXML

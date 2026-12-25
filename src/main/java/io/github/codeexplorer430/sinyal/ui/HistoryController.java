@@ -6,7 +6,9 @@ import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.StatusChip;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -127,15 +129,15 @@ public final class HistoryController {
     }
 
     /** The year appears only when an entry is not from this year, so the common case stays short. */
-    private String when(HistoryEntry e) {
-        var at = e.at().atZone(context.clock().getZone());
-        return at.getYear() == java.time.ZonedDateTime.now(context.clock()).getYear()
+    static String when(Instant moment, Clock clock) {
+        var at = moment.atZone(clock.getZone());
+        return at.getYear() == java.time.ZonedDateTime.now(clock).getYear()
                 ? WHEN.format(at) : DateTimeFormatter.ofPattern("MMM d, yyyy").format(at);
     }
 
     private void columns() {
         TableColumn<HistoryEntry, String> when = new TableColumn<>("When");
-        when.setCellValueFactory(c -> new ReadOnlyStringWrapper(when(c.getValue())));
+        when.setCellValueFactory(c -> new ReadOnlyStringWrapper(when(c.getValue().at(), context.clock())));
         when.setPrefWidth(118);
         when.setMinWidth(118);
         TableColumn<HistoryEntry, String> provider = new TableColumn<>("Provider");

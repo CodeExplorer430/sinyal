@@ -19,6 +19,7 @@ import io.github.codeexplorer430.sinyal.storage.DataDirLock;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
 import io.github.codeexplorer430.sinyal.storage.NioFileOps;
 import io.github.codeexplorer430.sinyal.storage.OrderedWriter;
+import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.Motion;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -73,7 +75,7 @@ public final class AppContext implements AutoCloseable {
     private final StringProperty settingsTab = new SimpleStringProperty("");
     private final ReadOnlyIntegerWrapper clockTicks = new ReadOnlyIntegerWrapper();
     private boolean loading = true;
-    private java.util.function.Consumer<String> toaster = message -> { };
+    private BiConsumer<Banner.Tone, String> toaster = (tone, message) -> { };
 
     /**
      * @param dataDir folder for settings, templates and history; null keeps everything in memory only
@@ -287,10 +289,15 @@ public final class AppContext implements AutoCloseable {
 
     /** Short confirmation shown bottom-right and announced to assistive technology. */
     public void toast(String message) {
-        toaster.accept(message);
+        toast(Banner.Tone.OK, message);
     }
 
-    void setToaster(java.util.function.Consumer<String> toaster) {
+    /** The same for news that is not a success. */
+    void toast(Banner.Tone tone, String message) {
+        toaster.accept(tone, message);
+    }
+
+    void setToaster(BiConsumer<Banner.Tone, String> toaster) {
         this.toaster = toaster;
     }
 

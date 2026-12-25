@@ -31,10 +31,16 @@ public final class StatusLadder extends VBox {
         render(State.DONE, "Composed", "Ready", State.PENDING, "Submitted", "Submitting…", State.PENDING, "Accepted", "Not yet");
     }
 
-    public void showOutcome(DeliveryStatus status) {
+    /** Simulated results keep the shape of the real ones, but the words say that nothing was handed to anyone. */
+    public void showOutcome(DeliveryStatus status, boolean simulated) {
+        if (simulated) {
+            render(State.DONE, "Composed", "Ready", status == DeliveryStatus.UNAVAILABLE ? State.BAD : status == DeliveryStatus.UNKNOWN
+                    ? State.UNSURE : State.DONE, "Submitted", "Simulated, nothing left this device",
+                    status == DeliveryStatus.REJECTED ? State.BAD : State.PENDING, "Accepted", status == DeliveryStatus.SIMULATED
+                    ? "Not applicable in simulation" : StatusChip.text(status, true));
+            return;
+        }
         switch (status) {
-            case SIMULATED -> render(State.DONE, "Composed", "Ready", State.DONE, "Submitted", "Simulated, nothing left this device",
-                    State.PENDING, "Accepted", "Not applicable in simulation");
             case ACCEPTED, QUEUED -> render(State.DONE, "Composed", "Ready", State.DONE, "Submitted", "Handed to the provider",
                     State.DONE, "Accepted", status == DeliveryStatus.QUEUED ? "Queued by the provider" : "Accepted by the provider");
             case REJECTED -> render(State.DONE, "Composed", "Ready", State.DONE, "Submitted", "Handed to the provider",
