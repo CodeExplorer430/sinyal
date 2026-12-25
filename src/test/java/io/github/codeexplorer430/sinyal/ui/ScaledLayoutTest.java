@@ -19,6 +19,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.text.Text;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
  * the default execution excludes this class. It checks that the toolkit really runs at that scale, that no
  * control, table cell or wrapping label truncates its text on any screen, and writes screenshots for review.
  */
+@Tag("display")
 class ScaledLayoutTest {
 
     private static final int[][] SIZES = {{800, 600}, {1040, 720}};

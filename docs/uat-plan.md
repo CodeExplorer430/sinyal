@@ -9,7 +9,7 @@ They reach Twilio, but Twilio sends no message and charges nothing ([its page](h
 
 1. Twilio Console, Account management, API keys & tokens: look for **Test credentials**. If there are none, stop. Never use the live ones instead: Sinyal cannot tell them apart, and **live ones can cost money**.
 2. In Sinyal add a Twilio provider with the **test** Account SID, the **test** Auth Token and `+15005550006` as sender. A Messaging Service SID (`MG…`) does not work here.
-3. Compare the SID with the console once more. Check settings, Save changes, Use this provider, allow the numbers below, enable live sending, confirm each send.
+3. Compare the SID with the console once more. Check settings, Save changes (skip "Test connection": Twilio refuses it for test credentials), Use this provider, allow the numbers below, enable live sending, confirm each send.
 
 | From | To | Sinyal should show | Twilio's reason, which Sinyal does not show |
 |---|---|---|---|
@@ -30,7 +30,7 @@ One at a time:
 
 | Step | Write down |
 |---|---|
-| 1. Set up the profile, press Check settings | Which fields were unclear |
+| 1. Set up the profile, press Check settings, then Test connection where there is one | Which fields were unclear |
 | 2. Try to send before enabling live sending, then before allowing the number | Both must be blocked, with a reason |
 | 3. Allow your number, send one short GSM-7 text | Sinyal's outcome, the provider's log entry, whether it arrived |
 | 4. Send one message with an emoji | Same, and the number of parts billed against the estimate |

@@ -49,3 +49,5 @@ Each says what was decided at its time; a later one may replace it, and says so.
 - [0018](adr/0018-unresolved-sends.md) A send that may have gone out is remembered until Sinyal closes
 - [0019](adr/0019-one-current-toolchain.md) One current toolchain; the January 2024 lanes stay in the tag
 - [0020](adr/0020-quitting-during-a-live-send.md) Quitting during a live send asks, and leaves one honest entry
+- [0021](adr/0021-connection-test.md) "Test connection" asks the provider one fixed question that cannot send
+- [0022](adr/0022-error-log.md) Unexpected errors: one message, and a small log without contents

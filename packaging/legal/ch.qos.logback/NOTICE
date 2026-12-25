@@ -1,0 +1,8 @@
+Logback 1.6.10 (logback-classic, logback-core)
+Copyright (C) QOS.ch. All rights reserved.
+
+Logback is offered under either the Eclipse Public License 2.0 or the GNU Lesser General Public License 2.1.
+Sinyal distributes it unmodified under the Eclipse Public License 2.0. The text is in the file LICENSE beside this one.
+
+Source code of this version: https://github.com/qos-ch/logback (tag v_1.6.10) and
+https://repo.maven.apache.org/maven2/ch/qos/logback/ (the -sources.jar files).

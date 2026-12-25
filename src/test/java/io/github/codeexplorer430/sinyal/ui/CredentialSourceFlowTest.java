@@ -19,10 +19,12 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** R2: one credential source at a time, chosen on Save, and Forget really forgets. Synthetic values only. Display lane. */
+@Tag("display")
 class CredentialSourceFlowTest {
 
     private static final String TYPED = "synthetic-typed-A";

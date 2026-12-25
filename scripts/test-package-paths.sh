@@ -9,10 +9,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/sinyal paths.XXXXXX")"
 trap 'rm -r -- "$work"' EXIT
 p="$work/project"; bin="$p/.tools/jdk-17-patched/bin"; repo="$work/repo"
-mkdir -p "$bin" "$p/scripts" "$p/src/main" "$p/target" "$p/packaging/legal" "$p/.mvn/wrapper" "$repo/com/google/code/gson/gson/1"
+mkdir -p "$bin" "$p/scripts" "$p/src/main" "$p/target" "$p/packaging/legal" "$p/.mvn/wrapper" "$repo/com/google/code/gson/gson/1" \
+  "$repo/org/slf4j/slf4j-api/1" "$repo/ch/qos/logback/logback-classic/1" "$repo/ch/qos/logback/logback-core/1"
 cp "$root/scripts/package-unix.sh" "$root/scripts/lane.sh" "$p/scripts/"
 cp "$root/.mvn/wrapper/maven-wrapper.properties" "$p/.mvn/wrapper/"
-touch "$p/LICENSE" "$repo/com/google/code/gson/gson/1/gson-1.jar"
+touch "$p/LICENSE" "$repo/com/google/code/gson/gson/1/gson-1.jar" "$repo/org/slf4j/slf4j-api/1/slf4j-api-1.jar" \
+  "$repo/ch/qos/logback/logback-classic/1/logback-classic-1.jar" "$repo/ch/qos/logback/logback-core/1/logback-core-1.jar"
 for m in base graphics controls fxml; do
   mkdir -p "$repo/org/openjfx/javafx-$m/1"
   for os in linux mac mac-aarch64; do touch "$repo/org/openjfx/javafx-$m/1/javafx-$m-1-$os.jar"; done
@@ -25,7 +27,7 @@ case "$1" in -s) echo "$FAKE_OS" ;; -m) echo "$FAKE_CPU" ;; esac
 E
 tool "$bin/unzip" <<'E'
 version="${2##*/sinyal-}"
-[ "$1" != -p ] || printf '%s\n' lane=maintained live=true javafx=1 gson=1 "version=${version%.jar}"
+[ "$1" != -p ] || printf '%s\n' lane=maintained live=true javafx=1 gson=1 slf4j=1 logback=1 "version=${version%.jar}"
 E
 tool "$bin/jlink" <<'E'
 while [ $# -gt 0 ]; do [ "$1" != --output ] || mkdir -p "$2/lib" "$2/legal"; shift; done

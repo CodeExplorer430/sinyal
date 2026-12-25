@@ -12,10 +12,12 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.stage.Window;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Evidence for states the size/theme matrix does not show: typed, error, sent, live, forms, empty, large text, dialog. */
+@Tag("display")
 class StatesScreenshotTest {
 
     private static final Path OUT = Path.of("target", "screenshots");

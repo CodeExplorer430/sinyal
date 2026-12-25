@@ -1,3 +1,8 @@
+ch/qos/logback/logback-classic/1.6.10/logback-classic-1.6.10.jar	52ea65abeb5bdab25bb73cc61c23d3feb43ea07dfc5e4624cfb5b5d1a35cbd97
+ch/qos/logback/logback-classic/1.6.10/logback-classic-1.6.10.pom	8481d737354b2ad1dab2f67d2e65e734fe64c6c5cf84aff2c72a14e5d0b96fd8
+ch/qos/logback/logback-core/1.6.10/logback-core-1.6.10.jar	9660e4e3d62e0f10624c1e0ed441870d3af656a95e2a69adf6a96ee011151957
+ch/qos/logback/logback-core/1.6.10/logback-core-1.6.10.pom	a934fdc11f7e69445969ee601971776eaf47537391882780bf8a3b6f3d0c4061
+ch/qos/logback/logback-parent/1.6.10/logback-parent-1.6.10.pom	d1a80e127fb2e4539f640bc2a2c3b82fbdce09bb8ed75e0f2cd3f9d3a33382bb
 com/github/cliftonlabs/json-simple/3.0.2/json-simple-3.0.2.jar	fda65a9ad0e1ac0c88987106e89aa4d8b2a2495e7e042371efa83813f65b7295
 com/github/cliftonlabs/json-simple/3.0.2/json-simple-3.0.2.pom	b0dacb1479cd4dbe0810d1aa335bf0fb9bc3c4ff55369c87597ba68f5879fe4f
 com/github/luben/zstd-jni/1.5.5-11/zstd-jni-1.5.5-11.pom	a0152b1897c4a6e7dd36e5f686f0e631c3839b5db208b38daa11a4f6dc9b25ff
@@ -339,9 +344,16 @@ org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.pom	7e0747751e9b67e19dcb5206f04ea22c
 org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar	d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0
 org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom	fb046a9c229437928bb11c2d27c8b5d773eb8a25e60cbd253d985210dedc2684
 org/slf4j/slf4j-api/1.7.5/slf4j-api-1.7.5.pom	afaf8e74019b230d3f56fdd7c93fb1070c0dca34f3d2d5ab5dea9fc616bd5ca4
+org/slf4j/slf4j-api/2.0.19/slf4j-api-2.0.19.pom	b04a4843eaa29966807cc9508a9f2513fa563d0d0794cb0edd6a8d2c8f4620d0
+org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar	7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439
+org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.pom	2e625c3f553cddd49f8554cea9926cbf70673b3d6833464f0c5a02f4d9130594
+org/slf4j/slf4j-bom/2.0.19/slf4j-bom-2.0.19.pom	e14a9ab180f60247f347de369b7a44ccd591d0c47f4d96bc644056c4f83b51a0
+org/slf4j/slf4j-bom/2.0.20/slf4j-bom-2.0.20.pom	351a3d34f0886942268efcf291708c48dfadce7f2643837efdb4a6954d4e6c62
 org/slf4j/slf4j-parent/1.7.30/slf4j-parent-1.7.30.pom	11647956e48a0c5bfb3ac33f6da7e83f341002b6857efd335a505b687be34b75
 org/slf4j/slf4j-parent/1.7.36/slf4j-parent-1.7.36.pom	bb388d37fbcdd3cde64c3cede21838693218dc451f04040c5df360a78ed7e812
 org/slf4j/slf4j-parent/1.7.5/slf4j-parent-1.7.5.pom	c43bc5a022dbfd9de82be232dffe46208cbc7de12c14385b5da824e331e535bb
+org/slf4j/slf4j-parent/2.0.19/slf4j-parent-2.0.19.pom	452831ef96fbebe64d855dd5c98ec6086d7478a9e568422c8343c6da00b2750d
+org/slf4j/slf4j-parent/2.0.20/slf4j-parent-2.0.20.pom	d931cf99cfd3554d322809df03c43ef897082cd480d6ff91b44d8f067ca324c8
 org/sonatype/forge/forge-parent/5/forge-parent-5.pom	e56188aa8ce51278006aa90bc7e0f304a81e2f1219f462e7d21f262535cd2795
 org/sonatype/forge/forge-parent/6/forge-parent-6.pom	9c5f7cd5226ac8c3798cb1f800c031f7dedc1606dc50dc29567877c8224459a7
 org/sonatype/oss/oss-parent/9/oss-parent-9.pom	fb40265f982548212ff82e362e59732b2187ec6f0d80182885c14ef1f982827a

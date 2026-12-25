@@ -14,10 +14,12 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TitledPane;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Every provider's form and every Settings tab, with the longest profile name: named controls, whole labels, captures. */
+@Tag("display")
 class FormCoverageTest {
 
     private static final Path OUT = Path.of("target", "screenshots");

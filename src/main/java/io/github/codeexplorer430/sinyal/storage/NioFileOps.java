@@ -60,7 +60,7 @@ public final class NioFileOps implements FileOps {
         Files.deleteIfExists(file);
     }
 
-    private static void restrictFile(Path file) {
+    static void restrictFile(Path file) {
         try {
             Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
         } catch (UnsupportedOperationException | IOException e) {
@@ -68,7 +68,7 @@ public final class NioFileOps implements FileOps {
         }
     }
 
-    private static void restrictDirectory(Path dir) {
+    static void restrictDirectory(Path dir) {
         try {
             Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("rwx------"));
         } catch (UnsupportedOperationException | IOException e) {

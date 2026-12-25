@@ -19,14 +19,14 @@ Nothing was run on Windows or macOS.
 
 ## How it works
 1. Maven builds the modular jar with the profile `maintained`. The scripts take the jar of the version in `pom.xml`, whatever else lies in `target/`. Profile, live capability and library versions are read back from the jar; `--skip-build` refuses a jar of another build or one older than the sources.
-2. The four OpenJFX jars for the host platform and Gson are copied from the Maven repository (not downloaded again by the script).
+2. The four OpenJFX jars for the host platform, Gson, SLF4J and the two Logback jars are copied from the Maven repository (not downloaded again by the script).
 3. `jlink` builds a trimmed runtime containing module `sinyal`, what it needs, and `jdk.crypto.ec`. That last one is a service provider jlink does not find by itself; without it the app could not reach servers with elliptic-curve certificates.
 4. OpenJFX's native libraries live inside the Maven jars, and jlink does not copy them; the script unpacks them into the runtime's `lib` directory (`bin` on Windows). Without this step the app image would not start.
 5. `jpackage` wraps runtime + icon into an app image, optionally an installer.
 
 Build each package **on the target OS**, with a JDK 17 of that OS and CPU architecture (JavaFX natives are CPU-specific; macOS Intel and Apple Silicon need separate builds).
 
-6. Sinyal's `LICENSE` and the license texts of OpenJFX and Gson (`packaging/legal/`) go into the runtime's `legal` folder, because the jars do not carry them.
+6. Sinyal's `LICENSE` and the license texts of OpenJFX, Gson, SLF4J and Logback (`packaging/legal/`) go into the runtime's `legal` folder, because the jars do not carry them.
 
 ## Icons
 `scripts/make-icons.sh` renders `packaging/icons/` from the brand SVG (PNG 16-1024, ICO, ICNS). The committed output means builds do not need ImageMagick.

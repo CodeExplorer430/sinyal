@@ -19,10 +19,12 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** UI-02: closing while a send runs. A held fake provider stands for a slow one; nothing real is contacted. Display lane. */
+@Tag("display")
 class ClosingFlowTest {
 
     private static final String E164 = "+639171234567";

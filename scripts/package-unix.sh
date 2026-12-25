@@ -49,11 +49,13 @@ for m in base graphics controls fxml; do
   cp "$jar" "$mods/"
 done
 cp "$repo/com/google/code/gson/gson/$gson/gson-$gson.jar" "$mods/"
+cp "$repo/org/slf4j/slf4j-api/$jar_slf4j/slf4j-api-$jar_slf4j.jar" "$mods/"
+for m in classic core; do cp "$repo/ch/qos/logback/logback-$m/$jar_logback/logback-$m-$jar_logback.jar" "$mods/"; done
 # jdk.crypto.ec is a service provider that jlink does not find by itself. Without it the image cannot use elliptic-curve
 # TLS, which most servers need (scripts/check-image-tls.sh proves both).
 jlink --module-path "$JAVA_HOME/jmods:$mods" --add-modules sinyal,jdk.crypto.ec --output "$out/runtime" \
       --strip-debug --no-header-files --no-man-pages --compress=2
-# The OpenJFX and Gson jars carry no license text, and jlink copies only the JDK's own.
+# jlink copies only the JDK's own license texts, and most of the jars carry none.
 cp -R "$root/packaging/legal/." "$out/runtime/legal/"
 mkdir -p "$out/runtime/legal/sinyal"; cp "$root/LICENSE" "$out/runtime/legal/sinyal/"
 # JavaFX loads its native libraries from the runtime's lib directory; jlink copies them only from jmods, not from Maven jars.

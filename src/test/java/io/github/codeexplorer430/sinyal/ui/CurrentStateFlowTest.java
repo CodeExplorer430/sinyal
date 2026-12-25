@@ -23,10 +23,12 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** R5 and R6: pages that stay loaded show what is true now, with a clock the test moves. Display lane. */
+@Tag("display")
 class CurrentStateFlowTest {
 
     @TempDir Path data;

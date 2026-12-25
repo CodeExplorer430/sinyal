@@ -60,7 +60,7 @@ def main(args):
             if path.endswith(".jar"):
                 stages = rows.setdefault((path, coordinate(path), digest), [])
                 stages.append(stage)
-                ships = path.startswith("com/google/code/gson/gson/") or path.startswith("org/openjfx/") and path.endswith("-linux.jar")
+                ships = path.startswith(("com/google/code/gson/gson/", "org/slf4j/slf4j-api/2", "ch/qos/logback/")) or path.startswith("org/openjfx/") and path.endswith("-linux.jar")
                 if stage == "C package" and ships:
                     stages.append(SHIPPED)
     recorded = dict(l.split("\t") for l in (DOCS / "dependency-inventory-maven-3.10.3-distribution.tsv").read_text().splitlines())

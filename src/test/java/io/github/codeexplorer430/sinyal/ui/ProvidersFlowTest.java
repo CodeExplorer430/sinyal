@@ -13,10 +13,12 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Click-through of Settings, SMS providers: edit, check, save, use, arm. Display lane. */
+@Tag("display")
 class ProvidersFlowTest {
 
     private static final String SECRET = "synthetic-secret-123";

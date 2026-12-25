@@ -10,6 +10,8 @@ The application, its tests and its build use the versions below. They are pinned
 | JDK | Temurin 17.0.21.1+2 in `.tools/`; elsewhere any 17.0.21 or later | 2026-11-17 | SHA-256 `0b0ac5ea…f7b4`, checked by `fetch-jdks.sh` |
 | OpenJFX | 21.0.13.1 (`javafx-controls`, `javafx-fxml`, and the graphics and base modules they need) | 2026-11-17 | inventory |
 | Gson | 2.15.0 (strict JSON for settings, templates, history; ADR 0003) | | inventory |
+| SLF4J | 2.0.20 (`slf4j-api`, MIT; the interface of the error log, ADR 0022) | 2026-09-22 | SHA-256 `7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439`; SHA-1 equal to Maven Central; no OSV entry on 2026-12-25 |
+| Logback | 1.6.10 (`logback-classic`, `logback-core`, EPL 2.0 or LGPL 2.1, used unmodified; writes and rotates the error log) | 2026-12-17 | SHA-256 `52ea65abeb5bdab25bb73cc61c23d3feb43ea07dfc5e4624cfb5b5d1a35cbd97` and `9660e4e3d62e0f10624c1e0ed441870d3af656a95e2a69adf6a96ee011151957`; SHA-1 equal to Maven Central; no OSV entry on 2026-12-25 |
 | JUnit Jupiter | 5.14.5 (tests only) | | inventory |
 | Maven, wrapper | 3.10.3, wrapper 3.3.4 `only-script` | 2026-12-07, 2025-09-08 | ADR 0011; SHA-256 enforced by the wrapper |
 | Plugins | clean 3.5.0, resources 3.5.0, compiler 3.15.0, surefire 3.5.6, jar 3.5.1, install 3.1.4, dependency 3.10.0 | | `pom.xml`, inventory |

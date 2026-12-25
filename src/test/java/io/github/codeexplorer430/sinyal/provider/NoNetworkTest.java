@@ -57,6 +57,10 @@ class NoNetworkTest {
     void fullyWiredRealTransportsStayQuietWhileLiveModeIsDisarmed() {
         var registry = ProviderRegistry.withAllProviders(new io.github.codeexplorer430.sinyal.net.JdkHttpTransport(),
                 new io.github.codeexplorer430.sinyal.net.SystemProcessRunner(), new SecretStore(n -> null));
+        for (ProviderType type : ProviderType.values()) { // a connection test without trust or credentials is as quiet
+            assertEquals("Not tested", registry.connectionTest().orElseThrow().run(GatewayFixtures.profile(type,
+                    java.util.Map.of("baseUrl", "http://127.0.0.1:9", "username", "u"))).title());
+        }
         try (SendService service = new SendService(registry)) {
             for (ProviderType type : ProviderType.values()) {
                 if (!type.isSimulated()) {

@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 
-/** One outgoing POST. Credentials travel in headers or the body, never in the URI. */
+/** One outgoing request; a GET has no content type and no body. Credentials travel in headers or the body, never in the URI. */
 public record HttpCall(URI uri, String contentType, byte[] body, String authorization, Duration timeout) {
 
     public static final int MAX_RESPONSE_BYTES = 64 * 1024;

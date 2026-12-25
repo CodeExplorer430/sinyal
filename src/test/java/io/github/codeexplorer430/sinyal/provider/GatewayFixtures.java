@@ -44,6 +44,8 @@ final class GatewayFixtures {
     /** Transport double: returns a reply or throws, and records calls. */
     static final class FakeTransport implements HttpTransport {
         final List<HttpCall> calls = new ArrayList<>();
+        /** The method of each call. */
+        final List<String> methods = new ArrayList<>();
         private final HttpReply reply;
         private final IOException failure;
 
@@ -59,6 +61,16 @@ final class GatewayFixtures {
 
         @Override
         public HttpReply post(HttpCall call) throws IOException {
+            return answer("POST", call);
+        }
+
+        @Override
+        public HttpReply get(HttpCall call) throws IOException {
+            return answer("GET", call);
+        }
+
+        private HttpReply answer(String method, HttpCall call) throws IOException {
+            methods.add(method);
             calls.add(call);
             if (failure != null) {
                 throw failure;

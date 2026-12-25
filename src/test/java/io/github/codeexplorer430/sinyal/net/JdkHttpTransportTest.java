@@ -35,6 +35,18 @@ class JdkHttpTransportTest {
     }
 
     @Test
+    void getSendsTheAuthorizationAndNoBody() throws IOException {
+        try (LoopbackServer server = new LoopbackServer(Reply.json(200, "{}"))) {
+            HttpCall call = new HttpCall(URI.create(server.baseUrl() + "/x"), null, null, HttpCall.basic("u", "p"), Duration.ofSeconds(5));
+            assertEquals("{}", new JdkHttpTransport().get(call).body());
+            assertEquals("GET /x HTTP/1.1", server.only().requestLine());
+            assertEquals(HttpCall.basic("u", "p"), server.only().header("Authorization"));
+            assertEquals("", server.only().body());
+            assertEquals(null, server.only().header("Content-Type"));
+        }
+    }
+
+    @Test
     void redirectsAreNotFollowed() throws IOException {
         try (LoopbackServer server = new LoopbackServer(Reply.text(302, ""))) {
             assertEquals(302, new JdkHttpTransport().post(call(server.baseUrl(), Duration.ofSeconds(5))).status());

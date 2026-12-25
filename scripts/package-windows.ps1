@@ -22,9 +22,11 @@ $mvnw = Join-Path $root 'mvnw.cmd'
 $repo = Join-Path $root '.mvn/repository-c'
 $jfx = [regex]::Match($pom, '<javafx.version>(.*?)</javafx.version>').Groups[1].Value
 $gson = [regex]::Match($pom, '<gson.version>(.*?)</gson.version>').Groups[1].Value
+$slf4j = [regex]::Match($pom, '<slf4j.version>(.*?)</slf4j.version>').Groups[1].Value
+$logback = [regex]::Match($pom, '<logback.version>(.*?)</logback.version>').Groups[1].Value
 $mvnArgs = @('-B', '-ntp', '-Pmaintained', "-Dmaven.repo.local=$repo", 'clean', 'package', '-DskipTests')
 if ($Print) {   # planning still checks the JDK and the wrapper pin above
-  Write-Output "JavaFX $jfx, Gson $gson, app version $version, jar sinyal-$jarVersion.jar"
+  Write-Output "JavaFX $jfx, Gson $gson, SLF4J $slf4j, Logback $logback, app version $version, jar sinyal-$jarVersion.jar"
   if (-not $SkipBuild) { Write-Output "build: $mvnw $($mvnArgs -join ' ')" }
   Write-Output "jlink modules: $modules"
   Write-Output "repository: $repo"
@@ -50,9 +52,11 @@ foreach ($m in 'base','graphics','controls','fxml') {
   Copy-Item $jar $mods
 }
 Copy-Item (Join-Path $repo "com\google\code\gson\gson\$gson\gson-$gson.jar") $mods
+Copy-Item (Join-Path $repo "org\slf4j\slf4j-api\$slf4j\slf4j-api-$slf4j.jar") $mods
+foreach ($m in 'classic','core') { Copy-Item (Join-Path $repo "ch\qos\logback\logback-$m\$logback\logback-$m-$logback.jar") $mods }
 & "$jdk\bin\jlink.exe" --module-path "$jdk\jmods;$mods" --add-modules $modules --output "$out\runtime" --strip-debug --no-header-files --no-man-pages --compress=2
 if ($LASTEXITCODE -ne 0) { throw "jlink failed ($LASTEXITCODE)" }
-# The OpenJFX and Gson jars carry no license text, and jlink copies only the JDK's own.
+# jlink copies only the JDK's own license texts, and most of the jars carry none.
 Copy-Item -Recurse (Join-Path $root 'packaging\legal\*') "$out\runtime\legal"
 New-Item -ItemType Directory -Force "$out\runtime\legal\sinyal" | Out-Null
 Copy-Item (Join-Path $root 'LICENSE') "$out\runtime\legal\sinyal"

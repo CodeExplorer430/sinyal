@@ -4,9 +4,10 @@
 Sinyal starts with the local simulator. Nothing leaves this device until you set up a provider and turn live sending on.
 1. Open Compose, enter a number and a message, and press "Simulate SMS". This costs nothing.
 2. For real messages open Settings, "SMS providers", press "Add provider" and fill in the form. The parts below say what each provider needs.
-3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works.
+3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works. For Twilio and Vonage, "Test connection…" asks the provider once whether it accepts the saved credentials. It sends no message, and it does not prove that messages can be sent.
 4. Press "Use this provider". Under "Allowed destinations" add each number you may send to.
 5. Press "Enable live sending…". If something is missing, Sinyal names it. You are asked again before every message, because live sending can cost money.
+After a restart Sinyal is in the simulator again. Compose then offers the provider you last sent with; accepting only selects it.
 Live sending and the allowed numbers last for this session at most. They are also gone when you switch providers, edit the one in use, remove any, or forget credentials.
 Passwords and tokens stay in memory until you close Sinyal. Instead of typing one, you can let Sinyal read it from the environment variable that the form names. Set the variable before you start Sinyal.
 
@@ -40,6 +41,7 @@ Start with Twilio's test credentials. With them Twilio sends no message and char
 1. In the Twilio Console look for "Test credentials" under Account management, API keys & tokens. If there are none, stop. The live ones can cost money, and Sinyal cannot tell them apart.
 2. In the form enter the test Account SID, the test Auth Token, and +15005550006 as sender.
 3. Save, use the provider, allow your own number, turn live sending on and send. Sinyal should say "Accepted by provider", and no message arrives.
+- "Test connection…" answers "Request refused" for test credentials, even when they are right. Twilio allows them for few things only.
 - A trial account does not work with Sinyal: it allows only Twilio's own texts.
 - Real messages need a paid account and a sender that Twilio registered for you: a number, a name, a short code or a Messaging Service SID. You pay for each part.
 
@@ -61,6 +63,12 @@ Start with Twilio's test credentials. With them Twilio sends no message and char
 - Unavailable: Sinyal is sure that the provider did not take the message.
 - Unknown outcome: the message may or may not have been sent. Check with your provider before you send it again.
 Sinyal never sends a message a second time by itself and never changes to another provider.
+
+## If something goes wrong
+- "Something went wrong" means an error in Sinyal itself. If you were sending a message, look into History and at your provider before you send it again. If Sinyal behaves strangely afterwards, close it and start it again.
+- Sinyal notes the time and the place in the program in error.log, in its data folder. Settings, Privacy shows where that folder is. There are at most three small files: error.log, error.1.log and error.2.log.
+- They hold no numbers, texts, addresses or credentials, and Sinyal sends them to nobody. You can look at them and delete them at any time, best while Sinyal is closed.
+- A second window on the same data folder writes no such file.
 
 ## Keys
 On a Mac use Cmd instead of Ctrl.

@@ -17,10 +17,12 @@ import java.util.Map;
 import javafx.scene.control.ListView;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** R1: the reset button on the General tab does what its question says, and saved history is not part of it. Display lane. */
+@Tag("display")
 class SettingsResetFlowTest {
 
     private static final String E164 = "+639171234567";

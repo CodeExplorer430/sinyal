@@ -11,6 +11,9 @@ public interface HttpTransport {
      */
     HttpReply post(HttpCall call) throws IOException;
 
+    /** The same for a request without a body. Only {@code ConnectionTest} uses it. */
+    HttpReply get(HttpCall call) throws IOException;
+
     /** Raised when the request never left: safe to report as "unavailable", not "unknown". */
     final class ConnectFailure extends IOException {
         private static final long serialVersionUID = 1L;

@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ConfigTest {
 
-    private static ProfileBook book() {
+    static ProfileBook book() {
         AtomicInteger n = new AtomicInteger();
         return new ProfileBook(() -> "p" + n.incrementAndGet());
     }
@@ -311,7 +311,7 @@ class ConfigTest {
     }
 
     // ---------------------------------------------------------- repository
-    private static SettingsRepository repo(Path dir) {
+    static SettingsRepository repo(Path dir) {
         return new SettingsRepository(new JsonFileStore(dir.resolve("settings.json"), new NioFileOps(),
                 Clock.fixed(Instant.parse("2026-12-23T00:00:00Z"), ZoneOffset.UTC), 1));
     }
@@ -335,6 +335,7 @@ class ConfigTest {
         assertFalse(disk.contains("TOPSECRET"));
         assertFalse(disk.toLowerCase().contains("selected"));
         assertFalse(disk.toLowerCase().contains("live"));
+        assertFalse(disk.contains("lastUsed"), "choosing a provider is not using it");
 
         Preferences prefs2 = new Preferences();
         ProfileBook b2 = book();

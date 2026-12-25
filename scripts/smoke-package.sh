@@ -5,6 +5,7 @@
 #   --deb FILE   unpacks a .deb with dpkg-deb -x (no installation) and tests the image inside it
 # It copies the image to a path with spaces, starts it, proves which libjvm is loaded, changes the theme with a real click,
 # closes the window the way a title bar does, and starts it again to see that the change was saved and loaded.
+# The error log must be there and have nothing to say.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=nested-display.sh
@@ -61,7 +62,10 @@ run() { # label, expected theme after one click on the rail's theme button
   [ ! -s "$work/stderr-$1.txt" ] || { bad "$1: stderr is not empty"; head -5 "$work/stderr-$1.txt"; }
   [ "$(theme)" = "$2" ] && echo "ok: $1: saved theme is $2" || bad "$1: saved theme is '$(theme)', expected $2"
 }
+errorlog="$work/data/sinyal/error.log"
 run first DARK      # the first start uses LIGHT; one click goes on to DARK
 run restart CLASSIC # one step after DARK: only possible when the saved value was read at start
+if [ -f "$errorlog" ] && [ ! -s "$errorlog" ] && [ "$(stat -c %a "$errorlog")" = 600 ]; then echo "ok: the error log is open, private and empty"
+else bad "error log missing, not private or not empty"; head -5 "$errorlog"; fi
 [ "$fail" = 0 ] && echo "SMOKE PASS: ${deb:+payload of $(basename "$deb"), }started twice from a path with spaces, no other Java available"
 exit "$fail"

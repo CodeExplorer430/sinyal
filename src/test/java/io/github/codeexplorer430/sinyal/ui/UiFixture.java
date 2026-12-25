@@ -6,6 +6,7 @@ import io.github.codeexplorer430.sinyal.config.Theme;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
 import io.github.codeexplorer430.sinyal.provider.AndroidGateway;
+import io.github.codeexplorer430.sinyal.provider.ConnectionTest;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderRegistry;
@@ -92,8 +93,8 @@ final class UiFixture implements AutoCloseable {
         this(dataDir, realDialogs, null);
     }
 
-    /** {@code android}: also offer the production Android gateway over this (loopback) transport; null leaves it out. */
-    UiFixture(Path dataDir, boolean realDialogs, HttpTransport android) throws Exception {
+    /** {@code http}: also offer the production Android gateway and connection test over this double or loopback transport; null: neither. */
+    UiFixture(Path dataDir, boolean realDialogs, HttpTransport http) throws Exception {
         // Providers other than the simulator are fakes that refuse any call unless a test allows it: no provider is ever reached.
         SmsGateway fake = request -> {
             if (!allowLive) {
@@ -108,10 +109,10 @@ final class UiFixture implements AutoCloseable {
                     return simulator.send(request);
                 },
                 ProviderType.TWILIO, fake, ProviderType.VONAGE, fake));
-        if (android != null) {
-            gateways.put(ProviderType.ANDROID_GATEWAY, new AndroidGateway(android, secrets));
+        if (http != null) {
+            gateways.put(ProviderType.ANDROID_GATEWAY, new AndroidGateway(http, secrets));
         }
-        ProviderRegistry registry = new ProviderRegistry(gateways);
+        ProviderRegistry registry = new ProviderRegistry(gateways, http == null ? null : new ConnectionTest(http, secrets));
         FxSupport.requireDisplay();
         context = FxSupport.onFx(() -> new AppContext(dataDir, clock(), registry, secrets,
                 realDialogs ? new FxDialogs() : dialogs));

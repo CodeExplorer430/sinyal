@@ -33,10 +33,18 @@ public final class JdkHttpTransport implements HttpTransport {
 
     @Override
     public HttpReply post(HttpCall call) throws IOException {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(call.uri())
+        return exchange(call, HttpRequest.newBuilder(call.uri())
                 .header("Content-Type", call.contentType())
-                .header("Accept", "application/json, text/plain")
-                .POST(HttpRequest.BodyPublishers.ofByteArray(call.body()));
+                .POST(HttpRequest.BodyPublishers.ofByteArray(call.body())));
+    }
+
+    @Override
+    public HttpReply get(HttpCall call) throws IOException {
+        return exchange(call, HttpRequest.newBuilder(call.uri()).GET());
+    }
+
+    private HttpReply exchange(HttpCall call, HttpRequest.Builder builder) throws IOException {
+        builder.header("Accept", "application/json, text/plain");
         if (call.authorization() != null) {
             builder.header("Authorization", call.authorization());
         }

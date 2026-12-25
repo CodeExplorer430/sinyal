@@ -16,8 +16,9 @@ import java.util.Map;
 import javafx.beans.property.ReadOnlyStringProperty;
 
 /**
- * Reads and writes settings.json: theme, motion, history opt-in and named non-secret profiles.
- * Secrets, the selected profile and live mode are never written: every launch starts on the simulator.
+ * Reads and writes settings.json: theme, motion, history opt-in, named non-secret profiles and the id of the one
+ * last used, which is only a suggestion. Secrets, the selected profile and live mode are never written: every launch
+ * starts on the simulator.
  */
 public final class SettingsRepository {
 
@@ -82,6 +83,7 @@ public final class SettingsRepository {
         } else if (list != null) {
             skipped = 1;
         }
+        book.markUsed(string(root, "lastUsed")); // an unknown id is dropped
         if (book.profiles().stream().anyMatch(p -> book.needsReconfiguration(p.id()))) {
             text.append("Some providers used a credential setting from an older version. It was dropped and never "
                     + "read. Open Settings, SMS providers, and set up their credentials again. ");
@@ -169,6 +171,9 @@ public final class SettingsRepository {
             profiles.add(o);
         }
         root.add("profiles", profiles);
+        if (!book.lastUsedProperty().get().isEmpty()) {
+            root.addProperty("lastUsed", book.lastUsedProperty().get());
+        }
         return root;
     }
 

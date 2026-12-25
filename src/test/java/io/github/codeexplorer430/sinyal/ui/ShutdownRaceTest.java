@@ -20,9 +20,11 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javafx.concurrent.Task;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Closing the app while a send is in flight. The JavaFX Task needs the toolkit, so this runs in the display lane. */
+@Tag("display")
 class ShutdownRaceTest {
 
     private static SendRequest request(SimulatorScenario scenario) {

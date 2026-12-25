@@ -31,10 +31,12 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** SIN-20, SIN-22: keyboard-only use, names for assistive technology, and the provider editor's and History's layout. */
+@Tag("display")
 class KeyboardAccessTest {
 
     @TempDir Path data;

@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.image.WritableImage;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Renders every screen in every theme at four window sizes with synthetic data into target/screenshots.
  * Display lane only. The files are evidence for design review, not golden images.
  */
+@Tag("display")
 class ScreenshotMatrixTest {
 
     private static final int[][] SIZES = {{800, 600}, {1040, 720}, {1366, 768}, {1920, 1080}};

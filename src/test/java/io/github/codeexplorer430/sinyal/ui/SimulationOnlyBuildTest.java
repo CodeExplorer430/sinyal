@@ -19,10 +19,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** SIN-05: production wiring of a build without the live capability, with a complete and valid provider profile. */
+@Tag("display")
 class SimulationOnlyBuildTest {
 
     @TempDir Path data;
@@ -33,7 +35,7 @@ class SimulationOnlyBuildTest {
         return FxSupport.onFx(() -> AppContext.create(new BuildInfo(live, live ? "maintained" : "simulation", "test"), data, name -> {
             lookups.add(name);
             return "synthetic";
-        }, new UiFixture.ScriptedDialogs()));
+        }, new UiFixture.ScriptedDialogs(), new UnexpectedErrors()));
     }
 
     @Test
@@ -42,6 +44,7 @@ class SimulationOnlyBuildTest {
             FxSupport.runFx(() -> {
                 for (ProviderType type : ProviderType.values()) {
                     assertEquals(type.isSimulated(), context.registry().gateway(type).isPresent(), type + ": no transport exists");
+                    assertTrue(context.registry().connectionTest().isEmpty(), "and nothing to test a connection with");
                 }
                 var added = context.profiles().add(ProviderType.TWILIO, "Twilio test").value();
                 ProviderProfile twilio = new ProviderProfile(added.id(), added.alias(), added.type(),
@@ -81,7 +84,7 @@ class SimulationOnlyBuildTest {
     void theEnableButtonExplainsInsteadOfArming() throws Exception {
         UiFixture.ScriptedDialogs dialogs = new UiFixture.ScriptedDialogs();
         FxSupport.requireDisplay();
-        AppContext context = FxSupport.onFx(() -> AppContext.create(new BuildInfo(false, "simulation", "test"), data, n -> null, dialogs));
+        AppContext context = FxSupport.onFx(() -> AppContext.create(new BuildInfo(false, "simulation", "test"), data, n -> null, dialogs, new UnexpectedErrors()));
         try (context) {
             FxSupport.runFx(() -> {
                 var p = context.profiles().add(ProviderType.TWILIO, "Twilio test").value();

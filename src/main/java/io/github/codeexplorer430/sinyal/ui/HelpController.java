@@ -53,8 +53,8 @@ public final class HelpController {
         TitledPane part = parts.getPanes().stream().filter(p -> p.getText().equals(title)).findFirst().orElse(parts.getPanes().get(0));
         parts.setExpandedPane(part);
         javafx.application.Platform.runLater(() -> { // the page is on screen only after this
-            part.requestFocus();
             Scrolling.toTop(page, part == parts.getPanes().get(0) ? page.getContent() : part);
+            part.requestFocus(); // after the layout: before it the part is in no scene and cannot take the focus
         });
     }
 

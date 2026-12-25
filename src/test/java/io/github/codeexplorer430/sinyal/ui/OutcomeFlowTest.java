@@ -25,12 +25,14 @@ import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /** What the user is told about a result, where it shows up, and what happens to the keyboard focus. Display lane. */
+@Tag("display")
 class OutcomeFlowTest {
 
     private static final String E164 = "+639171234567";
