@@ -99,10 +99,10 @@ public final class ProvidersPane extends ScrollPane {
         getStyleClass().add("page-scroll");
         context.setAllowListOpener(() -> {
             list.getSelectionModel().select(context.profiles().selected()); // the list belongs to the provider in use
-            allowed.field().requestFocus();
-            Platform.runLater(() -> { // wait for the page to be laid out
-                scroll.setVvalue(1); // the list is the last panel
+            Platform.runLater(() -> { // a page that was never open is on screen only after this
+                Scrolling.toTop(scroll, allowed.field());
                 Scrolling.toTop(this, allowed.field());
+                allowed.field().requestFocus();
             });
         });
         list.getSelectionModel().selectedItemProperty().addListener((o, old, now) -> {

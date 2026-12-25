@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -69,7 +70,7 @@ final class AllowListPanel extends VBox {
         list.setAccessibleText("Allowed destinations");
         list.setPrefHeight(120);
         list.setMinHeight(80);
-        getChildren().addAll(title, intro, name, new HBox(8, field, add), error, list, new HBox(8, remove, clear));
+        getChildren().addAll(title, intro, name, new HBox(8, field, add), error, list, new FlowPane(8, 8, remove, clear));
         list.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> buttons());
         context.profiles().selectedProperty().addListener((o, a, b) -> refresh());
         context.liveMode().allowListVersionProperty().addListener((o, a, b) -> refresh());

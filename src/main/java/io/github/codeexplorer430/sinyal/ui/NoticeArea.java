@@ -83,7 +83,6 @@ final class NoticeArea extends ScrollPane {
         box.getChildren().add(banner);
         dismiss.focusedProperty().addListener((o, was, focused) -> {
             if (focused) {
-                getParent().layout(); // the one before it may have just gone
                 Scrolling.toTop(this, banner);
             }
         });

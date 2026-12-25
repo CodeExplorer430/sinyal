@@ -111,6 +111,11 @@ class NoticeAreaTest {
                         if (onScreen(ui.node0("removeProfileButton")).getMaxX() > panel.getMaxX() - 10) {
                             lost.add(where + "Remove runs into the edge");
                         }
+                        ScrollPane form = (ScrollPane) ui.node0("providerFormScroll");
+                        if (form.getContent().getLayoutBounds().getWidth() > form.getViewportBounds().getWidth() + 0.5) {
+                            lost.add(where + "the form is " + form.getContent().getLayoutBounds().getWidth() + " wide in "
+                                    + form.getViewportBounds().getWidth());
+                        }
                         ListView<?> list = (ListView<?>) ui.node0("profileList");
                         double row = list.lookupAll(".list-cell").stream().mapToDouble(c -> ((Region) c).getHeight()).max().orElseThrow();
                         if (list.getHeight() < 2 * row) {
@@ -135,21 +140,39 @@ class NoticeAreaTest {
         return onScreen(n).getMinY() >= view.getMinY() - 1 && onScreen(n).getMaxY() <= view.getMaxY() + 1;
     }
 
-    /** The link in Compose must still end at the field, not above it. */
+    /** The link in Compose must end at the field, whether the page is new or known and laid out before or after. */
     @Test
     void theLinkToTheAllowedListEndsAtTheField() throws Exception {
         open(3);
-        show(800, 600, true);
-        FxSupport.runFx(() -> {
-            ui.context.selectProfile(ui.twilio("Twilio").id());
-            ui.context.openAllowedDestinations();
-        });
-        layout();
-        assertTrue(FxSupport.waitFor(() -> {
-            Bounds field = onScreen(ui.node0("allowNumberField"));
-            Bounds tab = onScreen(ui.node0("providersScroll"));
-            return field.getMinY() >= tab.getMinY() - 1 && field.getMaxY() <= tab.getMaxY() + 1;
-        }));
+        FxSupport.runFx(() -> ui.context.selectProfile(ui.twilio("Twilio").id()));
+        for (int[] size : new int[][] {{800, 600}, {1040, 720}}) {
+            for (boolean known : new boolean[] {false, true}) {
+                for (boolean early : new boolean[] {false, true}) {
+                    show(size[0], size[1], true);
+                    if (known) {
+                        ui.settings("SMS providers");
+                        ui.go(Destination.COMPOSE);
+                    }
+                    FxSupport.runFx(() -> {
+                        ui.context.openAllowedDestinations();
+                        if (early) {
+                            ui.scene.getRoot().applyCss();
+                            ui.scene.getRoot().layout();
+                        }
+                    });
+                    layout();
+                    FxSupport.runFx(() -> {
+                        Bounds field = onScreen(ui.node0("allowNumberField"));
+                        for (String around : new String[] {"providersScroll", "providerFormScroll"}) {
+                            Bounds view = onScreen(ui.node0(around));
+                            assertTrue(field.getMinY() >= view.getMinY() - 1 && field.getMaxY() <= view.getMaxY() + 1,
+                                    size[0] + (known ? " known" : " new") + (early ? " early" : " late") + ": " + field + " in " + around + " " + view);
+                        }
+                        assertEquals(ui.node0("allowNumberField"), ui.scene.getFocusOwner(), size[0] + (known ? " known" : " new"));
+                    });
+                }
+            }
+        }
     }
 
     @Test

@@ -265,6 +265,13 @@ class NoticesFlowTest {
             ui.theme(t);
             ScreenshotMatrixTest.shoot(ui, Path.of("target", "screenshots", "state-notices-800x600-large-" + t.name().toLowerCase() + ".png"));
         }
+        ui.settings("SMS providers");
+        javafx.scene.control.ScrollPane tab = ui.node("providersScroll");
+        for (int end = 0; end <= 1; end++) {
+            int v = end;
+            FxSupport.runFx(() -> tab.setVvalue(v));
+            ScreenshotMatrixTest.shoot(ui, Path.of("target", "screenshots", "state-notices-providers-800x600-large-" + end + ".png"));
+        }
         FxSupport.runFx(() -> ui.context.prefs().largeTextProperty().set(false));
         ui.show(1040, 720);
         for (Theme t : Theme.values()) {
