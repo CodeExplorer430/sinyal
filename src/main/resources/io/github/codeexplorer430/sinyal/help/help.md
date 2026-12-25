@@ -6,7 +6,7 @@ Sinyal starts with the local simulator. Nothing leaves this device until you set
 2. For real messages open Settings, "SMS providers", press "Add provider" and fill in the form. The parts below say what each provider needs.
 3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works. For Twilio, Vonage and Jasmin, "Test connection…" asks the provider once whether it accepts the saved credentials. It sends no message, and it does not prove that messages can be sent.
 4. Press "Use this provider". Under "Allowed destinations" add each number you may send to.
-5. Press "Enable live sending…". If something is missing, Sinyal names it. You are asked again before every message.
+5. Press "Enable live sending…". If something is missing, Sinyal names it. You are asked again before every message, because live sending can cost money.
 After a restart Sinyal is in the simulator again. Compose then offers the provider you last sent with; accepting only selects it.
 Live sending and the allowed numbers last for this session at most. They are also gone when you switch providers, edit the one in use, remove any, or forget credentials.
 Passwords and tokens stay in memory until you close Sinyal. Instead of typing one, you can let Sinyal read it from the environment variable that the form names. Set the variable before you start Sinyal.
@@ -22,14 +22,14 @@ Sends through a modem and SIM card of your own. The cost is that of your phone p
 
 ## SMS Gateway for Android
 Sends through your own Android phone with the app "SMS Gateway for Android". The cost is that of your phone plan.
-1. Start the local server in the app. It shows a username and a password.
+1. Install version 1.39.0 or later of the app and start its local server. It shows a username and a password.
 2. Connect the phone by USB and run: adb forward tcp:8080 tcp:8080 (adb belongs to the Android SDK Platform-Tools)
 3. In the form enter http://127.0.0.1:8080, the username and the password. Save, and confirm that you trust this address.
 - Without the cable you need an https address in front of the phone, with a certificate that Java trusts. Plain http works only for this computer, because the password goes with every message.
 - "Advanced options" lets you choose the SIM card by its number. Empty means the phone's own setting.
 
 ## Jasmin
-Sends through a Jasmin gateway that you run, with a route and a connector.
+Sends through a Jasmin gateway that you run, with a route and a connector. What a message costs depends on the route.
 1. In the form enter the address of the HTTP API, normally http://127.0.0.1:1401, and the username and password of a Jasmin user.
 2. Save, and confirm that you trust this address.
 - A gateway on another computer needs an https address or an SSH tunnel to this computer.
@@ -60,7 +60,7 @@ Start with Twilio's test credentials. With them Twilio sends no message and char
 - Simulated: nothing left this device.
 - Accepted or Queued: the provider took the message. Sinyal cannot see whether it arrived.
 - Rejected: the provider refused the message.
-- Unavailable: Sinyal is sure that the provider never got the message.
+- Unavailable: Sinyal is sure that the provider did not take the message.
 - Unknown outcome: the message may or may not have been sent. Check with your provider before you send it again.
 Sinyal never sends a message a second time by itself and never changes to another provider.
 
@@ -72,7 +72,7 @@ Sinyal never sends a message a second time by itself and never changes to anothe
 
 ## Keys
 On a Mac use Cmd instead of Ctrl.
-- F1: this page. From a provider's form it opens the part about that provider.
+- F1 on any page: this page. From a provider's form it opens the part about that provider. It does nothing while a question is open.
 - Ctrl+1 to Ctrl+6: Overview, Compose, Templates, History, Settings, Help.
 - Tab and Shift+Tab: next and previous field, also out of the message fields.
 - Space: press the button that has the focus.

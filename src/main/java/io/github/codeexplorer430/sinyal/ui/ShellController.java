@@ -68,7 +68,7 @@ public final class ShellController {
     @FXML
     private void initialize() {
         buildRail();
-        main.getChildren().add(0, new NoticeArea(context.notices()));
+        main.getChildren().add(0, new NoticeArea(context.notices(), () -> content.getChildren().get(0).requestFocus()));
         railWidth.addListener((o, a, w) -> {
             rail.setPrefWidth(w.doubleValue());
             rail.setMinWidth(w.doubleValue());

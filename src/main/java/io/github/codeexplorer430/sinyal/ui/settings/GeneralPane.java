@@ -46,8 +46,7 @@ public final class GeneralPane extends VBox {
                 context.profiles().reset(); // first: refused while a send runs, and then nothing else may change either
                 context.forgetCredentials();
                 context.prefs().resetAppearance();
-                context.persistSettings();
-                context.toast("Appearance and providers reset");
+                context.toastWhenSettingsSaved("Appearance and providers reset");
             }
         });
         Label dangerTitle = new Label("Start over");

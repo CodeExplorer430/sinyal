@@ -106,6 +106,7 @@ Same direction, tokens and components. The numbers are the rows in [spec.md](../
 |---|---|---|
 | UI-04 | Notices about saving stood on some pages only, and one could hide another | One area above every page, one line per subject, each with its own dismiss button |
 | UI-05, UI-19 | Long names ran out of their panel; button and check box texts were cut. The truncation check had never looked inside a scroll pane | Names wrap; the check now sees scrolled content and found five more cuts |
+| UI-04, after review | The notices pushed the buttons of the providers tab out of a small window; a single notice was clipped by its own border | That tab scrolls when the window is too low, its list shows two rows or more; several notices are numbered ("1 of 3") and dismissing by keyboard goes on to the next one, then to the page |
 | UI-14 | The narrow menu showed the sending mode as an icon only | LIVE, SIM or OFF under the icon |
 | UI-16 | Setup steps and keys were only in files that an installed Sinyal does not have | Sixth page, Help (F1), one part open at a time |
 | REQ-07 | The ruler divided the units evenly and could show an empty last part | It shows what each part really holds |

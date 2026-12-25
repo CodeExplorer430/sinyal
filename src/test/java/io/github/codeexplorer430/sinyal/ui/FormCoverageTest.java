@@ -80,6 +80,10 @@ class FormCoverageTest {
             inspect(ui, name + variant);
             if (FxSupport.onFx(() -> {
                 Node button = ui.node0("removeProfileButton");
+                if (size.endsWith("-large")) { // the window is too low for the list and its buttons: the tab scrolls
+                    ((ScrollPane) ui.node0("providersScroll")).setVvalue(1);
+                    ui.scene.getRoot().layout();
+                }
                 return button.localToScene(button.getBoundsInLocal()).getMaxY() > tabs.localToScene(tabs.getLayoutBounds()).getMaxY();
             })) {
                 problems.add(name + variant + ": the buttons under it are cut");
@@ -93,7 +97,10 @@ class FormCoverageTest {
                 ((ScrollPane) ui.node0("providerFormScroll")).setVvalue(1);
             });
             inspect(ui, name + "-end" + variant);
-            FxSupport.runFx(() -> ((ScrollPane) ui.node0("providerFormScroll")).setVvalue(0));
+            FxSupport.runFx(() -> {
+                ((ScrollPane) ui.node0("providerFormScroll")).setVvalue(0);
+                ((ScrollPane) ui.node0("providersScroll")).setVvalue(0);
+            });
         }
     }
 

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
+import io.github.codeexplorer430.sinyal.storage.FileNotice;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
 import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.time.Clock;
@@ -20,7 +21,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -36,7 +36,7 @@ public final class HistoryBook {
             + "only and an entry you deleted may come back. Sinyal tries again with the next change and when you close it.";
 
     private final ObservableList<HistoryEntry> entries = FXCollections.observableArrayList();
-    private final ReadOnlyStringWrapper notice = new ReadOnlyStringWrapper("");
+    private final FileNotice notice = new FileNotice();
     private final JsonFileStore file;
     private final Clock clock;
     private final Supplier<String> ids;
@@ -44,6 +44,8 @@ public final class HistoryBook {
     private final Set<String> sessionOnly = new HashSet<>();
     private boolean persistent;
     private boolean fileRemoved;
+    /** The notice is about a copy that was set aside, so it holds even when the file itself is deleted. */
+    private boolean copyKept;
     /** Until a write works again; a retry that is still waiting changes nothing. */
     private boolean saveFailed;
     private int retentionDays = 30;
@@ -63,7 +65,11 @@ public final class HistoryBook {
     }
 
     public ReadOnlyStringProperty noticeProperty() {
-        return notice.getReadOnlyProperty();
+        return notice.textProperty();
+    }
+
+    public void dismissNotice() {
+        notice.dismiss();
     }
 
     public boolean isPersistent() {
@@ -85,7 +91,7 @@ public final class HistoryBook {
         retentionDays = days;
         load();
         if (hasLeftoverFile()) {
-            notice.set("A saved history file is still in the data folder although saving is off. Turn saving on to use it "
+            notice.found("A saved history file is still in the data folder although saving is off. Turn saving on to use it "
                     + "again: entries older than the age limit beside it, now " + days + " days, are then deleted. Or delete history.json by hand.");
         }
     }
@@ -105,7 +111,7 @@ public final class HistoryBook {
             if (!wasPersistent && !fileRemoved) {
                 load();
             }
-            save(List.of(), ""); // what the file just said about itself stays
+            save(List.of());
         } else if (wasPersistent) {
             entries.forEach(e -> sessionOnly.add(e.id()));
             deleteFile(() -> { });
@@ -183,17 +189,18 @@ public final class HistoryBook {
     }
 
     private void load() {
-        notice.set("");
+        notice.found("");
         if (file == null || !persistent) {
             return;
         }
         LoadResult result = file.load();
-        if (result.status() == LoadResult.Status.RECOVERED) {
-            notice.set(result.note() + " History starts empty.");
+        copyKept = result.status() == LoadResult.Status.RECOVERED;
+        if (copyKept) {
+            notice.found(result.note() + " History starts empty.");
             return;
         }
         if (result.status() != LoadResult.Status.OK) {
-            notice.set(result.note());
+            notice.found(result.note());
             return;
         }
         JsonElement list = result.data().get("entries");
@@ -211,11 +218,8 @@ public final class HistoryBook {
             damaged = 1;
         }
         entries.sort(Comparator.comparing(HistoryEntry::at).reversed());
-        String leftOut = file.leftOut(damaged); // before expiry, which may save at once
+        notice.found(file.leftOut(damaged)); // before expiry, which may save at once
         expire();
-        if (notice.get().isEmpty()) {
-            notice.set(leftOut);
-        }
     }
 
     /** Null when it cannot be used. */
@@ -252,11 +256,6 @@ public final class HistoryBook {
     }
 
     private void save(List<Runnable> onSaved) {
-        save(onSaved, notice.get());
-    }
-
-    /** @param settled the notice that is no longer true once this is on disk */
-    private void save(List<Runnable> onSaved, String settled) {
         if (file == null || !persistent) {
             onSaved.forEach(Runnable::run);
             return;
@@ -282,30 +281,26 @@ public final class HistoryBook {
         List<Runnable> done = new java.util.ArrayList<>(onSaved);
         done.add(() -> {
             saveFailed = false;
-            settle(settled);
+            notice.saved();
         });
         file.saveLater(root, done, e -> {
             saveFailed = true;
-            notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection());
+            notice.failed(file.protection().isEmpty() ? SAVE_FAILED : file.protection());
         });
-    }
-
-    private void settle(String settled) {
-        if (notice.get().equals(settled) || SAVE_FAILED.equals(notice.get())) {
-            notice.set("");
-        }
     }
 
     private void deleteFile(Runnable onDeleted) {
         fileRemoved = true; // a delete may still be queued: never read the old file back in the meantime
-        String settled = notice.get();
         if (file == null) {
             onDeleted.run();
             return;
         }
         file.deleteLater(() -> {
-            settle(settled);
+            notice.saved();
+            if (!copyKept) {
+                notice.found("");
+            }
             onDeleted.run();
-        }, e -> notice.set("The saved history file could not be deleted. Remove it by hand from the data folder."));
+        }, e -> notice.failed("The saved history file could not be deleted. Remove it by hand from the data folder."));
     }
 }

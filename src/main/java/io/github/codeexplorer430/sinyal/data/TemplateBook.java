@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.codeexplorer430.sinyal.domain.MessageBody;
 import io.github.codeexplorer430.sinyal.domain.ValidationResult;
+import io.github.codeexplorer430.sinyal.storage.FileNotice;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
 import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.util.List;
@@ -13,7 +14,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -25,7 +25,7 @@ public final class TemplateBook {
             + "session only and a deleted template may come back. Sinyal tries again with your next change and when you close it.";
 
     private final ObservableList<Template> items = FXCollections.observableArrayList();
-    private final ReadOnlyStringWrapper notice = new ReadOnlyStringWrapper("");
+    private final FileNotice notice = new FileNotice();
     private final JsonFileStore file;
     private final Supplier<String> ids;
 
@@ -49,7 +49,11 @@ public final class TemplateBook {
 
     /** Last storage problem or recovery note shown in the UI; empty when all is well. */
     public ReadOnlyStringProperty noticeProperty() {
-        return notice.getReadOnlyProperty();
+        return notice.textProperty();
+    }
+
+    public void dismissNotice() {
+        notice.dismiss();
     }
 
     public void load() {
@@ -59,11 +63,11 @@ public final class TemplateBook {
         LoadResult result = file.load();
         items.clear();
         if (result.status() == LoadResult.Status.RECOVERED) {
-            notice.set(result.note() + " Your templates start empty.");
+            notice.found(result.note() + " Your templates start empty.");
             return;
         }
         if (result.status() != LoadResult.Status.OK) {
-            notice.set(result.note());
+            notice.found(result.note());
             return;
         }
         JsonElement list = result.data().get("templates");
@@ -80,7 +84,7 @@ public final class TemplateBook {
         } else if (list != null) {
             leftOut = 1;
         }
-        notice.set(file.leftOut(leftOut));
+        notice.found(file.leftOut(leftOut));
     }
 
     /** Null when it cannot be used. */
@@ -98,6 +102,11 @@ public final class TemplateBook {
     }
 
     public ValidationResult<Template> add(String name, String body) {
+        return add(name, body, () -> { });
+    }
+
+    /** @param onSaved runs once the template is on disk; a failed write sets the notice instead */
+    public ValidationResult<Template> add(String name, String body, Runnable onSaved) {
         if (items.size() >= MAX_TEMPLATES) {
             return ValidationResult.fail("You can keep up to " + MAX_TEMPLATES + " templates.");
         }
@@ -107,10 +116,15 @@ public final class TemplateBook {
         }
         Template template = new Template(ids.get(), name.strip(), body);
         items.add(template);
-        return persisted(template);
+        return persisted(template, onSaved);
     }
 
     public ValidationResult<Template> update(String id, String name, String body) {
+        return update(id, name, body, () -> { });
+    }
+
+    /** @param onSaved as in {@link #add(String, String, Runnable)} */
+    public ValidationResult<Template> update(String id, String name, String body, Runnable onSaved) {
         int index = indexOf(id);
         if (index < 0) {
             return ValidationResult.fail("That template no longer exists.");
@@ -121,7 +135,7 @@ public final class TemplateBook {
         }
         Template template = new Template(id, name.strip(), body);
         items.set(index, template);
-        return persisted(template);
+        return persisted(template, onSaved);
     }
 
     /** @param onDeleted runs once the template is gone, on disk either; a failed write sets the notice instead */
@@ -176,10 +190,6 @@ public final class TemplateBook {
         return -1;
     }
 
-    private ValidationResult<Template> persisted(Template template) {
-        return persisted(template, () -> { });
-    }
-
     private ValidationResult<Template> persisted(Template template, Runnable onSaved) {
         if (file == null) {
             onSaved.run();
@@ -195,7 +205,8 @@ public final class TemplateBook {
         }
         JsonObject root = new JsonObject();
         root.add("templates", array);
-        file.saveLater(root, List.of(onSaved, () -> notice.set("")), e -> notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
+        file.saveLater(root, List.of(notice::saved, onSaved),
+                e -> notice.failed(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
         return ValidationResult.ok(template);
     }
 }

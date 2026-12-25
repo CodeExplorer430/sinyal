@@ -360,7 +360,7 @@ final class ProfileForm extends VBox {
         try {
             ProviderProfile saved = draft.save(context.profiles(), context.secrets());
             context.secrets().trustOrigin(saved);
-            context.toast("Saved " + saved.alias());
+            context.toastWhenSettingsSaved("Saved " + saved.alias());
             onSaved.run();
             load(saved);
         } catch (StaleDraftException | IllegalArgumentException | IllegalStateException e) {

@@ -141,13 +141,14 @@ public final class TemplatesController {
         clearErrors();
         String name = nameField.getText();
         String body = bodyArea.getText();
-        var result = editingId == null ? context.templates().add(name, body) : context.templates().update(editingId, name, body);
+        Runnable saved = () -> context.toastSaved("Template saved");
+        var result = editingId == null ? context.templates().add(name, body, saved)
+                : context.templates().update(editingId, name, body, saved);
         if (!result.isValid()) {
             boolean aboutName = context.templates().check(name, "ok", editingId) != null;
             show(aboutName ? nameField : bodyArea, aboutName ? nameError : bodyError, result.error());
             return;
         }
-        context.toast("Template saved");
         edit(result.value());
         select(result.value().id());
     }
@@ -160,7 +161,7 @@ public final class TemplatesController {
         Template t = context.templates().find(editingId).orElse(null);
         if (t != null && context.dialogs().confirm(deleteButton, "Delete \"" + t.name() + "\"?",
                 "This template is removed from this device. This cannot be undone.", "Delete template")) {
-            context.templates().delete(editingId, () -> context.toast("Template deleted"));
+            context.templates().delete(editingId, () -> context.toastSaved("Template deleted"));
             fill("", ""); // its unsaved edits go with it
             newTemplate();
         }
