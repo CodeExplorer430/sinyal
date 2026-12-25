@@ -44,6 +44,8 @@ public final class HistoryBook {
     private final Set<String> sessionOnly = new HashSet<>();
     private boolean persistent;
     private boolean fileRemoved;
+    /** Until a write works again; a retry that is still waiting changes nothing. */
+    private boolean saveFailed;
     private int retentionDays = 30;
 
     public HistoryBook(JsonFileStore file, Clock clock) {
@@ -68,9 +70,9 @@ public final class HistoryBook {
         return persistent;
     }
 
-    /** Whether a new entry goes to disk: saving is on, and the file is one that Sinyal may write. */
+    /** Whether a new entry can be expected on disk: saving is on, Sinyal may write the file, and the last write that ended worked. */
     public boolean isSaving() {
-        return persistent && file != null && file.protection().isEmpty();
+        return persistent && file != null && file.protection().isEmpty() && !saveFailed;
     }
 
     public int retentionDays() {
@@ -278,8 +280,14 @@ public final class HistoryBook {
         root.add("entries", array);
         fileRemoved = false;
         List<Runnable> done = new java.util.ArrayList<>(onSaved);
-        done.add(() -> settle(settled));
-        file.saveLater(root, done, e -> notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
+        done.add(() -> {
+            saveFailed = false;
+            settle(settled);
+        });
+        file.saveLater(root, done, e -> {
+            saveFailed = true;
+            notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection());
+        });
     }
 
     private void settle(String settled) {

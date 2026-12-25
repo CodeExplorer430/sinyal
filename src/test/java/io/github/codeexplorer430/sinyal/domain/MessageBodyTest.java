@@ -45,11 +45,13 @@ class MessageBodyTest {
     @Test
     void findsLinksButNotOrdinaryDots() {
         for (String link : new String[] {"See http://a.example", "https://x.y/z", "WWW.sinyal.example", "go to sinyal.com now", "Sinyal.COM.",
-            "shop.example.com.ph", "bit.ly/3xyz", "t.me/abc", "(gma.ph)", "mail me@sinyal.org"}) {
+            "shop.example.com.ph", "bit.ly/3xyz", "t.me/abc", "(gma.ph)", "mail me@sinyal.org", "bit.ly", "gcash.app",
+            "m.me/sinyal", "wa.me/1"}) {
             assertTrue(MessageBody.hasLink(link), link);
         }
         for (String plain : new String[] {"", "3.5", "ok.thanks", "Php 1,250.00", "Mr.Cruz", "sige.po", "ok.compare", "6 p.m.", "11.30-12.15",
-            "24/7", "wait...what", "www", "Sana.Online na ako", "J.Co donuts", "http is a word"}) {
+            "24/7", "wait...what", "www", "Sana.Online na ako", "J.Co donuts", "http is a word",
+            "node.js/express", "Sat.at/or", "ka.sa/bukas", "text.me", "Text.me/call.me", "ok.apple"}) {
             assertFalse(MessageBody.hasLink(plain), plain);
         }
         assertFalse(MessageBody.hasLink("a".repeat(200_000) + "."), "stays quick for a huge paste");

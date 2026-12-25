@@ -20,7 +20,7 @@ record OutcomeText(Banner.Tone tone, String title, String body) {
             case REJECTED -> " Check the number, the message and your provider settings.";
             default -> "";
         };
-        return new OutcomeText(tone, StatusChip.text(outcome.status(), simulated),
-                simulated ? "Nothing left this device." : outcome.detail() + advice);
+        return new OutcomeText(tone, StatusChip.text(outcome.status(), simulated), outcome.refusedHere() ? outcome.detail()
+                : simulated ? "Nothing left this device." : outcome.detail() + advice);
     }
 }

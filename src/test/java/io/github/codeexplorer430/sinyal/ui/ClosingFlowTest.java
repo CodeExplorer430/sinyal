@@ -147,6 +147,24 @@ class ClosingFlowTest {
         assertEquals(List.of(DeliveryStatus.ACCEPTED), shown(), "one entry");
     }
 
+    /** Stopping the service may still bring an answer, so the entry is made after that and not before. */
+    @Test
+    void anAnswerThatComesWhileTheServiceStopsCounts() throws Exception {
+        open(false);
+        ui.live = request -> {
+            started.countDown();
+            try {
+                release.await(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                // the provider had answered just before Sinyal gave up
+            }
+            return new SendOutcome(DeliveryStatus.ACCEPTED, "fake");
+        };
+        sendLive();
+        press();
+        assertEquals(List.of(DeliveryStatus.ACCEPTED), saved());
+    }
+
     @Test
     void theRealQuestionStaysByDefaultAndTheResultCanArriveBehindIt() throws Exception {
         open(true);
@@ -223,7 +241,7 @@ class ClosingFlowTest {
         sendLive();
         press();
         readyToClose();
-        assertTrue(ui.dialogs.asked.get(1).contains("Unknown outcome"), ui.dialogs.asked.get(1));
+        assertTrue(ui.dialogs.asked.get(1).contains("History tries to keep it as \"Unknown outcome\""), ui.dialogs.asked.get(1));
         FxSupport.runFx(() -> ui.context.prefs().persistHistoryProperty().set(false));
         readyToClose();
         assertTrue(ui.dialogs.asked.get(2).contains("not saved"), ui.dialogs.asked.get(2));

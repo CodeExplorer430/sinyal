@@ -16,19 +16,28 @@ public final class LiveGate {
         }
         String refusal = context.liveMode().refusal(profile);
         if (refusal != null) {
-            context.dialogs().inform(anchor, "Live sending cannot be turned on", refusal);
-            return false;
+            return refuse(context, anchor, refusal);
         }
         boolean ok = context.dialogs().confirm(anchor, "Enable live sending?",
                 "Messages sent through \"" + profile.alias() + "\" are submitted to a real provider and may cost money. "
                         + "Sinyal still asks before every send and can never confirm delivery.\n\n"
                         + "Live sending turns off when you switch providers or edit the one in use, and every time Sinyal starts.",
                 "Enable live sending");
-        if (ok) {
-            context.liveMode().arm(profile);
-            context.toast("Live sending is on for " + profile.alias());
+        if (!ok) {
+            return false;
         }
-        return ok;
+        try {
+            context.liveMode().arm(profile);
+        } catch (IllegalStateException e) { // something went missing while the question was open
+            return refuse(context, anchor, e.getMessage());
+        }
+        context.toast("Live sending is on for " + profile.alias());
+        return true;
+    }
+
+    private static boolean refuse(AppContext context, Node anchor, String reason) {
+        context.dialogs().inform(anchor, "Live sending cannot be turned on", reason);
+        return false;
     }
 
     public static void disarm(AppContext context) {
