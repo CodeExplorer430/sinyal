@@ -201,6 +201,23 @@ class PrivacyFlowTest {
 
     /** Whoever adds a field to a saved entry must also name it on the Privacy tab and in the privacy page. */
     @Test
+    void aLongerLimitCanBeChosenBeforeALeftoverFileIsUsedAgain() throws Exception {
+        Files.writeString(data.resolve("history.json"), "{\"schema\":1,\"entries\":[{\"id\":\"old\",\"at\":\""
+                + UiFixture.NOW.minusSeconds(86400L * 100) + "\",\"provider\":\"P\",\"type\":\"SIMULATOR\","
+                + "\"to\":\"+63•••••••567\",\"segments\":1,\"status\":\"SIMULATED\"}]}");
+        ui = new UiFixture(data).show(1040, 720);
+        FxSupport.runFx(() -> assertTrue(ui.context.history().noticeProperty().get().contains("30 days")));
+        ui.settings("Privacy");
+        ComboBox<Integer> box = ui.node("retentionCombo");
+        assertFalse(box.isDisabled());
+        FxSupport.runFx(() -> box.setValue(365));
+        assertState(box, 365, 0);
+        CheckBox keep = ui.node("keepHistoryCheck");
+        FxSupport.runFx(keep::fire);
+        assertState(box, 365, 1);
+    }
+
+    @Test
     void theTabNamesEverythingASavedEntryHolds() throws Exception {
         open(false);
         FxSupport.runFx(() -> assertTrue(ui.context.readyToClose(new Label())));

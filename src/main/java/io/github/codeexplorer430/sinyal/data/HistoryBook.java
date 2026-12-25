@@ -79,7 +79,7 @@ public final class HistoryBook {
         load();
         if (hasLeftoverFile()) {
             notice.set("A saved history file is still in the data folder although saving is off. Turn saving on to use it "
-                    + "again; entries older than " + days + " days are then deleted from it. Or delete history.json by hand.");
+                    + "again: entries older than the age limit beside it, now " + days + " days, are then deleted. Or delete history.json by hand.");
         }
     }
 
