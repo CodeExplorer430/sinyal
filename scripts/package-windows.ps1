@@ -3,18 +3,19 @@
    powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 [-Installer] [-SkipBuild] [-Print]
  -Print shows the plan and changes nothing.
  STATUS: written, NOT VERIFIED. It was never run on Windows. An MSI needs WiX Toolset 3.x on PATH (jpackage requirement).
- Needs JDK 17 in JAVA_HOME. Not done on purpose: code signing, auto-update.
+ Needs a JDK 17.0.21 or later in JAVA_HOME. Not done on purpose: code signing, auto-update.
 #>
 param([switch]$Installer, [switch]$SkipBuild, [switch]$Print)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a JDK 17.' }
+if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a JDK 17.0.21 or later.' }
 $jdk = $env:JAVA_HOME
 # jdk.crypto.ec is needed for elliptic-curve TLS and jlink does not find it by itself (see package-unix.sh).
 $modules = 'sinyal,jdk.crypto.ec'
 $pom = Get-Content -Raw (Join-Path $root 'pom.xml')
-$version = [regex]::Match($pom, '<version>(.*?)-SNAPSHOT</version>').Groups[1].Value
 . (Join-Path $PSScriptRoot 'lane.ps1')
+$jarVersion = Get-SinyalVersion $pom
+$version = $jarVersion -replace '-SNAPSHOT$', ''   # jpackage takes numbers only
 Assert-PatchedJdk17
 Assert-MaintainedWrapper (Join-Path $root '.mvn/wrapper/maven-wrapper.properties')
 $mvnw = Join-Path $root 'mvnw.cmd'
@@ -23,7 +24,7 @@ $jfx = [regex]::Match($pom, '<javafx.version>(.*?)</javafx.version>').Groups[1].
 $gson = [regex]::Match($pom, '<gson.version>(.*?)</gson.version>').Groups[1].Value
 $mvnArgs = @('-B', '-ntp', '-Pmaintained', "-Dmaven.repo.local=$repo", 'clean', 'package', '-DskipTests')
 if ($Print) {   # planning still checks the JDK and the wrapper pin above
-  Write-Output "JavaFX $jfx, Gson $gson, app version $version"
+  Write-Output "JavaFX $jfx, Gson $gson, app version $version, jar sinyal-$jarVersion.jar"
   if (-not $SkipBuild) { Write-Output "build: $mvnw $($mvnArgs -join ' ')" }
   Write-Output "jlink modules: $modules"
   Write-Output "repository: $repo"
@@ -34,7 +35,7 @@ if (-not $SkipBuild) {
   Push-Location $root
   try { & $mvnw @mvnArgs; if ($LASTEXITCODE -ne 0) { throw 'Maven build failed' } } finally { Pop-Location }
 }
-$jar = (Get-ChildItem (Join-Path $root 'target') -Filter 'sinyal-*-SNAPSHOT.jar' | Select-Object -First 1).FullName
+$jar = Join-Path $root "target\sinyal-$jarVersion.jar"
 Assert-JarLane $jar (-not $SkipBuild)
 $out = Join-Path $root 'target\package'
 $mods = Join-Path $out 'mods'

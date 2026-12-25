@@ -5,13 +5,14 @@
 #   --offline   no network (needs a warm cache)
 # Fails when the log contains any warning, when any expected test report is missing, incomplete, failed or skipped (without
 # a display the JavaFX tests skip, so that run is a diagnostic and not a pass), when the jar has the wrong capability, or
-# when package-unix.sh would hand the installer step a wrong app image.
+# when package-unix.sh would hand the installer step a wrong app image. Needs Python 3.8 or later.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lane.sh
 . "$here/lane.sh"
 case "${1:-}" in ''|--*) lane=maintained ;; *) lane="$1"; shift ;; esac
 lane_setup "$lane"
+lane_python   # needed after the tests, so a missing one stops here and not then
 args=(-B -ntp "${PROFILE[@]}")
 for a in "$@"; do
   case "$a" in
@@ -33,8 +34,7 @@ if grep -n -i -E '\[WARNING\]|^WARNING:|warning:' "$log"; then
   echo "VERIFY NOT CLEAN: warnings found in $log" >&2; exit 1
 fi
 lane_check_jar
-py="$(command -v python3 || command -v python)"
-"$py" -I "$here/check-reports.py" --self-test
-"$py" -I "$here/check-reports.py"
-case "$(uname -s)" in Linux|Darwin) "$here/test-package-paths.sh" ;; esac   # Windows has its own packaging script
+"${py[@]}" -I "$here/check-reports.py" --self-test
+"${py[@]}" -I "$here/check-reports.py"
+case "$(uname -s)" in Linux|Darwin) "$here/test-python-choice.sh"; "$here/test-package-paths.sh" ;; esac   # stand-ins need a Unix
 echo "VERIFY CLEAN ($lane): $(grep -E 'Tests run:.*Skipped' "$log" | tail -1)"

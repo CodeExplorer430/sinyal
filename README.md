@@ -2,7 +2,7 @@
 
 A cross-platform JavaFX SMS client with an offline simulator, switchable cloud and self-hosted gateways, templates and local history. Inspired by a January 2024 CCS 103 project idea.
 
-> **Status: development snapshot, not released.** Everything runs locally and starts in the simulator. An independent audit's 24 findings are answered in `docs/spec.md`. Six providers are implemented and tested only against local fixtures: **no real SMS, account, phone or modem has ever been used.** Live sending is NOT VERIFIED and is off at every start. Nothing here is production-ready. See `docs/spec.md` for each requirement's real status.
+> **Status: development snapshot, not released.** Everything runs locally and starts in the simulator. Six providers are implemented and tested only against local fixtures: **no real SMS, account, phone or modem has ever been used.** Live sending is NOT VERIFIED and is off at every start. Nothing here is production-ready. See `docs/spec.md` for each requirement's real status.
 
 ## The story in two lines
 In January 2024 Miguel, a first-year BSIT student at UCC Main Campus, sketched a small JavaFX app for CCS 103 (Computer Programming 2): type a recipient, type a message, press send. This repository rebuilds that idea carefully, in 2026, first with the January 2024 toolchain (tag `classic-b2`), now with current versions. It is a personal practice project, not a graded submission, a release from 2024, or an institutional product.
@@ -14,19 +14,35 @@ In January 2024 Miguel, a first-year BSIT student at UCC Main Campus, sketched a
 - Light, dark and classic themes; reduced-motion aware; keyboard operable.
 
 ## Run it
-You need a JDK 17 and an internet connection the first time.
+The first start needs the internet. Maven comes with the project. **Older builds of JDK 17 and other Java versions are refused.**
 
+| System | You need first |
+|---|---|
+| Linux x64 | `./scripts/fetch-jdks.sh` (puts a JDK 17 into `.tools/`), or your own JDK 17.0.21 or later in `JAVA_HOME`. `unzip`, and a desktop session with GTK 3 |
+| Linux on ARM | JDK 17.0.21 or later for ARM, `JAVA_HOME` set to it; the rest as above |
+| Windows | JDK 17.0.21 or later, `JAVA_HOME` set to it. PowerShell to run and package, Git Bash for `verify.sh` |
+| macOS | JDK 17.0.21 or later for the Mac's own CPU, `export JAVA_HOME=$(/usr/libexec/java_home -v 17)` |
+| All, for `verify.sh` | Python 3.8 or later. The `python3` that Windows shows without an installation is only a pointer to its Store |
+
+JDK builds: [adoptium.net](https://adoptium.net/). **Nothing here has been run on Windows, macOS or ARM Linux.**
+
+Linux and macOS:
 ```bash
-./scripts/fetch-jdks.sh                       # optional: project-local JDK 17 in .tools/ (Linux x64)
-./scripts/run-maintained.sh                    # run the app (PowerShell: .\scripts\run-maintained.ps1)
-./scripts/verify.sh --isolated                # build + tests, fails on any warning (JavaFX 21, Maven 3.10.3, see docs/baseline.md)
+./scripts/run-maintained.sh                   # run the app
+./scripts/verify.sh --isolated                # build + tests, fails on any warning (versions: docs/baseline.md)
 ```
+
+Windows, in PowerShell (`run-maintained.sh` does not work in Git Bash). A default Windows runs no script files, so the command allows this one:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1
+```
+The tests, in Git Bash: `./scripts/verify.sh --isolated`.
 
 A build without the Maven profile `maintained`, such as a plain IDE run, **can only simulate** (`docs/ide.md`). The scripts use that profile. To reproduce January 2024: `git switch --detach classic-b2`.
 
-Linux needs a desktop session (GTK 3). Without a display the JavaFX tests are skipped and `verify.sh` fails, because a skipped test is not a pass. `./scripts/xephyr-lane.sh` runs them in a nested X server.
+Without a display the JavaFX tests are skipped and `verify.sh` fails, because a skipped test is not a pass. `./scripts/xephyr-lane.sh` runs them in a nested X server.
 
-Your data (settings, templates, optional history) lives in your user data folder: `~/.local/share/sinyal` (Linux), `%APPDATA%\Sinyal` (Windows), `~/Library/Application Support/Sinyal` (macOS). For a throwaway trial, point it elsewhere: `./scripts/run-maintained.sh --data-dir /tmp/sinyal-trial` (PowerShell: `-DataDir`), or set `XDG_DATA_HOME` on Linux.
+Your data (settings, templates, optional history) lives in your user data folder: `~/.local/share/sinyal` (Linux), `%APPDATA%\Sinyal` (Windows), `~/Library/Application Support/Sinyal` (macOS). For a throwaway trial, point it elsewhere: `./scripts/run-maintained.sh --data-dir /tmp/sinyal-trial` (PowerShell: `powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1 -DataDir C:\sinyal-trial`), or set `XDG_DATA_HOME` on Linux.
 
 ## Packaging
 `./scripts/package-unix.sh --installer` builds a self-contained app image and a `.deb` (checked on Ubuntu 24.04 x86_64; installed only in a test container). Windows and macOS scripts exist but are NOT VERIFIED. Details and limits: `packaging/README.md`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds a self-contained Sinyal app image (and a .deb on Linux, a .dmg on macOS) with jlink + jpackage.
 #   ./scripts/package-unix.sh [--installer] [--skip-build]
-# Needs a JDK 17 (the project's .tools lanes are used when present; otherwise JAVA_HOME). The image carries its own runtime.
+# Needs a JDK 17.0.21 or later (the one in .tools is used when present; otherwise JAVA_HOME). The image carries its own runtime.
 # Versions come from the jar itself; --skip-build refuses a jar of another build or one older than the sources.
 # Linux: VERIFIED on Ubuntu 24.04 x86_64 only. macOS: written, NOT VERIFIED (needs a Mac). Output: target/package/.
 # Not done on purpose: code signing, notarization, auto-update. An unsigned macOS app triggers Gatekeeper warnings.

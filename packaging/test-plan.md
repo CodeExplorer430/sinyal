@@ -3,7 +3,15 @@
 For a person with the real system. Use a throwaway machine, virtual machine or user account, **stay in simulation** and enter no credentials. Record system version, CPU, commit, package SHA-256 and the result of every step (PASS, FAIL, BLOCKED). A result in an emulator, a container or by reading a script does not count for this plan.
 
 ## Before you start
-1. Build on the system you test, with a JDK 17.0.21 or later for its CPU: `./scripts/package-unix.sh --installer`, or `scripts\package-windows.ps1 -Installer` (needs WiX 3.x).
+Nothing in this plan has been run on Windows or macOS.
+
+| System | Install first | Then build there |
+|---|---|---|
+| Ubuntu | JDK 17.0.21 or later (`./scripts/fetch-jdks.sh` on x64), `fakeroot`, Python 3.8 or later | `./scripts/verify.sh --isolated`, `./scripts/package-unix.sh --installer` |
+| macOS | JDK 17.0.21 or later for its CPU, `JAVA_HOME`, Python 3.8 or later | the same |
+| Windows | JDK 17.0.21 or later, `JAVA_HOME`, Git for Windows, Python 3.8 or later, WiX 3.x with its `bin` folder on PATH | Git Bash: `./scripts/verify.sh --isolated`. PowerShell: `powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -Installer` |
+
+1. Build on the system you test, as in the table.
 2. Make a second package with a higher version for the upgrade step: change `<version>` in a **copy** of the project, for example to `0.2.0-SNAPSHOT`.
 3. For the failure step, know how to interrupt the installer (cancel it, or fill the disk of a virtual machine).
 

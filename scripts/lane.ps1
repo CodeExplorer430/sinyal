@@ -14,9 +14,15 @@ function Assert-MaintainedWrapper([string]$props) {
   $env:MAVEN_USER_HOME = Join-Path $root '.tools/maven-user-home-c'   # as in lane.sh: this Maven stays inside the project
   New-Item -ItemType Directory -Force $env:MAVEN_USER_HOME | Out-Null
 }
-# Refuses a jar of another build, with the wrong live capability (ADR 0014), or older than the sources.
+# The version of Sinyal itself in the text of pom.xml; the jar in target/ is named after it.
+function Get-SinyalVersion([string]$pom) {
+  $found = [regex]::Match($pom, '<artifactId>sinyal</artifactId>\s*<version>(.*?)</version>').Groups[1].Value
+  if (-not $found) { throw 'No version of Sinyal found in pom.xml.' }
+  $found
+}
+# Refuses a missing jar, a jar of another build, with the wrong live capability (ADR 0014), or older than the sources.
 function Assert-JarLane([string]$jar, [bool]$justBuilt) {
-  if (-not $jar) { throw 'No jar in target: build first.' }
+  if (-not (Test-Path -LiteralPath $jar)) { throw "No ${jar}: build first." }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $zip = [IO.Compression.ZipFile]::OpenRead($jar)
   try {

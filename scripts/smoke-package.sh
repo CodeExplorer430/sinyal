@@ -9,6 +9,9 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=nested-display.sh
 . "$root/scripts/nested-display.sh"
+# shellcheck source=lane.sh
+. "$root/scripts/lane.sh"
+lane_python
 deb=""; shots=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -41,16 +44,16 @@ settings="$work/data/sinyal/settings.json"
 theme() { sed -n 's/.*"theme": *"\([A-Z]*\)".*/\1/p' "$settings" 2>/dev/null; }
 run() { # label, expected theme after one click on the rail's theme button
   inside "$work/Sinyal app/bin/Sinyal" 2>"$work/stderr-$1.txt" & pid=$!
-  DISPLAY="$NDISPLAY" python3 -I "$root/scripts/x11-window.py" wait Sinyal 45 || { bad "$1: no window"; cat "$work/stderr-$1.txt"; return; }
+  DISPLAY="$NDISPLAY" "${py[@]}" -I "$root/scripts/x11-window.py" wait Sinyal 45 || { bad "$1: no window"; cat "$work/stderr-$1.txt"; return; }
   sleep 3
   local app jvm
   app="$(pgrep -f "^$work/Sinyal app/bin/Sinyal" | tail -1)"
   jvm="$(sed -n 's/^[^/]*\(\/.*libjvm\.so\)$/\1/p' "/proc/$app/maps" | sort -u)"
   [ "$jvm" = "$work/Sinyal app/lib/runtime/lib/server/libjvm.so" ] && echo "ok: $1: the only libjvm loaded is the image's" || bad "$1: libjvm is '$jvm'"
-  DISPLAY="$NDISPLAY" python3 -I "$root/scripts/x11-window.py" click Sinyal 100 -75
+  DISPLAY="$NDISPLAY" "${py[@]}" -I "$root/scripts/x11-window.py" click Sinyal 100 -75
   sleep 2
   [ -z "$shots" ] || import -display "$NDISPLAY" -window root "$shots/$1.png"
-  DISPLAY="$NDISPLAY" python3 -I "$root/scripts/x11-window.py" close Sinyal
+  DISPLAY="$NDISPLAY" "${py[@]}" -I "$root/scripts/x11-window.py" close Sinyal
   for _ in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
   if kill -0 "$pid" 2>/dev/null; then bad "$1: still running 10 s after the window was closed"; kill "$pid"; fi
   local code=0; wait "$pid" || code=$?; pid=""

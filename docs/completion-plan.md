@@ -22,10 +22,11 @@ Steps: [uat-plan.md](uat-plan.md). Common conditions: the owner's own account, o
 | SMS Gateway for Android | A phone, app 1.39.0 or later | Does the chosen SIM send; what does an absent SIM do; local, private and cloud mode one by one | NOT VERIFIED |
 | Gammu SMSD | A modem or phone, SIM, `gammu-smsd` | Exit codes and texts of the real version and locale; what lies in the outbox after a failure | NOT VERIFIED |
 | Jasmin | A test server with a simulated SMSC | Tags, priority, Unicode, 412 without a route | NOT VERIFIED |
-| Twilio | A trial account | Accepted against delivered, parts billed against the estimate | NOT VERIFIED |
-| Vonage | A trial account | A reply for several parts where one fails | NOT VERIFIED |
+| Twilio, first | Its test credentials, sender `+15005550006`; sends nothing, costs nothing | Does Twilio take Sinyal's request; are its refusals shown as rejected | NOT VERIFIED |
+| Twilio, delivery | A paid account and a registered sender. A trial account does not work: only Twilio's own texts, and the Philippines is not listed | Accepted against delivered, parts billed against the estimate | NOT VERIFIED |
+| Vonage | An account; its limits before the first payment were not checked | A reply for several parts where one fails | NOT VERIFIED |
 
-Moving Android from `/message` to `/messages` is a change of its own: one path, no second try on the other, the `textMessage` and `simNumber` tests kept.
+Moving Android from `/message` to `/messages` belongs to the repair round ([spec.md](spec.md), PROV-07).
 
 ## 3. Native packages (R11)
 Decided: **no public DMG before Sinyal 1.0.0** (ADR 0016). The version is not raised for the sake of a package.
@@ -50,8 +51,8 @@ Not covered by today's scan: the JDK itself and the native libraries inside the 
 In this order; each step waits for the one before.
 1. Owner: read the public contact address in `package-unix.sh`, the MIT text and the notices once more.
 2. Owner: switch on private vulnerability reporting at GitHub, or name another private way in `SECURITY.md`. It relies on that switch today.
-3. Rebuild the commit list and compare it with a fresh checkout: line endings, executable flags, `scripts/manifest.sh` (needs GNU tools).
-4. First local commit, then the push as a separate decision. The repository is public, so the push publishes everything at once.
+3. Compare the commits with a fresh checkout: line endings, executable flags, `scripts/manifest.sh` (needs GNU tools).
+4. The first local commit exists (tag `classic-b2`, 2026-12-24). The push is a separate decision. The repository is public, so the push publishes everything at once.
 5. One hosted run by hand from the default branch, on all three systems. Record it in [b2-verification.md](b2-verification.md).
 6. Automatic checks only after that run passed (`CONTRIBUTING.md`).
 7. With the first binary: a component list made from the real image, including JDK, JavaFX natives and licenses.

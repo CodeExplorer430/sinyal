@@ -14,7 +14,7 @@ Measured again on 2026-12-23 after the closeout (ADR 0011), each from an **empty
 |---|---|---|---|
 | 1. `verify.sh maintained` (compile, test, package) | 69 | **3**: commons-io 2.11.0, plexus-utils 3.6.0, plexus-utils 4.0.2 | `dependency-inventory-maintained.tsv` |
 | 2. Direct launcher resolution (`run-maintained.sh`: package without tests + `dependency:build-classpath`) | 98 | **4**: the 3 above + commons-beanutils 1.9.4 (GHSA-wxr5-93ph-8wr9) | `dependency-inventory-maintained-launch.tsv` |
-| 3. Packaging (`package-unix.sh --lane maintained --installer`: package without tests) | 63 | **3**: same as stage 1 | `dependency-inventory-maintained-package.tsv` |
+| 3. Packaging (`package-unix.sh --installer`: package without tests) | 63 | **3**: same as stage 1 | `dependency-inventory-maintained-package.tsv` |
 | 4. The shipped app image | 5 third-party jars (4 OpenJFX, Gson) plus the JDK's own modules | **0** found by OSV (see JavaFX caveat; OSV does not cover the JDK, whose patch level is 17.0.21.1) | rows marked "shipped in C image" in `advisory-map.tsv` |
 | Maven 3.10.3 distribution itself (`lib/` and `boot/`) | 51. Five carry no Maven metadata (aopalliance 1.0, asm 9.11.1, guice 5.1.0 classes, javax.inject 1, jspecify 1.0.1); each equals the file Maven Central publishes for that coordinate | **0** | `dependency-inventory-maven-3.10.3-distribution.tsv` (SHA-256 of every file) |
 
@@ -48,6 +48,6 @@ All four together leave **0** OSV hits in the build stage. This needs your appro
 
 | Version | OSV | Notes |
 |---|---|---|
-| OpenJFX 21.0.13.1 (C) | no advisories | 21 LTS line, post-cutoff (2026-11-17). Passes the full suite on JDK 17 (see `docs/checkpoint.md`). |
+| OpenJFX 21.0.13.1 | no advisories | 21 LTS line, post-cutoff (2026-11-17). Passes the full suite on JDK 17 (see `docs/checkpoint.md`). |
 
 Re-run this register whenever a pin changes or at least before any release decision.

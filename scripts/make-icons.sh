@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Regenerates app icons from the brand SVG: PNG sizes, Windows .ico, macOS .icns.
-# Needs ImageMagick `convert` (SVG via its built-in renderer) and python3. Output is committed so builds do not need either.
+# Needs ImageMagick `convert` (SVG via its built-in renderer) and Python 3. Output is committed so builds do not need either.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=lane.sh
+. scripts/lane.sh
+lane_python
 svg=src/main/resources/io/github/codeexplorer430/sinyal/icons/sinyal-icon.svg
 out=packaging/icons
 mkdir -p "$out"
@@ -11,7 +14,7 @@ for s in 16 32 48 64 128 256 512 1024; do
 done
 convert "$out/sinyal-16.png" "$out/sinyal-32.png" "$out/sinyal-48.png" "$out/sinyal-64.png" "$out/sinyal-128.png" "$out/sinyal-256.png" "$out/sinyal.ico"
 cp "$out/sinyal-256.png" src/main/resources/io/github/codeexplorer430/sinyal/icons/sinyal-icon-256.png
-python3 -I - "$out" <<'PY'
+"${py[@]}" -I - "$out" <<'PY'
 import struct, sys, pathlib
 d = pathlib.Path(sys.argv[1])
 chunks = [(b'icp4', 16), (b'icp5', 32), (b'icp6', 64), (b'ic07', 128), (b'ic08', 256), (b'ic09', 512), (b'ic10', 1024)]

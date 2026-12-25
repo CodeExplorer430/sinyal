@@ -1,11 +1,11 @@
 # Runs Sinyal with a plain `java --module-path ... --module sinyal/<main class>` command.
-#   .\scripts\run-maintained.ps1 [-SkipBuild] [-Offline] [-Print] [-DataDir DIR]
+#   powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1 [-SkipBuild] [-Offline] [-Print] [-DataDir DIR]
 # Windows: written to mirror run-maintained.sh. NOT VERIFIED on Windows (only a PowerShell parse and dry run on Linux).
-# Needs JAVA_HOME set to a JDK 17 (a recent 17.0.x is recommended) and Maven's download access on first run.
+# Needs JAVA_HOME set to a JDK 17.0.21 or later and Maven's download access on first run.
 param([switch]$SkipBuild, [switch]$Offline, [switch]$Print, [string]$DataDir)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a JDK 17.' }
+if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a JDK 17.0.21 or later.' }
 $java = Join-Path $env:JAVA_HOME 'bin/java'
 . (Join-Path $PSScriptRoot 'lane.ps1')
 Assert-PatchedJdk17
@@ -36,7 +36,7 @@ if (-not $SkipBuild) {
 }
 $modPathFile = Join-Path $out 'modulepath.txt'
 if (-not (Test-Path $modPathFile)) { throw 'No module path yet: run without -SkipBuild first.' }
-$jar = (Get-ChildItem (Join-Path $root 'target') -Filter 'sinyal-*-SNAPSHOT.jar' | Select-Object -First 1).FullName
+$jar = Join-Path $root "target/sinyal-$(Get-SinyalVersion $pom).jar"
 Assert-JarLane $jar (-not $SkipBuild)
 $sep = [System.IO.Path]::PathSeparator
 # Maven lists each OpenJFX module twice (plain jar and platform jar); the first on a module path wins, so keep the platform jar.
