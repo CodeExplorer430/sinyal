@@ -6,6 +6,7 @@
 | Settings (theme, motion, text size, history settings, profiles without secrets, and the internal id of the provider a send was last started with) | user data folder, `settings.json` | | secrets, live mode, which provider is selected |
 | Templates | `templates.json`, plain text (do not put secrets in them) | | |
 | History | memory only, gone when Sinyal closes | `history.json`: an internal id, the time, provider name and type, **masked** number, number of parts and result, for 1-365 days then deleted, also while Sinyal stays open. Only sends made **after** you turn it on; earlier ones of the session are not added | full number, message text, credentials, raw provider replies |
+| Unexpected errors | `error.log`, `error.1.log` and `error.2.log` in the user data folder, about 256 KB each, readable only by you: the time, the name of the thread, a fixed word, the class names of the errors and the places in the program | | the text of any error message, numbers, message text, provider names, addresses, credentials; nothing is sent anywhere |
 | Secrets | session memory only | a boolean "read from environment" (the variable name is derived, never typed). Saved with it, the typed value is wiped | disk, logs, history, URLs |
 | Allowed destinations, live state, approvals of a Gammu command, trusted server origins | session memory only | | disk, logs, history |
 | Live sends with an unknown outcome, to warn before a repeat | session memory only, as a hash that cannot be read back | | number, text, disk, logs |
@@ -36,6 +37,8 @@ Live providers may bill per segment and per carrier. Sinyal shows an estimate of
 - Local data privacy law compliance (for example RA 10173) is not claimed.
 
 ## Recovery
+- **"Something went wrong":** an error in Sinyal itself. Sinyal goes on where it can. `error.log` in the data folder says where in the program it happened. You can delete the three log files at any time, best while Sinyal is closed. If the log cannot be written, Sinyal works without it.
+- **"Sinyal could not start":** the window names the reason if it is known, such as a folder name that the system does not allow. Without any display Java says so on the console.
 - **Damaged file** (settings, templates, history): Sinyal moves it aside as `<name>.corrupt-<time>`, starts with defaults, and shows a notice. Nothing is deleted. **These copies are never touched again**: turning history off, clearing it or the age limit do not remove a `history.json.corrupt-…` file. Fix or delete it yourself.
 - **Damaged entries** in a file that is otherwise fine (templates, history, the providers in `settings.json`): a notice says how many could not be used. Before Sinyal writes that file again it copies the whole file, unchanged, to `<name>.corrupt-<time>`; that copy can also hold entries that were too old. If the copy fails, the file is not written. Templates over the maximum of 200 count too; only a file edited by hand has them. History entries that are too old, or over the maximum of 1000, do not count: they go with the next save, without a copy. An earlier copy is never overwritten.
 - **File from a newer Sinyal**, for example after going back to an older version: it is not damaged and stays where it is. Sinyal starts without it, writes nothing to it, and says so. Install the newer version again to use it.

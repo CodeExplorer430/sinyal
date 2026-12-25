@@ -54,7 +54,7 @@ lane_python() {
 }
 
 # The jar of the version in pom.xml, whatever else lies in target/, after checking that it was built with the maintained profile and says so (ADR 0014).
-# With "fresh" it must also be newer than every source file. Sets: jar, jar_javafx, jar_gson, jar_version.
+# With "fresh" it must also be newer than every source file. Sets: jar, jar_javafx, jar_gson, jar_slf4j, jar_logback, jar_version.
 lane_check_jar() {
   local props version
   version="$(sed -n '/<artifactId>sinyal</{n;s|.*<version>\(.*\)</version>.*|\1|p;}' "$root/pom.xml")"
@@ -69,5 +69,7 @@ lane_check_jar() {
   fi
   jar_javafx="$(sed -n 's/^javafx=//p' <<<"$props")"
   jar_gson="$(sed -n 's/^gson=//p' <<<"$props")"
+  jar_slf4j="$(sed -n 's/^slf4j=//p' <<<"$props")"
+  jar_logback="$(sed -n 's/^logback=//p' <<<"$props")"
   jar_version="$(sed -n 's/^version=//p' <<<"$props")"
 }

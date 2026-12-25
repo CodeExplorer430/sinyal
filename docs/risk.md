@@ -37,6 +37,8 @@ Message text; recipient numbers; provider credentials; settings and history file
 | A failed package upgrade loses data | Settings live outside the package; tested with an upgrade that fails before and one that fails after unpacking (B2-09) | Holds in a container |
 
 | A reset or a wrong settings value deletes saved history | Only the Privacy tab changes saving or the age limit; an age limit that is wrong or cannot be read becomes the longest one, 365 days, with a notice: a shorter guess would delete | Holds in tests, including a restart |
+| The error log becomes a second place for numbers, texts or credentials | One class writes it, with class names and places in the code only, never the text of an exception; no configuration from outside; owner-only files (ADR 0022) | Holds in tests: exceptions full of such data are searched for in the files, and a test forbids any other logger |
+| An error leaves no trace, or its message locks the user in | A handler for every thread: one message at a time, a pause after it, a note in the log; a failing start shows a window | Holds in tests |
 | The provider last used comes back by itself after a start | Only its internal id is saved, and only for an offer on Compose. Accepting selects it: live sending stays off, no server is trusted, no credential is looked up. An unknown id is dropped (REQ-04) | Holds in tests |
 | A send uses another credential than the one the operator chose | One source per credential, never a fallback (ADR 0009) | Holds in tests |
 | The provider changes while a message is on its way | The provider in use is locked while a send runs, below the screens; turning live off always works | Holds in tests (success, exception, timeout) |

@@ -108,7 +108,7 @@ public final class UnexpectedErrors implements Thread.UncaughtExceptionHandler {
 
     private String details() {
         Path file = logFile;
-        return file == null ? "No details were saved, because this window writes no log."
+        return file == null ? "No details were saved."
                 : "The place in the program is noted in " + file + ", without numbers, texts or credentials.";
     }
 }

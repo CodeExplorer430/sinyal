@@ -64,6 +64,12 @@ public final class PrivacyPane extends VBox {
                 + "those copies. Delete them by hand.");
         leftovers.setWrapText(true);
         leftovers.getStyleClass().add("hint");
+        Label errors = new Label("If Sinyal runs into an unexpected error, it notes the time and the place in the program in the file "
+                + "error.log in the data folder: never numbers, texts, names of providers, addresses or credentials. It keeps three "
+                + "small files and sends them nowhere. You can delete them at any time.");
+        errors.setId("errorLogHint");
+        errors.setWrapText(true);
+        errors.getStyleClass().add("hint");
         Label retentionLabel = new Label("Delete entries older than");
         retentionLabel.setLabelFor(days);
         HBox retention = new HBox(10, retentionLabel, days);
@@ -78,7 +84,7 @@ public final class PrivacyPane extends VBox {
             context.forgetCredentials();
             context.toast("Credentials forgotten");
         });
-        getChildren().addAll(title, keep, keepHint, retention, data, leftovers,
+        getChildren().addAll(title, keep, keepHint, retention, data, leftovers, errors,
                 new Banner(Banner.Tone.INFO, "Credentials",
                         "Passwords and tokens you type are kept in memory for this session only and are never written to disk, "
                                 + "logs or history. You can also point a field at an environment variable instead. Forgetting drops "

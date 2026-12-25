@@ -233,6 +233,15 @@ class PrivacyFlowTest {
                 + "and type, **masked** number, number of parts and result"));
     }
 
+    /** CODE-06: whoever looks here finds the log, what is not in it, and that it may be deleted. */
+    @Test
+    void theTabNamesTheErrorLog() throws Exception {
+        open(false);
+        String text = ((Label) ui.node("errorLogHint")).getText();
+        assertTrue(text.contains("error.log") && text.contains("never numbers, texts") && text.contains("delete them"), text);
+        assertTrue(Files.exists(data.resolve("error.log")));
+    }
+
     /** The question before deleting says so when the file holds more than the screen shows. */
     @Test
     void deletingAFileThatCouldNotBeUsedSaysSo() throws Exception {

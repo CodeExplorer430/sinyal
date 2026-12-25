@@ -63,6 +63,12 @@ Start with Twilio's test credentials. With them Twilio sends no message and char
 - Unknown outcome: the message may or may not have been sent. Check with your provider before you send it again.
 Sinyal never sends a message a second time by itself and never changes to another provider.
 
+## If something goes wrong
+- "Something went wrong" means an error in Sinyal itself. If you were sending a message, look into History and at your provider before you send it again. If Sinyal behaves strangely afterwards, close it and start it again.
+- Sinyal notes the time and the place in the program in error.log, in its data folder. Settings, Privacy shows where that folder is. There are at most three small files: error.log, error.1.log and error.2.log.
+- They hold no numbers, texts, addresses or credentials, and Sinyal sends them to nobody. You can look at them and delete them at any time, best while Sinyal is closed.
+- A second window on the same data folder writes no such file.
+
 ## Keys
 On a Mac use Cmd instead of Ctrl.
 - F1: this page. From a provider's form it opens the part about that provider.
