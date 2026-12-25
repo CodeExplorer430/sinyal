@@ -214,6 +214,14 @@ class ConfigTest {
         assertEquals(List.of(), new ProfileDraft(saved, b.revision()).validate(b, secrets));
     }
 
+    /** UI-24: JavaFX 21 cannot read the setting of the system, so no choice may claim to follow it. */
+    @Test
+    void noMotionChoicePromisesToFollowTheSystem() {
+        for (MotionPreference choice : MotionPreference.values()) {
+            assertFalse(choice.label().toLowerCase(java.util.Locale.ROOT).contains("system"), choice.label());
+        }
+    }
+
     /** PROV-03: the characters, the length and the number of digits come from Twilio's own pages (docs/providers.md). */
     @Test
     void twilioSendersMayBeNumbersNamesShortCodesOrAServiceSid() {
