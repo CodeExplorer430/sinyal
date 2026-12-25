@@ -92,6 +92,49 @@ class AppPersistenceTest {
         assertEquals(newer, Files.readString(data.resolve("templates.json")));
     }
 
+    /** The limit in the file is unknown, so it must not be guessed short: that would delete. */
+    @Test
+    void savingTurnedOnWithUnusableSettingsDeletesNoHistory() throws Exception {
+        Files.writeString(data.resolve("settings.json"), "{\"schema\":2}");
+        var entries = java.util.stream.Stream.of(1, 100, 200).map(days -> "{\"id\":\"d" + days + "\",\"at\":\""
+                + UiFixture.NOW.minusSeconds(days * 86400L) + "\",\"provider\":\"P\",\"type\":\"SIMULATOR\",\"to\":\"+63•••••••567\","
+                + "\"segments\":1,\"status\":\"SIMULATED\"}").collect(java.util.stream.Collectors.joining(","));
+        Files.writeString(data.resolve("history.json"), "{\"schema\":1,\"entries\":[" + entries + "]}");
+        try (UiFixture ui = new UiFixture(data)) {
+            FxSupport.runFx(() -> ui.context.prefs().persistHistoryProperty().set(true));
+        }
+        String saved = Files.readString(data.resolve("history.json"));
+        for (String id : new String[] {"d1", "d100", "d200"}) {
+            assertTrue(saved.contains("\"" + id + "\""), saved);
+        }
+    }
+
+    /** CODE-11: starting saves no settings, so the file stays as it is until the first change; then it is copied. */
+    @Test
+    void settingsWithAnUnusableProviderAreCopiedAtTheFirstChangeNotAtTheStart() throws Exception {
+        String text = "{\"schema\":1, \"theme\":\"DARK\", \"profiles\":[{\"type\":\"BOGUS\"}]}";
+        Files.writeString(data.resolve("settings.json"), text);
+        try (UiFixture ui = new UiFixture(data)) {
+            FxSupport.runFx(() -> assertTrue(ui.context.readyToClose(new javafx.scene.control.Label())));
+            assertEquals(java.util.List.of(), settingsCopies());
+            assertEquals(text, Files.readString(data.resolve("settings.json")));
+            FxSupport.runFx(() -> {
+                assertEquals(1, ui.context.notices().size(), ui.context.notices().toString());
+                ui.context.prefs().themeProperty().set(Theme.CLASSIC);
+                assertTrue(ui.context.readyToClose(new javafx.scene.control.Label()));
+            });
+        }
+        assertEquals(1, settingsCopies().size());
+        assertEquals(text, Files.readString(settingsCopies().get(0)));
+        assertTrue(Files.readString(data.resolve("settings.json")).contains("CLASSIC"));
+    }
+
+    private java.util.List<Path> settingsCopies() throws java.io.IOException {
+        try (var files = Files.list(data)) {
+            return files.filter(p -> p.getFileName().toString().startsWith("settings.json.corrupt-")).toList();
+        }
+    }
+
     @Test
     void aDamagedHistoryFileIsAnnouncedAtStartup() throws Exception {
         try (UiFixture first = new UiFixture(data)) {

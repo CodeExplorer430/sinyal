@@ -337,6 +337,7 @@ class BooksTest {
         second.start(false, 30);
         assertTrue(second.entries().isEmpty());
         assertTrue(second.noticeProperty().get().contains("still in the data folder"));
+        assertTrue(second.noticeProperty().get().contains("now 30 days, are then deleted"), "says what turning saving on deletes");
         second.configure(true, 30);
         assertEquals(1, second.entries().size());
     }

@@ -32,28 +32,29 @@ public final class SettingsRepository {
 
     public void load(Preferences prefs, ProfileBook book) {
         LoadResult result = file.load();
-        notice = result.status() == LoadResult.Status.RECOVERED ? result.note() + " Settings were reset to defaults." : result.note();
-        if (result.status() != LoadResult.Status.OK) {
+        notice = result.note();
+        if (result.status() == LoadResult.Status.MISSING) {
             return;
         }
         StringBuilder text = new StringBuilder();
+        if (result.status() != LoadResult.Status.OK) {
+            useLongestLimit(prefs, text);
+            notice += (result.status() == LoadResult.Status.RECOVERED ? " Settings were reset to defaults. " : " ")
+                    + text.toString().strip();
+            return;
+        }
         JsonObject root = result.data();
         prefs.themeProperty().set(Theme.parse(string(root, "theme"), Theme.LIGHT));
         prefs.motionProperty().set(MotionPreference.parse(string(root, "motion"), MotionPreference.AUTO));
         JsonElement history = root.get("history");
-        if (history != null && history.isJsonObject()) {
-            JsonObject h = history.getAsJsonObject();
-            prefs.persistHistoryProperty().set(h.has("persist") && h.get("persist").isJsonPrimitive()
-                    && h.get("persist").getAsJsonPrimitive().isBoolean() && h.get("persist").getAsBoolean());
-            if (h.has("retentionDays")) {
-                int days = wholeDays(h.get("retentionDays"));
-                if (days > 0) {
-                    prefs.setRetentionDays(days);
-                } else { // never the nearest value: one day instead of zero would delete history
-                    text.append("The saved age limit for history was not valid. It is ").append(Preferences.DEFAULT_RETENTION_DAYS)
-                            .append(" days again. ");
-                }
-            }
+        JsonObject h = history != null && history.isJsonObject() ? history.getAsJsonObject() : new JsonObject();
+        prefs.persistHistoryProperty().set(h.has("persist") && h.get("persist").isJsonPrimitive()
+                && h.get("persist").getAsJsonPrimitive().isBoolean() && h.get("persist").getAsBoolean());
+        int days = wholeDays(h.get("retentionDays"));
+        if (days > 0) {
+            prefs.setRetentionDays(days);
+        } else {
+            useLongestLimit(prefs, text);
         }
         JsonElement large = root.get("largeText");
         prefs.largeTextProperty().set(large != null && large.isJsonPrimitive() && large.getAsJsonPrimitive().isBoolean()
@@ -66,6 +67,8 @@ public final class SettingsRepository {
                     skipped++;
                 }
             }
+        } else if (list != null) {
+            skipped = 1;
         }
         if (book.profiles().stream().anyMatch(p -> book.needsReconfiguration(p.id()))) {
             text.append("Some providers used a credential setting from an older version. It was dropped and never "
@@ -77,14 +80,21 @@ public final class SettingsRepository {
                     + "They are kept but cannot be used. Open Settings, SMS providers, and switch them to https. ");
         }
         if (skipped > 0) {
-            text.append(skipped).append(" saved provider(s) were not valid and were skipped. ");
+            text.append("Some saved providers are not valid. ").append(file.leftOut(skipped));
         }
         notice = text.toString().strip();
     }
 
+    /** An unknown limit must not delete anything, and a guess that is too short would. */
+    private static void useLongestLimit(Preferences prefs, StringBuilder text) {
+        prefs.setRetentionDays(Preferences.MAX_RETENTION_DAYS);
+        text.append("The saved age limit for history could not be used. It is ").append(Preferences.MAX_RETENTION_DAYS)
+                .append(" days until you choose another. ");
+    }
+
     /** The number as written, or 0 when it is not a whole number in range. */
     private static int wholeDays(JsonElement e) {
-        String text = e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsString() : "";
+        String text = e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsString() : "";
         int days = text.matches("\\d{1,3}") ? Integer.parseInt(text) : 0;
         return days >= Preferences.MIN_RETENTION_DAYS && days <= Preferences.MAX_RETENTION_DAYS ? days : 0;
     }

@@ -67,20 +67,20 @@ public final class TemplateBook {
             return;
         }
         JsonElement list = result.data().get("templates");
-        int damaged = 0;
+        int leftOut = 0;
         if (list != null && list.isJsonArray()) {
             for (JsonElement e : list.getAsJsonArray()) {
                 Template template = e.isJsonObject() ? restore(e.getAsJsonObject()) : null;
-                if (template == null) {
-                    damaged++;
-                } else if (items.size() < MAX_TEMPLATES) {
+                if (template == null || items.size() >= MAX_TEMPLATES) {
+                    leftOut++;
+                } else {
                     items.add(template);
                 }
             }
         } else if (list != null) {
-            damaged = 1;
+            leftOut = 1;
         }
-        notice.set(file.leftOut(damaged));
+        notice.set(file.leftOut(leftOut));
     }
 
     /** Null when it cannot be used. */

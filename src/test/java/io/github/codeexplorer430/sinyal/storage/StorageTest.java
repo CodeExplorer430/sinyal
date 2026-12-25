@@ -97,15 +97,18 @@ class StorageTest {
         Path file = dir.resolve("x.json");
         String[] bad = {"{not json", "[1,2,3]", "\"text\"", "", "{\"schema\":\"1\"}", "{\"schema\":1.9}", "{\"schema\":1e0}",
             "{\"schema\":0}", "{\"schema\":true}", "{\"schema\":null}", "{\"schema\":[1]}", "{}", "null"};
-        for (String content : bad) {
+        for (int i = 0; i < bad.length; i++) {
+            String content = bad[i];
             Files.writeString(file, content);
             LoadResult r = store(dir, new NioFileOps()).load();
             assertEquals(LoadResult.Status.RECOVERED, r.status(), content);
             assertFalse(Files.exists(file), "damaged file must be moved away: " + content);
             assertTrue(r.note().contains("kept as"));
-            assertEquals(content, Files.readString(dir.resolve("x.json.corrupt-" + CLOCK.millis())), "byte for byte");
+            String kept = "x.json.corrupt-" + CLOCK.millis() + (i == 0 ? "" : "-" + i);
+            assertTrue(r.note().contains("kept as " + kept + "."), r.note());
+            assertEquals(content, Files.readString(dir.resolve(kept)), "byte for byte");
         }
-        assertEquals(1, asideCount(dir));
+        assertEquals(bad.length, asideCount(dir), "no kept file replaces another, also not within one millisecond");
     }
 
     @Test
@@ -247,6 +250,13 @@ class StorageTest {
         assertEquals(7, s.load().data().get("v").getAsInt());
         s.save(json(8));
         assertEquals(8, s.load().data().get("v").getAsInt());
+    }
+
+    /** Neither "exists" nor "does not exist": no system can look up a name this long. */
+    @Test
+    void aFileNobodyCanLookUpIsNotCalledMissing(@TempDir Path dir) {
+        JsonFileStore s = new JsonFileStore(dir.resolve("x".repeat(5000)), new NioFileOps(), CLOCK, 1);
+        assertEquals(LoadResult.Status.PROTECTED, s.load().status());
     }
 
     @Test

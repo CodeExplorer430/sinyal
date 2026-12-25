@@ -84,7 +84,7 @@ public final class HistoryBook {
         load();
         if (hasLeftoverFile()) {
             notice.set("A saved history file is still in the data folder although saving is off. Turn saving on to use it "
-                    + "again, or delete history.json by hand.");
+                    + "again: entries older than the age limit beside it, now " + days + " days, are then deleted. Or delete history.json by hand.");
         }
     }
 
@@ -174,7 +174,7 @@ public final class HistoryBook {
 
     /** For a question before deleting: the file holds entries that are not on the screen. Empty when it does not. */
     public String hiddenEntriesWarning() {
-        return !persistent || file == null || file.protection().isEmpty() ? ""
+        return !persistent || file == null || !file.holdsMore() ? ""
                 : " This also deletes what " + file.file().getFileName() + " holds and Sinyal cannot show.";
     }
 

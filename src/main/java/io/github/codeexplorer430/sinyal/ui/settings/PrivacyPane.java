@@ -58,7 +58,6 @@ public final class PrivacyPane extends VBox {
         // follows the arrow keys, so the choice counts when it closes.
         days.setOnAction(e -> Platform.runLater(() -> applyLimit(context, days)));
         days.setOnHidden(e -> Platform.runLater(() -> applyLimit(context, days)));
-        days.disableProperty().bind(context.prefs().persistHistoryProperty().not());
         days.setAccessibleText("Keep history for");
         Label leftovers = new Label("If a file or an entry in it was ever damaged, Sinyal kept a copy in the data folder with "
                 + "\".corrupt-\" in its name. Turning history off, clearing it and the age limit do not touch "

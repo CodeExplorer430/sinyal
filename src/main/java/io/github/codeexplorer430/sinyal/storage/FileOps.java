@@ -21,6 +21,7 @@ public interface FileOps {
     /** Writes the whole file or leaves the old one untouched. */
     void writeAtomically(Path target, byte[] data) throws IOException;
 
+    /** Never replaces an existing file. */
     void moveAside(Path file, Path destination) throws IOException;
 
     void deleteIfExists(Path file) throws IOException;

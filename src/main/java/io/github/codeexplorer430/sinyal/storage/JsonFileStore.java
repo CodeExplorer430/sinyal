@@ -12,6 +12,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
@@ -33,10 +34,11 @@ public final class JsonFileStore {
     private final Clock clock;
     private final int schema;
     private final OrderedWriter writer;
+    // The next two are used by the caller's thread and the writer's, always under this object's lock, never during a file access.
     /** Why this file must not be written in this session; empty when it may be. */
-    private volatile String protection = "";
+    private String protection = "";
     /** The file holds entries that the next save would drop. */
-    private volatile boolean copyFirst;
+    private boolean copyFirst;
 
     public JsonFileStore(Path file, FileOps ops, Clock clock, int schema) {
         this(file, ops, clock, schema, null);
@@ -92,8 +94,13 @@ public final class JsonFileStore {
     }
 
     /** Why nothing is written to this file in this session, for the user; empty when it is written as usual. */
-    public String protection() {
+    public synchronized String protection() {
         return protection;
+    }
+
+    /** The file holds something the user cannot see here and has no copy of. */
+    public synchronized boolean holdsMore() {
+        return copyFirst || !protection.isEmpty();
     }
 
     /**
@@ -102,7 +109,7 @@ public final class JsonFileStore {
      *
      * @return what to tell the user; empty when every entry was used
      */
-    public String leftOut(int count) {
+    public synchronized String leftOut(int count) {
         copyFirst = count > 0;
         return count == 0 ? "" : count + (count == 1 ? " entry in " : " entries in ") + file.getFileName()
                 + " could not be used and " + (count == 1 ? "is" : "are") + " not shown. Before Sinyal writes this file again, it "
@@ -110,8 +117,12 @@ public final class JsonFileStore {
     }
 
     public void save(JsonObject data) throws IOException {
-        if (!protection.isEmpty()) {
-            throw new IOException(protection);
+        boolean copy;
+        synchronized (this) {
+            if (!protection.isEmpty()) {
+                throw new IOException(protection);
+            }
+            copy = copyFirst;
         }
         JsonObject out = new JsonObject();
         out.addProperty("schema", schema);
@@ -124,22 +135,30 @@ public final class JsonFileStore {
         if (bytes.length > MAX_BYTES) {
             throw new IOException("Too large to be read back, so it was not written.");
         }
-        if (copyFirst) {
-            try {
-                ops.writeAtomically(aside(), ops.read(file, MAX_BYTES));
-            } catch (IOException e) {
-                protect("Some entries in " + file.getFileName() + " could not be used, and the file could not be copied before "
-                        + "saving.");
-                throw e;
-            }
-            copyFirst = false;
+        if (copy) {
+            copyAside();
         }
         ops.writeAtomically(file, bytes);
     }
 
-    /** Only for a deletion the user asked for: it also removes a protected file. */
-    public void delete() throws IOException {
-        lift();
+    private void copyAside() throws IOException {
+        try {
+            ops.writeAtomically(aside(), ops.read(file, MAX_BYTES));
+        } catch (IOException e) {
+            synchronized (this) {
+                if (copyFirst) { // otherwise the user has asked for the file to go in the meantime
+                    protect("Some entries in " + file.getFileName() + " could not be used, and the file could not be copied "
+                            + "before saving.");
+                }
+            }
+            throw e;
+        }
+        synchronized (this) {
+            copyFirst = false;
+        }
+    }
+
+    void delete() throws IOException {
         ops.deleteIfExists(file);
     }
 
@@ -162,7 +181,10 @@ public final class JsonFileStore {
         }
     }
 
-    /** Queues {@link #delete}; it replaces any write still waiting for this file. */
+    /**
+     * Queues removal of the file; it replaces any write still waiting for this file. Only for a deletion the user
+     * asked for: it also removes a protected file.
+     */
     public void deleteLater(Runnable onSuccess, Consumer<IOException> onFailure) {
         lift(); // now, not when it runs: a save may replace it in the queue and must then be allowed to overwrite the file
         if (writer != null) {
@@ -188,17 +210,23 @@ public final class JsonFileStore {
         }
     }
 
+    /** A name that is free: an earlier copy is never replaced. */
     private Path aside() {
-        return file.resolveSibling(file.getFileName() + ".corrupt-" + clock.millis());
+        String name = file.getFileName() + ".corrupt-" + clock.millis();
+        Path aside = file.resolveSibling(name);
+        for (int i = 1; Files.exists(aside, LinkOption.NOFOLLOW_LINKS); i++) {
+            aside = file.resolveSibling(name + "-" + i);
+        }
+        return aside;
     }
 
-    private LoadResult protect(String why) {
+    private synchronized LoadResult protect(String why) {
         protection = why + " Sinyal leaves it as it is and writes nothing to it in this session. What you change now lasts only "
                 + "until you close Sinyal.";
         return LoadResult.protectedFile(protection);
     }
 
-    private void lift() {
+    private synchronized void lift() {
         protection = "";
         copyFirst = false;
     }

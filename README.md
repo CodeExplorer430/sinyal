@@ -9,7 +9,7 @@ In January 2024 Miguel, a first-year BSIT student at UCC Main Campus, sketched a
 
 ## What it does
 - **Compose** one message to one person, with live character and part counters, validation (Philippine and international numbers), template insertion and a status ladder that never claims delivery.
-- **Templates**, **History** (this session only unless you opt in; only masked numbers and results are ever stored), **Overview** (counts from your own local history), **Settings** (named provider profiles, appearance, privacy).
+- **Templates**, **History** (this session only unless you opt in; a saved entry holds an internal id, time, provider name and type, masked number, number of parts and result), **Overview** (counts from your own local history), **Settings** (named provider profiles, appearance, privacy).
 - **Six providers:** Local Simulator, Gammu SMSD, SMS Gateway for Android, Jasmin, Twilio, Vonage. See `docs/providers.md`.
 - Light, dark and classic themes; reduced-motion aware; keyboard operable.
 
