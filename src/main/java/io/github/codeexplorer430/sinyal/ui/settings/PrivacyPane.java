@@ -1,8 +1,10 @@
 package io.github.codeexplorer430.sinyal.ui.settings;
 
-import io.github.codeexplorer430.sinyal.config.Preferences;
 import io.github.codeexplorer430.sinyal.ui.AppContext;
+import io.github.codeexplorer430.sinyal.ui.LabelConverter;
 import io.github.codeexplorer430.sinyal.ui.components.Banner;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -14,6 +16,7 @@ import javafx.scene.layout.VBox;
 public final class PrivacyPane extends VBox {
 
     private static final int[] RETENTION = {1, 7, 30, 90, 180, 365};
+    private boolean asking;
 
     public PrivacyPane(AppContext context) {
         super(10);
@@ -26,16 +29,17 @@ public final class PrivacyPane extends VBox {
             if (keep.isSelected()) {
                 context.prefs().persistHistoryProperty().set(true);
             } else if (context.dialogs().confirm(keep, "Stop keeping history?",
-                    "Saved history is deleted from this device. This session's entries stay until you close Sinyal.",
+                    "Saved history is deleted from this device." + context.history().hiddenEntriesWarning()
+                            + " This session's entries stay until you close Sinyal.",
                     "Delete saved history")) {
                 context.prefs().persistHistoryProperty().set(false);
             } else {
                 keep.setSelected(true);
             }
         });
-        Label keepHint = new Label("Off by default. When on, sends from then on are saved: time, provider name, masked number, part "
-                + "count and result. Earlier sends of this session are not added. Message text, full numbers, credentials and "
-                + "raw provider replies are never saved.");
+        Label keepHint = new Label("Off by default. When on, each send from then on is saved with an internal id, the time, "
+                + "provider name and type, masked number, number of parts and result. Earlier sends of this session are not "
+                + "added. Message text, full numbers, credentials and raw provider replies are never saved.");
         keepHint.setWrapText(true);
         keepHint.getStyleClass().add("hint");
         ComboBox<Integer> days = new ComboBox<>();
@@ -43,13 +47,22 @@ public final class PrivacyPane extends VBox {
         for (int d : RETENTION) {
             days.getItems().add(d);
         }
-        days.setValue(nearest(context.prefs().retentionDaysProperty().get()));
-        days.setConverter(new io.github.codeexplorer430.sinyal.ui.LabelConverter<>(d -> d + (d == 1 ? " day" : " days")));
-        days.setOnAction(e -> context.prefs().setRetentionDays(days.getValue()));
+        Integer limit = context.prefs().retentionDaysProperty().get();
+        if (!days.getItems().contains(limit)) {
+            days.getItems().add(limit);
+            FXCollections.sort(days.getItems());
+        }
+        days.setValue(limit);
+        days.setConverter(new LabelConverter<>(PrivacyPane::dayCount));
+        // Later, because a question must not interrupt the box while it is still changing its value. An open list
+        // follows the arrow keys, so the choice counts when it closes.
+        days.setOnAction(e -> Platform.runLater(() -> applyLimit(context, days)));
+        days.setOnHidden(e -> Platform.runLater(() -> applyLimit(context, days)));
         days.disableProperty().bind(context.prefs().persistHistoryProperty().not());
         days.setAccessibleText("Keep history for");
-        Label leftovers = new Label("If a file was ever damaged, Sinyal put it aside in the data folder with \".corrupt-\" in its "
-                + "name. Turning history off, clearing it and the age limit do not touch those copies. Delete them by hand.");
+        Label leftovers = new Label("If a file or an entry in it was ever damaged, Sinyal kept a copy in the data folder with "
+                + "\".corrupt-\" in its name. Turning history off, clearing it and the age limit do not touch "
+                + "those copies. Delete them by hand.");
         leftovers.setWrapText(true);
         leftovers.getStyleClass().add("hint");
         HBox retention = new HBox(10, new Label("Delete entries older than"), days);
@@ -73,13 +86,25 @@ public final class PrivacyPane extends VBox {
                 forget);
     }
 
-    private static int nearest(int value) {
-        int best = RETENTION[0];
-        for (int d : RETENTION) {
-            if (Math.abs(d - value) < Math.abs(best - value)) {
-                best = d;
-            }
+    /** A shorter limit deletes at once, so it asks when saved entries would go. */
+    private void applyLimit(AppContext context, ComboBox<Integer> days) {
+        int current = context.prefs().retentionDaysProperty().get();
+        int wanted = days.getValue();
+        if (asking || days.isShowing() || wanted == current) {
+            return;
         }
-        return Math.min(best, Preferences.MAX_RETENTION_DAYS);
+        long gone = wanted < current ? context.history().savedOlderThan(wanted) : 0;
+        asking = true; // the open question still runs what was queued behind it, such as a second key press
+        if (gone == 0 || context.dialogs().confirm(days, "Delete older history?",
+                gone + (gone == 1 ? " saved entry is" : " saved entries are") + " older than " + dayCount(wanted)
+                        + " and will be deleted from this device. This cannot be undone.", "Delete older entries")) {
+            context.prefs().setRetentionDays(wanted);
+        }
+        asking = false;
+        days.setValue(context.prefs().retentionDaysProperty().get());
+    }
+
+    private static String dayCount(int days) {
+        return days + (days == 1 ? " day" : " days");
     }
 }

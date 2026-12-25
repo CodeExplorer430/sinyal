@@ -37,7 +37,7 @@ public final class OrderedWriter implements AutoCloseable {
     }
 
     private final Map<Path, Job> pending = new LinkedHashMap<>();
-    /** The latest job of each file that failed, until a later one for that file succeeds. */
+    /** The latest job of each file that failed. It leaves as soon as a newer one for that file is queued or running. */
     private final Map<Path, Job> failed = new LinkedHashMap<>();
     private final Consumer<Runnable> callbackExecutor;
     private final Thread worker;
@@ -75,8 +75,10 @@ public final class OrderedWriter implements AutoCloseable {
             callbackExecutor.accept(() -> job.onFailure().accept(new IOException("Sinyal is closing.")));
             return;
         }
-        Job replaced = pending.remove(job.file()); // re-queue at the end; the replaced job never runs
-        pending.put(job.file(), job.replacing(replaced));
+        // Re-queue at the end; the replaced job never runs. A file has a failed or a waiting job, never both.
+        Job failedBefore = failed.remove(job.file());
+        Job replaced = pending.remove(job.file());
+        pending.put(job.file(), job.replacing(failedBefore).replacing(replaced));
         notifyAll();
     }
 
@@ -111,9 +113,7 @@ public final class OrderedWriter implements AutoCloseable {
             } finally {
                 synchronized (this) {
                     running = null;
-                    if (done) {
-                        failed.remove(job.file());
-                    } else {
+                    if (!done && pending.computeIfPresent(job.file(), (f, newer) -> newer.replacing(job)) == null) {
                         failed.put(job.file(), job);
                     }
                     notifyAll();
@@ -142,7 +142,7 @@ public final class OrderedWriter implements AutoCloseable {
 
     /** Tries failed jobs once more, waits, and names the files whose latest change is still not on disk. */
     public synchronized List<String> unsaved(Duration timeout) {
-        failed.forEach(pending::putIfAbsent);
+        pending.putAll(failed);
         failed.clear();
         notifyAll();
         flush(timeout);

@@ -2,6 +2,7 @@ package io.github.codeexplorer430.sinyal.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,6 +15,8 @@ import java.nio.file.attribute.PosixFilePermission;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
@@ -25,13 +28,18 @@ class StorageTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-23T00:00:00Z"), ZoneOffset.UTC);
 
-    /** Delegates to the real thing but can fail the write step, as a full disk or a crash would. */
+    /** Delegates to the real thing but can fail one step, as a full disk, a lock or a crash would. */
     static final class FlakyOps implements FileOps {
         final NioFileOps real = new NioFileOps();
         boolean failWrites;
+        boolean failReads;
+        boolean failMoves;
 
         @Override
         public byte[] read(Path file, int maxBytes) throws IOException {
+            if (failReads) {
+                throw new IOException("locked");
+            }
             return real.read(file, maxBytes);
         }
 
@@ -45,6 +53,9 @@ class StorageTest {
 
         @Override
         public void moveAside(Path file, Path destination) throws IOException {
+            if (failMoves) {
+                throw new IOException("locked");
+            }
             real.moveAside(file, destination);
         }
 
@@ -84,16 +95,17 @@ class StorageTest {
     @Test
     void damagedFilesAreKeptAsideAndReportedNotDeletedNorCrashed(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("x.json");
-        String[] bad = {"{not json", "[1,2,3]", "\"text\"", "", "{\"schema\":2}", "{\"schema\":\"1\"}", "{\"schema\":1.9}", "{\"schema\":1e0}",
-            "{\"schema\":4294967297}", "{\"schema\":true}", "{\"schema\":null}", "{\"schema\":[1]}", "{}", "null"};
+        String[] bad = {"{not json", "[1,2,3]", "\"text\"", "", "{\"schema\":\"1\"}", "{\"schema\":1.9}", "{\"schema\":1e0}",
+            "{\"schema\":0}", "{\"schema\":true}", "{\"schema\":null}", "{\"schema\":[1]}", "{}", "null"};
         for (String content : bad) {
             Files.writeString(file, content);
             LoadResult r = store(dir, new NioFileOps()).load();
             assertEquals(LoadResult.Status.RECOVERED, r.status(), content);
             assertFalse(Files.exists(file), "damaged file must be moved away: " + content);
             assertTrue(r.note().contains("kept as"));
+            assertEquals(content, Files.readString(dir.resolve("x.json.corrupt-" + CLOCK.millis())), "byte for byte");
         }
-        assertTrue(asideCount(dir) >= 1);
+        assertEquals(1, asideCount(dir));
     }
 
     @Test
@@ -192,5 +204,78 @@ class StorageTest {
         assertEquals(Path.of("/home/u/.local/share/sinyal-replay"), AppDataDir.resolve(Map.of(), linux, "-replay"));
         linux.setProperty(AppDataDir.OVERRIDE_PROPERTY, "/custom");
         assertEquals(Path.of("/custom"), AppDataDir.resolve(Map.of(), linux, ""));
+    }
+
+    private static JsonObject json(int v) {
+        JsonObject o = new JsonObject();
+        o.addProperty("v", v);
+        return o;
+    }
+
+    /** Loads a file that must not be touched, and tries to write it in every way a book can. */
+    private static JsonFileStore assertLeftAlone(Path dir, FileOps ops, String content, String why) throws IOException {
+        Path file = dir.resolve("x.json");
+        Files.writeString(file, content);
+        JsonFileStore s = store(dir, ops);
+        LoadResult r = s.load();
+        assertNull(r.data());
+        assertTrue(r.note().contains("x.json") && r.note().contains(why), r.note());
+        assertThrows(IOException.class, () -> s.save(json(1)));
+        List<String> told = new ArrayList<>();
+        s.saveLater(json(2), List.of(() -> told.add("saved")), e -> told.add("failed"));
+        assertEquals(List.of("failed"), told, "never claimed as saved");
+        assertEquals(content, Files.readString(file), "still in place and unchanged");
+        assertEquals(0, asideCount(dir));
+        return s;
+    }
+
+    /** CODE-03: newer is not damaged. */
+    @Test
+    void aFileOfANewerSinyalStaysWhereItIsAndIsNotWritten(@TempDir Path dir) throws IOException {
+        for (String schema : new String[] {"2", "4294967297"}) {
+            assertLeftAlone(dir, new NioFileOps(), "{\"schema\":" + schema + ",\"v\":7}", "newer Sinyal");
+        }
+    }
+
+    /** CODE-04: a read error says nothing about the content. */
+    @Test
+    void aFileThatCannotBeReadIsNotTouchedUntilItCanBeRead(@TempDir Path dir) throws IOException {
+        FlakyOps ops = new FlakyOps();
+        ops.failReads = true;
+        JsonFileStore s = assertLeftAlone(dir, ops, "{\"schema\":1,\"v\":7}", "could not be read");
+        ops.failReads = false;
+        assertEquals(7, s.load().data().get("v").getAsInt());
+        s.save(json(8));
+        assertEquals(8, s.load().data().get("v").getAsInt());
+    }
+
+    @Test
+    void aDamagedFileThatCannotBeMovedAsideIsNotOverwritten(@TempDir Path dir) throws IOException {
+        FlakyOps ops = new FlakyOps();
+        ops.failMoves = true;
+        assertLeftAlone(dir, ops, "{ my only copy", "could not be moved aside");
+    }
+
+    /** The user may still ask for the file to go. Then nothing is left to protect. */
+    @Test
+    void anExplicitDeletionRemovesAProtectedFileAndSavingWorksAgain(@TempDir Path dir) throws IOException {
+        JsonFileStore s = assertLeftAlone(dir, new NioFileOps(), "{\"schema\":2}", "newer Sinyal");
+        List<String> told = new ArrayList<>();
+        s.deleteLater(() -> told.add("deleted"), e -> told.add("failed"));
+        assertEquals(List.of("deleted"), told);
+        assertFalse(Files.exists(s.file()));
+        s.save(json(3));
+        assertEquals(3, s.load().data().get("v").getAsInt());
+    }
+
+    /** TEST-08: the real write fails at its last step, when the temporary file is already on disk. */
+    @Test
+    void aFailedMoveLeavesNoTemporaryFile(@TempDir Path dir) throws IOException {
+        Path target = dir.resolve("f.json");
+        Files.createDirectories(target.resolve("in-the-way"));
+        assertThrows(IOException.class, () -> new NioFileOps().writeAtomically(target, new byte[] {1}));
+        try (Stream<Path> s = Files.list(dir)) {
+            assertEquals(List.of(target), s.toList());
+        }
     }
 }

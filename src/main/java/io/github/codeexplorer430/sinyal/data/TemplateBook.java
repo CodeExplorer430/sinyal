@@ -62,27 +62,34 @@ public final class TemplateBook {
             notice.set(result.note() + " Your templates start empty.");
             return;
         }
-        if (result.status() == LoadResult.Status.OK) {
-            JsonElement list = result.data().get("templates");
-            if (list != null && list.isJsonArray()) {
-                for (JsonElement e : list.getAsJsonArray()) {
-                    if (items.size() < MAX_TEMPLATES && e.isJsonObject()) {
-                        restore(e.getAsJsonObject());
-                    }
+        if (result.status() != LoadResult.Status.OK) {
+            notice.set(result.note());
+            return;
+        }
+        JsonElement list = result.data().get("templates");
+        int damaged = 0;
+        if (list != null && list.isJsonArray()) {
+            for (JsonElement e : list.getAsJsonArray()) {
+                Template template = e.isJsonObject() ? restore(e.getAsJsonObject()) : null;
+                if (template == null) {
+                    damaged++;
+                } else if (items.size() < MAX_TEMPLATES) {
+                    items.add(template);
                 }
             }
+        } else if (list != null) {
+            damaged = 1;
         }
-        notice.set("");
+        notice.set(file.leftOut(damaged));
     }
 
-    private void restore(JsonObject o) {
+    /** Null when it cannot be used. */
+    private Template restore(JsonObject o) {
         String id = text(o, "id");
         String name = text(o, "name");
         String body = text(o, "body");
-        if (!id.isBlank() && checkName(name, null) == null && MessageBody.validate(body).isValid()
-                && items.stream().noneMatch(t -> t.id().equals(id))) {
-            items.add(new Template(id, name.strip(), body));
-        }
+        return !id.isBlank() && checkName(name, null) == null && MessageBody.validate(body).isValid()
+                && items.stream().noneMatch(t -> t.id().equals(id)) ? new Template(id, name.strip(), body) : null;
     }
 
     private static String text(JsonObject o, String key) {
@@ -193,7 +200,7 @@ public final class TemplateBook {
             if (SAVE_FAILED.equals(notice.get())) {
                 notice.set(""); // a retry worked
             }
-        }), e -> notice.set(SAVE_FAILED));
+        }), e -> notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
         return ValidationResult.ok(template);
     }
 }

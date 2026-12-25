@@ -237,8 +237,13 @@ public final class AppContext implements AutoCloseable {
         if (loading || settingsRepo == null) {
             return;
         }
-        settingsRepo.saveLater(prefs, profiles,
-                e -> notices.add("Settings could not be saved to disk. They will apply for this session only."));
+        settingsRepo.saveLater(prefs, profiles, e -> {
+            String note = settingsRepo.protection().isEmpty()
+                    ? "Settings could not be saved to disk. They will apply for this session only." : settingsRepo.protection();
+            if (!notices.contains(note)) {
+                notices.add(note);
+            }
+        });
     }
 
     /** Switches provider. Refused while a send is running; always disarms live mode. */

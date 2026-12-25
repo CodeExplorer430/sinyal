@@ -32,7 +32,7 @@ public final class SettingsRepository {
 
     public void load(Preferences prefs, ProfileBook book) {
         LoadResult result = file.load();
-        notice = result.status() == LoadResult.Status.RECOVERED ? result.note() + " Settings were reset to defaults." : "";
+        notice = result.status() == LoadResult.Status.RECOVERED ? result.note() + " Settings were reset to defaults." : result.note();
         if (result.status() != LoadResult.Status.OK) {
             return;
         }
@@ -114,6 +114,11 @@ public final class SettingsRepository {
     /** Takes the snapshot now and writes it later; failure goes to the callback. */
     public void saveLater(Preferences prefs, ProfileBook book, java.util.function.Consumer<IOException> onFailure) {
         file.saveLater(snapshot(prefs, book), onFailure);
+    }
+
+    /** Why settings.json is not written in this session; empty when it is. */
+    public String protection() {
+        return file.protection();
     }
 
     private static JsonObject snapshot(Preferences prefs, ProfileBook book) {
