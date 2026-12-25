@@ -27,7 +27,8 @@ public final class TemplatePicker {
     private final Consumer<Template> onChoose;
     private final Label noMatch = new Label("No templates match.");
     private final Button create = new Button("Create a template");
-    private final EmptyState noTemplates = new EmptyState(Icons.TEMPLATES, "No templates", "Save the messages you reuse.", create);
+    private final EmptyState noTemplates = new EmptyState(Icons.TEMPLATES, "No templates",
+            "Save the messages you reuse so you can insert them in one step.", create);
 
     /** @param onCreate runs when there are no templates and the user wants to write the first one */
     public TemplatePicker(TemplateBook book, Consumer<Template> onChoose, Runnable onCreate) {

@@ -291,6 +291,16 @@ public final class AppContext implements AutoCloseable {
         }
     }
 
+    /**
+     * Writes where the window was, when Sinyal ends. Not in a window that saves nothing, and not while the settings have a notice:
+     * nobody asked for this write, and it could remove from the file what the notice is about.
+     */
+    public void saveWindow() {
+        if (settingsRepo != null && settingsRepo.notice().isEmpty()) {
+            settingsRepo.saveLater(prefs, profiles);
+        }
+    }
+
     /** Switches provider. Refused while a send is running; always disarms live mode. */
     public void selectProfile(String id) {
         profiles.select(id);

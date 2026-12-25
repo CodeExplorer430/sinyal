@@ -16,7 +16,7 @@ import java.util.Map;
 import javafx.beans.property.ReadOnlyStringProperty;
 
 /**
- * Reads and writes settings.json: theme, motion, history opt-in, named non-secret profiles and the id of the one
+ * Reads and writes settings.json: theme, motion, window, history opt-in, named non-secret profiles and the id of the one
  * last used, which is only a suggestion. Secrets, the selected profile and live mode are never written: every launch
  * starts on the simulator.
  */
@@ -61,17 +61,15 @@ public final class SettingsRepository {
         prefs.motionProperty().set(MotionPreference.parse(string(root, "motion"), MotionPreference.AUTO));
         JsonElement history = root.get("history");
         JsonObject h = history != null && history.isJsonObject() ? history.getAsJsonObject() : new JsonObject();
-        prefs.persistHistoryProperty().set(h.has("persist") && h.get("persist").isJsonPrimitive()
-                && h.get("persist").getAsJsonPrimitive().isBoolean() && h.get("persist").getAsBoolean());
+        prefs.persistHistoryProperty().set(isTrue(h, "persist"));
         int days = wholeDays(h.get("retentionDays"));
         if (days > 0) {
             prefs.setRetentionDays(days);
         } else {
             useLongestLimit(prefs, text);
         }
-        JsonElement large = root.get("largeText");
-        prefs.largeTextProperty().set(large != null && large.isJsonPrimitive() && large.getAsJsonPrimitive().isBoolean()
-                && large.getAsBoolean());
+        prefs.largeTextProperty().set(isTrue(root, "largeText"));
+        restoreWindow(root.get("window"), prefs);
         JsonElement list = root.get("profiles");
         int skipped = 0;
         if (list != null && list.isJsonArray()) {
@@ -113,6 +111,24 @@ public final class SettingsRepository {
         return days >= Preferences.MIN_RETENTION_DAYS && days <= Preferences.MAX_RETENTION_DAYS ? days : 0;
     }
 
+    /** Optional, and nothing is lost without it: what cannot be used is left out without a notice. */
+    private static void restoreWindow(JsonElement e, Preferences prefs) {
+        JsonObject o = e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
+        WindowState place = new WindowState(number(o, "x"), number(o, "y"), number(o, "width"), number(o, "height"), isTrue(o, "maximized"));
+        prefs.windowProperty().set(place.isPossible() ? place : null);
+        prefs.menuCollapsedProperty().set(isTrue(o, "menuCollapsed"));
+    }
+
+    private static double number(JsonObject o, String key) {
+        JsonElement e = o.get(key);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsDouble() : Double.NaN;
+    }
+
+    private static boolean isTrue(JsonObject o, String key) {
+        JsonElement e = o.get(key);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isBoolean() && e.getAsBoolean();
+    }
+
     private static boolean restoreProfile(JsonObject o, ProfileBook book) {
         try {
             ProviderType type = ProviderType.valueOf(string(o, "type"));
@@ -151,6 +167,17 @@ public final class SettingsRepository {
         root.addProperty("theme", prefs.themeProperty().get().name());
         root.addProperty("motion", prefs.motionProperty().get().name());
         root.addProperty("largeText", prefs.largeTextProperty().get());
+        JsonObject window = new JsonObject();
+        WindowState place = prefs.windowProperty().get();
+        if (place != null) {
+            window.addProperty("x", place.x());
+            window.addProperty("y", place.y());
+            window.addProperty("width", place.width());
+            window.addProperty("height", place.height());
+            window.addProperty("maximized", place.maximized());
+        }
+        window.addProperty("menuCollapsed", prefs.menuCollapsedProperty().get());
+        root.add("window", window);
         JsonObject history = new JsonObject();
         history.addProperty("persist", prefs.persistHistoryProperty().get());
         history.addProperty("retentionDays", prefs.retentionDaysProperty().get());
