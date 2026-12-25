@@ -14,6 +14,7 @@ public final class GeneralPane extends VBox {
         Label now = new Label();
         now.setId("generalSelected");
         now.getStyleClass().add("section-title");
+        now.setWrapText(true);
         Label live = new Label();
         live.setId("generalLiveState");
         Runnable refresh = () -> {
@@ -22,7 +23,8 @@ public final class GeneralPane extends VBox {
             boolean armed = context.liveMode().isArmedFor(selected);
             live.setText(armed
                     ? "Live sending is ON for this session. " + context.liveMode().allowedDestinations(selected).size()
-                            + " allowed destination(s). It turns off when you switch, edit or remove a provider, forget credentials, or close Sinyal."
+                            + " allowed destination(s). It turns off when you switch providers, edit the one in use, remove any, forget credentials, "
+                            + "or close Sinyal."
                     : "Live sending is off. Messages go to the simulator or are blocked until you enable it.");
         };
         context.profiles().selectedProperty().addListener((o, a, b) -> refresh.run());

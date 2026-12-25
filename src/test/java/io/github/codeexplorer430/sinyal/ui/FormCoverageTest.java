@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 class FormCoverageTest {
 
     private static final Path OUT = Path.of("target", "screenshots");
-    private static final String LONG_NAME = "Gateway in the kitchen, old spare phone"; // 39 of at most 40 characters
+    private static final String LONG_NAME = "Gateway in the kitchen, old spare phone"; // 39 characters and a digit: the longest name allowed
 
     private final List<String> problems = new ArrayList<>();
 
@@ -99,5 +99,6 @@ class FormCoverageTest {
         ScreenshotMatrixTest.shoot(ui, OUT.resolve("state-" + name + ".png"));
         problems.addAll(KeyboardAccessTest.unnamed(ui, name));
         problems.addAll(FxSupport.onFx(() -> ScaledLayoutTest.truncatedTexts(ui.scene.getRoot(), name)));
+        problems.addAll(FxSupport.onFx(() -> ScaledLayoutTest.outsidePanel(ui.scene.getRoot(), name)));
     }
 }

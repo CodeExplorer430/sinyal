@@ -3,9 +3,8 @@ package io.github.codeexplorer430.sinyal.ui;
 import io.github.codeexplorer430.sinyal.data.HistoryEntry;
 import io.github.codeexplorer430.sinyal.data.HistoryStats;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
-import io.github.codeexplorer430.sinyal.provider.ProviderField;
+import io.github.codeexplorer430.sinyal.provider.ProfileCheck;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
-import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.StageBar;
@@ -13,7 +12,6 @@ import io.github.codeexplorer430.sinyal.ui.components.StatusChip;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javafx.collections.ListChangeListener;
@@ -26,6 +24,7 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -199,13 +198,20 @@ public final class OverviewController {
         GridPane grid = new GridPane();
         grid.setHgap(12);
         grid.setVgap(8);
+        for (int share : new int[] {48, 52}) { // a long name wraps instead of pushing the states out of the panel
+            ColumnConstraints column = new ColumnConstraints();
+            column.setPercentWidth(share);
+            grid.getColumnConstraints().add(column);
+        }
         int row = 0;
         for (ProviderProfile p : context.profiles().profiles()) {
             Label name = new Label(p.alias() + (p.equals(context.profiles().selected()) ? "  (selected)" : ""));
             name.getStyleClass().add("field-label");
-            name.setMinWidth(Region.USE_PREF_SIZE);
+            name.setWrapText(true);
+            name.setMinHeight(Region.USE_PREF_SIZE);
             Label state = new Label(localState(p));
             state.setWrapText(true);
+            state.setMinHeight(Region.USE_PREF_SIZE);
             state.getStyleClass().add("muted");
             grid.add(name, 0, row);
             grid.add(state, 1, row++);
@@ -213,7 +219,7 @@ public final class OverviewController {
         gatewayPanel.getChildren().add(grid);
         Button settings = new Button("Manage providers");
         settings.getStyleClass().add("quiet");
-        settings.setOnAction(e -> context.destinationProperty().set(Destination.SETTINGS));
+        settings.setOnAction(e -> context.openProviderSettings());
         gatewayPanel.getChildren().add(settings);
     }
 
@@ -221,12 +227,7 @@ public final class OverviewController {
         if (p.type().isSimulated()) {
             return "Always available • never connects";
         }
-        List<String> problems = new ArrayList<>(ProviderSchema.validate(p.type(), p.settings()));
-        for (ProviderField f : ProviderSchema.fields(p.type())) {
-            if (f.secret() && !context.secrets().isPresent(p, f)) {
-                problems.add(f.label() + " not set");
-            }
-        }
+        List<String> problems = ProfileCheck.problems(p, context.secrets());
         String live = context.liveMode().isArmedFor(p) ? " • LIVE" : "";
         return problems.isEmpty() ? "Settings complete (not tested)" + live : "Incomplete: " + problems.size() + " to fix";
     }
@@ -248,9 +249,12 @@ public final class OverviewController {
         for (HistoryEntry e : entries.subList(0, Math.min(6, entries.size()))) {
             Label when = new Label(WHEN.format(e.at().atZone(zone)));
             when.getStyleClass().add("muted");
-            when.setMinWidth(110);
+            when.setMinWidth(Region.USE_PREF_SIZE);
             Label who = new Label(e.providerAlias() + " • " + e.maskedRecipient());
-            HBox row = new HBox(12, when, who, spacer(), new StatusChip(e.status(), e.simulated()));
+            who.setWrapText(true);
+            who.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(who, Priority.ALWAYS);
+            HBox row = new HBox(12, when, who, new StatusChip(e.status(), e.simulated()));
             row.setAlignment(Pos.CENTER_LEFT);
             row.setPadding(new Insets(2, 0, 2, 0));
             rows.getChildren().add(row);

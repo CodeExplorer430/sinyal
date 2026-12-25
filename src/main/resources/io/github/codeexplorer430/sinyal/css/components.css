@@ -41,7 +41,8 @@
 .theme-classic .nav-button:selected .icon { -fx-stroke: -sy-rail-strong; }
 .nav-button:focused { -fx-border-color: -sy-rail-strong; }
 .theme-classic .nav-button:focused { -fx-border-color: -sy-line-strong; }
-.rail-mode { -fx-background-color: transparent; -fx-padding: 8 10 8 10; -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-color: -sy-rail-text; -fx-spacing: 8; }
+.rail-mode { -fx-background-color: transparent; -fx-padding: 8 10 8 10; -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-color: -sy-rail-text; }
+.rail-mode:narrow { -fx-padding: 6 1 6 1; }
 .rail-mode.live { -fx-background-color: -sy-live; -fx-border-color: -sy-live; }
 .rail-mode .label { -fx-text-fill: -sy-rail-text; -fx-font-size: 0.87em; -fx-font-weight: bold; }
 .rail-mode.live .label { -fx-text-fill: -sy-on-live; }
@@ -221,6 +222,11 @@
 .banner.info .label { -fx-text-fill: -sy-text; }
 
 .empty-state { -fx-alignment: CENTER; -fx-spacing: 8; -fx-padding: 36 24 36 24; }
+.list-view .empty-state { -fx-padding: 36 8 36 8; }
+.table-view .empty-state { -fx-padding: 12 8 12 8; }
+/* In em, so that larger text still fits. */
+.filter { -fx-pref-width: 11.4em; }
+.filter.short { -fx-pref-width: 8.7em; }
 .empty-title { -fx-font-weight: bold; -fx-font-size: 1.13em; }
 .empty-body { -fx-text-fill: -sy-muted; -fx-text-alignment: CENTER; }
 

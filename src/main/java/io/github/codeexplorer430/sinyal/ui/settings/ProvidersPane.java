@@ -81,7 +81,7 @@ public final class ProvidersPane extends VBox {
         left.setPrefWidth(270);
         left.setMaxWidth(290);
         VBox right = new VBox(10, new Banner(Banner.Tone.INFO, "Saving does not turn live sending on",
-                "Switching or editing a provider always switches live sending off. Secrets stay in memory for this session."),
+                "Switching providers, editing the one in use or removing any turns live sending off. Secrets stay in memory for this session."),
                 form, allowed);
         ScrollPane scroll = new ScrollPane(right);
         scroll.setId("providerFormScroll");

@@ -11,6 +11,7 @@ import java.util.Map;
 import javafx.animation.PauseTransition;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
@@ -39,6 +40,7 @@ public final class ShellController {
     private static final double WIDE = 216;
     private static final double WIDE_LARGE_TEXT = 262; // "Collapse menu" must stay whole at 19 px
     private static final double NARROW = 68;
+    private static final PseudoClass NARROW_MENU = PseudoClass.getPseudoClass("narrow");
 
     private final AppContext context;
     private final Map<Destination, Node> views = new EnumMap<>(Destination.class);
@@ -48,7 +50,7 @@ public final class ShellController {
     private boolean manualCollapse;
     private boolean narrowWindow;
     private Label brandName;
-    private HBox modeBox;
+    private StackPane modeBox;
     private Label modeLabel;
     private Button themeButton;
     private Button collapseButton;
@@ -124,7 +126,7 @@ public final class ShellController {
         Region grow = new Region();
         VBox.setVgrow(grow, Priority.ALWAYS);
         modeLabel = new Label();
-        modeBox = new HBox(8, Icons.SHIELD.node(18, "muted"), modeLabel);
+        modeBox = new StackPane(modeLabel);
         modeBox.setId("modeBox");
         modeBox.getStyleClass().add("rail-mode");
         modeBox.setAlignment(Pos.CENTER_LEFT);
@@ -195,8 +197,12 @@ public final class ShellController {
         collapseButton.setDisable(narrowWindow);
         brandName.setVisible(!collapsed);
         brandName.setManaged(!collapsed);
-        modeLabel.setVisible(!collapsed);
-        modeLabel.setManaged(!collapsed);
+        modeLabel.setContentDisplay(collapsed ? ContentDisplay.TOP : ContentDisplay.LEFT);
+        modeLabel.setGraphicTextGap(collapsed ? 2 : 8);
+        modeBox.pseudoClassStateChanged(NARROW_MENU, collapsed);
+        ProviderProfile profile = context.profiles().selected();
+        boolean armed = context.liveMode().isArmedFor(profile);
+        modeLabel.setText(armed ? "LIVE" : profile.type().isSimulated() ? collapsed ? "SIM" : "Simulation" : collapsed ? "OFF" : "Not armed");
     }
 
     private void updateMode(ProviderProfile profile) {
@@ -207,8 +213,7 @@ public final class ShellController {
             modeBox.getStyleClass().add("live");
         }
         String text = !live ? "Simulation • nothing sent" : armed ? "LIVE • " + profile.alias() : "Not armed • " + profile.alias();
-        modeLabel.setText(!live ? "Simulation" : armed ? "LIVE" : "Not armed");
-        modeBox.getChildren().set(0, (armed ? Icons.BOLT : Icons.SHIELD).node(18, armed ? "warn" : "muted"));
+        modeLabel.setGraphic((armed ? Icons.BOLT : Icons.SHIELD).node(18, armed ? "warn" : "muted"));
         modeBox.setAccessibleText(text);
         Tooltip.install(modeBox, new Tooltip(text));
         updateRail(false);

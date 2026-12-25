@@ -21,6 +21,7 @@ final class ProfileSummary extends VBox {
         getStyleClass().add("panel");
         name.setId("summaryName");
         name.getStyleClass().add("section-title");
+        name.setWrapText(true);
         facts.setId("summaryFacts");
         facts.setWrapText(true);
         facts.setMinHeight(USE_PREF_SIZE);

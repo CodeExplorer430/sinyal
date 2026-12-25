@@ -203,6 +203,7 @@ final class ProfileForm extends VBox {
     private void addField(String key, String label, String hint, String example, boolean required, String value) {
         Label name = new Label(label + (required ? " *" : ""));
         name.getStyleClass().add("field-label");
+        name.setWrapText(true);
         TextField input = new TextField();
         input.setId("field-" + key);
         input.setText(value);

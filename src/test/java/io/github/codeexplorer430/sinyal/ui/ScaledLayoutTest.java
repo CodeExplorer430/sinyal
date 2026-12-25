@@ -8,8 +8,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.layout.Pane;
 import javafx.scene.text.Text;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -79,10 +85,42 @@ class ScaledLayoutTest {
         return found;
     }
 
-    /** Visible and managed all the way up: tab pages that are not selected stay in the graph, unlaid-out. */
+    /**
+     * Visible text that reaches over the edge of the panel (or page) it stands in. What scrolls on its own is checked
+     * only from side to side, and lists and text fields not at all.
+     */
+    static List<String> outsidePanel(Node root, String where) {
+        root.applyCss();
+        ((javafx.scene.Parent) root).layout();
+        List<String> found = new ArrayList<>();
+        for (Node n : root.lookupAll("*")) {
+            if (!(n instanceof Text t) || t.getText().isBlank() || !shown(n)) {
+                continue;
+            }
+            Node panel = n.getParent();
+            while (panel != null && !panel.getStyleClass().contains("panel") && !panel.getStyleClass().contains("page")
+                    && !(panel instanceof ScrollPane || panel instanceof ListView || panel instanceof TableView || panel instanceof TextInputControl)) {
+                panel = panel.getParent();
+            }
+            if (panel instanceof Pane || panel instanceof ScrollPane) {
+                Bounds text = n.localToScene(n.getLayoutBounds());
+                Bounds edge = panel.localToScene(panel.getLayoutBounds());
+                if (text.getMinX() < edge.getMinX() - 1 || text.getMaxX() > edge.getMaxX() + 1
+                        || panel instanceof Pane && (text.getMinY() < edge.getMinY() - 1 || text.getMaxY() > edge.getMaxY() + 1)) {
+                    found.add(where + ": outside its panel: " + t.getText() + " (text " + text + ", panel " + edge + ")");
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Visible all the way up: tab pages that are not selected stay in the graph, unlaid-out. Not "managed" as well: a
+     * scroll pane does not manage the area that holds its content, and every page is one.
+     */
     private static boolean shown(Node n) {
         for (Node p = n; p != null; p = p.getParent()) {
-            if (!p.isVisible() || !p.isManaged()) {
+            if (!p.isVisible()) {
                 return false;
             }
         }

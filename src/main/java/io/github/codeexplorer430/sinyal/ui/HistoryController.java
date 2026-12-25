@@ -103,7 +103,7 @@ public final class HistoryController {
                         : table.getSelectionModel().getSelectedItem() == null
                                 ? narrow.get() ? "Select a row for its provider and parts, or to delete it."
                                         : "Select a row to delete just that entry."
-                                : narrow.get() ? details(table.getSelectionModel().getSelectedItem()) : "",
+                                : details(table.getSelectionModel().getSelectedItem()), // a long name is cut in the table
                 context.history().entries(), table.getSelectionModel().selectedItemProperty(), narrow));
         actionHint.managedProperty().bind(actionHint.textProperty().isNotEmpty());
         actionHint.visibleProperty().bind(actionHint.managedProperty());

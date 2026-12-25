@@ -168,7 +168,7 @@ class KeyboardAccessTest {
     }
 
     /** The nearest solid colour behind a node, starting with its own. */
-    private static Color behind(Node start) {
+    static Color behind(Node start) {
         for (Node n = start; n != null; n = n.getParent()) {
             if (n instanceof Region r && r.getBackground() != null) {
                 for (int i = r.getBackground().getFills().size() - 1; i >= 0; i--) {
@@ -181,7 +181,7 @@ class KeyboardAccessTest {
         throw new AssertionError("no background");
     }
 
-    private static String hex(Color c) {
+    static String hex(Color c) {
         return "#" + c.toString().substring(2, 8);
     }
 

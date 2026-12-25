@@ -28,7 +28,7 @@ Live providers may bill per segment and per carrier. Sinyal shows an estimate of
 - Philippine 08 numbers: only 0813, 0817 and 0895 to 0898, as published in 2026 (ADR 0017). An accepted number may still not exist.
 - Delivery is never confirmed. "Accepted" and "Queued" are the strongest words Sinyal uses.
 - One recipient, one message, 160 characters; no bulk, scheduled or inbound messages.
-- Live sending to a number needs that number on the session's allowed list. The list is lost when you turn live off, change a provider, forget credentials, reset providers or quit; that is on purpose.
+- Live sending to a number needs that number on the session's allowed list. The list is lost when you turn live off, switch providers, change the one in use, remove any, forget credentials, reset providers or quit; that is on purpose.
 - Gammu trust checks stop a changed or world-writable program or config, not an attacker who already runs as you (a check-then-run window remains). Windows file permissions for the same checks are NOT VERIFIED.
 - Windows and macOS runs, installers, screen-reader use, are NOT VERIFIED; 125/150/200% scaling was checked on Linux only.
 - Local data privacy law compliance (for example RA 10173) is not claimed.

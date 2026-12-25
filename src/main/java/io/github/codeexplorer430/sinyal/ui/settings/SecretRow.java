@@ -35,6 +35,7 @@ final class SecretRow extends VBox {
         Label help = hint(field.hint() + " Never written to disk, logs or history.");
         CheckBox useEnv = new CheckBox("Read it from an environment variable instead");
         useEnv.setId("useenv-" + field.key());
+        useEnv.setWrapText(true);
         useEnv.setSelected(draft.usesEnvironment(field));
         useEnv.selectedProperty().addListener((o, was, now) -> {
             draft.set(field.useEnvKey(), now ? "true" : "");

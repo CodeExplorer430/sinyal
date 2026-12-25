@@ -22,7 +22,7 @@ public final class LiveGate {
         boolean ok = context.dialogs().confirm(anchor, "Enable live sending?",
                 "Messages sent through \"" + profile.alias() + "\" are submitted to a real provider and may cost money. "
                         + "Sinyal still asks before every send and can never confirm delivery.\n\n"
-                        + "Live sending turns off when you switch or edit a provider, and every time Sinyal starts.",
+                        + "Live sending turns off when you switch providers or edit the one in use, and every time Sinyal starts.",
                 "Enable live sending");
         if (ok) {
             context.liveMode().arm(profile);

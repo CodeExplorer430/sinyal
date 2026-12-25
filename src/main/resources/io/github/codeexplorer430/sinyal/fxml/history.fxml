@@ -15,15 +15,15 @@
       <FlowPane hgap="16" vgap="8">
         <HBox spacing="8" alignment="CENTER_LEFT">
           <Label text="Provider" styleClass="field-label"/>
-          <ComboBox fx:id="providerFilter" id="providerFilter" accessibleText="Filter by provider" prefWidth="170"/>
+          <ComboBox fx:id="providerFilter" id="providerFilter" accessibleText="Filter by provider" styleClass="filter"/>
         </HBox>
         <HBox spacing="8" alignment="CENTER_LEFT">
           <Label text="Result" styleClass="field-label"/>
-          <ComboBox fx:id="statusFilter" id="statusFilter" accessibleText="Filter by result" prefWidth="170"/>
+          <ComboBox fx:id="statusFilter" id="statusFilter" accessibleText="Filter by result" styleClass="filter"/>
         </HBox>
         <HBox spacing="8" alignment="CENTER_LEFT">
           <Label text="Date" styleClass="field-label"/>
-          <ComboBox fx:id="dateFilter" id="dateFilter" accessibleText="Filter by date" prefWidth="130"/>
+          <ComboBox fx:id="dateFilter" id="dateFilter" accessibleText="Filter by date" styleClass="filter,short"/>
         </HBox>
       </FlowPane>
       <TableView fx:id="table" id="table" accessibleText="History entries" minHeight="240"/>

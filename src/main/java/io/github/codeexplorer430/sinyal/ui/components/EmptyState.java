@@ -15,8 +15,10 @@ public final class EmptyState extends VBox {
         text.getStyleClass().add("empty-body");
         text.setWrapText(true);
         text.setMaxWidth(420);
+        text.setMinHeight(USE_PREF_SIZE);
         getChildren().addAll(icon.node(32, "muted"), heading, text);
         if (action != null) {
+            action.setMinWidth(USE_PREF_SIZE);
             getChildren().add(action);
         }
         setAccessibleText(title + ". " + body);

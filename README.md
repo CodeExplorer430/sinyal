@@ -51,7 +51,7 @@ Your data (settings, templates, optional history) lives in your user data folder
 `docs/index.md` lists everything: spec, providers, privacy and recovery, IDE import, learning exercises, baseline, advisories, decisions.
 
 ## Safety
-No real SMS, credentials or modem are used in development or tests. Live sending needs a deliberate enable, a destination on your session-only allowed list, and a confirmation for every send (the number is masked until you ask to see it); it turns off whenever you switch, edit or remove a provider, forget credentials or close Sinyal. Credentials travel only over https or to this computer. See `docs/risk.md`.
+No real SMS, credentials or modem are used in development or tests. Live sending needs a deliberate enable, a destination on your session-only allowed list, and a confirmation for every send (the number is masked until you ask to see it); it turns off whenever you switch providers, edit the one in use, remove any, forget credentials or close Sinyal. Credentials travel only over https or to this computer. See `docs/risk.md`.
 
 ## License
 [MIT](LICENSE), copyright 2026 Miguel Harvey N. Velasco ([@CodeExplorer430](https://github.com/CodeExplorer430)), who maintains Sinyal. The components of others keep their own licenses: `THIRD-PARTY-NOTICES.md`.
