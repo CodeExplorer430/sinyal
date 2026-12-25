@@ -167,13 +167,13 @@ The items the audit of `classic-b2` found necessary, plus seven small ones in th
 ### Saved data
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| CODE-01 | P0 | An older write that failed is dropped as soon as a newer write or deletion of the same file is queued or running. Closing never puts an older version or a deleted file back | OPEN | |
-| CODE-03 | P0 | A file whose schema number is higher than this version knows is not damaged: it stays where it is, is not written in this session, and a notice says that a newer Sinyal wrote it | OPEN | |
-| CODE-04 | P0 | A file that cannot be read, or cannot be moved aside, is not written in this session either; a notice says so. Only a file that was read and makes no sense is set aside as damaged | OPEN | |
-| CODE-11 | P0 | Templates or history entries that cannot be used are counted in a notice, and the file is copied to `<name>.corrupt-<time>` before the first save that would drop them. No copy, no save | OPEN | |
-| UI-01, CODE-10 | P0 | A shorter history age limit first says how many saved entries it deletes and asks; Cancel keeps limit and entries. The box shows the limit really in use, also one that is not in its list | OPEN | |
-| REQ-09 | P1 | The privacy page and the Privacy tab name everything a saved entry holds: internal id, time, provider name and type, masked number, parts, result | OPEN | |
-| TEST-08 | P1 | Tests hold the storage promises: no temporary file after a failed move, the damaged file kept byte for byte, an unexpected exception does not end the writer, a running write counts as unsaved | OPEN | |
+| CODE-01 | P0 | An older write that failed is dropped as soon as a newer write or deletion of the same file is queued or running. Closing never puts an older version or a deleted file back | PASS | `OrderedWriterTest`, `StorageTest` |
+| CODE-03 | P0 | A file whose schema number is higher than this version knows is not damaged: it stays where it is, is not written in this session, and a notice says that a newer Sinyal wrote it | PASS | `StorageTest`, `ConfigTest`, `ProtectedFilesTest`, `AppPersistenceTest` |
+| CODE-04 | P0 | A file that cannot be read, or cannot be moved aside, is not written in this session either; a notice says so. Only a file that was read and makes no sense is set aside as damaged. An earlier `.corrupt-` copy is never replaced | PASS (POSIX); Windows NOT VERIFIED | `StorageTest`, `ProtectedFilesTest` |
+| CODE-11 | P0 | Templates, history entries or saved providers that cannot be used are counted in a notice, and the file is copied to `<name>.corrupt-<time>` before the first save that would drop them. No copy, no save | PASS | `ProtectedFilesTest`, `BooksTest`, `AppPersistenceTest` |
+| UI-01, CODE-10 | P0 | A shorter history age limit first says how many saved entries it deletes and asks; Cancel keeps limit and entries. The box shows the limit really in use, also one that is not in its list, and can be changed before saving is turned on. A saved limit that cannot be used becomes 365 days, so a guess never deletes | PASS | `PrivacyFlowTest`, `ConfigTest` |
+| REQ-09 | P1 | The privacy page and the Privacy tab name everything a saved entry holds: internal id, time, provider name and type, masked number, parts, result | PASS | `PrivacyFlowTest` (tab); page by reading |
+| TEST-08 | P1 | Tests hold the storage promises: no temporary file after a failed move, the damaged file kept byte for byte, an unexpected exception does not end the writer, a running write counts as unsaved | PASS; each test noticed the fault it is for | `StorageTest`, `OrderedWriterTest` |
 
 ### Sending
 | ID | Pri | Requirement | Status | Evidence |
