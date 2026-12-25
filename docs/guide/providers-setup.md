@@ -20,7 +20,7 @@ A profile saved earlier with `http://192.168…` is kept but cannot be used unti
 Needs a running Jasmin gateway with an MT route and connector. Base URL is the HTTP API (for example `http://127.0.0.1:1401`). Jasmin's HTTP API takes the username and password in the request body, so a server on another computer needs `https://` (a TLS proxy in front of Jasmin) or an SSH tunnel to a loopback address. Success means queued at Jasmin. Under **Advanced options**: optional priority 0-3 and routing tags (numbers separated by commas) that your server's policy may use; if your deployment accepts only some tags, list them under "Approved tags" and Sinyal refuses any other.
 
 ## Twilio
-Account SID, auth token (or environment variable name), and a sender number or Messaging Service SID. Trial accounts can only message verified numbers. Costs per segment. `ACCEPTED` means Twilio created the message resource; it is not delivery.
+Account SID, auth token (typed or from the environment variable), and a sender number or Messaging Service SID. **Start with Twilio's test credentials** and `+15005550006` as sender: nothing is sent and nothing is charged (steps: [uat-plan.md](../uat-plan.md)). A trial account does not work with Sinyal: it allows only Twilio's own texts, and the Philippines is not on its list. Real messages need a paid account and a registered sender, and cost per segment. `ACCEPTED` means Twilio created the message resource; it is not delivery.
 
 ## Vonage SMS
 API key, API secret, sender. Vonage can report an error inside an HTTP 200 reply; Sinyal reads the per-message status. Costs per message.

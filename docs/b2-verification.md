@@ -1,12 +1,14 @@
 # Gate B2 verification
 
+**Record of the gate as it was checked on 2026-12-24, before the first commit.** Since then: accepted, committed as `cf7eaf3` and tagged `classic-b2` ([decision](decisions/b2-approval.md)); one toolchain is left, and "lane C" below means that one ([ADR 0019](adr/0019-one-current-toolchain.md)). Work after the gate: [spec.md](spec.md), "Repair round".
+
 Scope: repository readiness, platforms, IDEs, packaging, accessibility, dependencies. The completion pass after the independent audit also corrected the program. Status words: PASS, FAIL, BLOCKED, NOT VERIFIED, N/A. Reading a script, an emulator or a container never counts as a native run. Results of the final run on the frozen files, with hashes: [checkpoint.md](checkpoint.md).
 
 ## Requirements
 | Area | Status | Basis | Missing |
 |---|---|---|---|
 | B1 baseline kept | PASS | [decision record](decisions/b1-approval.md); hashes equal before the first edit | |
-| Repository readiness | PASS, decisions open | "Repository" below | First commit |
+| Repository readiness | PASS, decisions open | "Repository" below | |
 | Hosted checks by hand only | PASS as text only | `verify.yml`: only the trigger changed; `actionlint`; way back in `CONTRIBUTING.md` | A hosted run: NOT VERIFIED |
 | Windows and macOS | NOT VERIFIED | "Platforms" below | Real machines |
 | IDEs | PASS for four on Linux; IntelliJ needs one setting for tests | [ide.md](ide.md) | Other systems |
@@ -68,17 +70,17 @@ R9 to R13 need real systems, accounts or decisions: [completion-plan.md](complet
 | Line endings the same on every system | PASS |
 | Ignored: tools, build output, caches, IDE files, crash logs | PASS |
 | No secret, personal path, private reference or real number | PASS; the scanner's two hits are invented test values (`GatewayFixtures`, `ProvidersFlowTest`) |
-| Nothing staged or committed | PASS |
+| Nothing staged or committed before the decision | PASS on 2026-12-24. The first commit followed the same day |
 | License | MIT, `LICENSE` |
 | Private vulnerability reporting switched on at GitHub (`SECURITY.md` relies on it) | NOT VERIFIED, owner setting |
 
-The GitHub repository is already public and empty, so the first push publishes everything at once. The proposed first commit, file by file with size, mode, hash and reason, is in the private review archive.
+The GitHub repository is already public and empty, so the first push publishes everything at once. The first commit was made locally and is not pushed; its list, file by file with size, mode, hash and reason, is in the private review archive.
 
 ## Decisions for the owner
-1. Accept or return this B2 candidate.
-2. Lane C build tools: allow the pin changes in `advisories.md`, or keep the review date.
-3. Android: move from `/message` to `/messages`.
-4. First commit and push, then one hosted run started by hand, then automatic checks.
-5. Code signing for Windows and macOS, only if packages are to be published.
+1. Accept or return this B2 candidate. **Accepted on 2026-12-24.**
+2. Build tools: allow the pin changes in `advisories.md`, or keep the review date. Open.
+3. Android: move from `/message` to `/messages`. **Decided: part of the repair round** (PROV-07).
+4. First commit: **done.** Open: push, then one hosted run started by hand, then automatic checks.
+5. Code signing for Windows and macOS, only if packages are to be published. Open.
 
 Decided on 2026-12-24: MIT License; public maintainer Miguel Harvey N. Velasco (@CodeExplorer430) with the contact address in the `.deb`. Security reports stay separate (`SECURITY.md`). No public DMG before 1.0.0 (ADR 0016). Six Philippine 08 prefixes accepted (ADR 0017). The warning before a repeated send ignores the provider (ADR 0018). A credential has one source (ADR 0009).

@@ -2,7 +2,7 @@
 
 This is a personal learning project. Issues and suggestions are welcome; larger changes are best discussed first.
 
-1. **Set up.** JDK 17.0.21 or later. On Linux x64 `./scripts/fetch-jdks.sh` puts one into the project folder. IDE notes: [docs/ide.md](docs/ide.md).
+1. **Set up.** What each system needs: [README.md](README.md), "Run it". IDE notes: [docs/ide.md](docs/ide.md).
 2. **Change in this order:** `docs/spec.md`, then tests, then code. The rules that must not be weakened are in [AGENTS.md](AGENTS.md) and hold for people too.
 3. **Check:** `./scripts/verify.sh --isolated`. It fails on any warning, and on any missing, failed or skipped test. Linux needs a desktop session or `./scripts/xephyr-lane.sh`.
 4. **Never** use a real credential, number, provider account, phone or modem in tests, issues or commits.

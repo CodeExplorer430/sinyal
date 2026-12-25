@@ -17,4 +17,5 @@ The same checks hold for direct `SendService` callers. Fingerprints and numbers 
 
 ## Amendment, 2026-12-23 (audit SIN-10)
 - The confirmation shows the masked number by default. "Show full number" reveals it inside that dialog only. When another allowed number looks the same masked, the dialog says so. The authorization still binds the full canonical number.
+- Correction, 2026-12-25: every saved edit of a profile raises its revision, a new name too. There is no "cosmetic" exception.
 - In live mode Send stays disabled, with the reason written next to it, until the recipient is on the current list. The check inside `SendService` is unchanged and still decides.
