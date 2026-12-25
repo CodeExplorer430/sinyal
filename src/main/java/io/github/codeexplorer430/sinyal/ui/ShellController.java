@@ -76,7 +76,12 @@ public final class ShellController {
                 old.setSelected(true); // a destination always stays selected
             }
         });
-        context.destinationProperty().addListener((obs, old, now) -> show(now));
+        context.destinationProperty().addListener((obs, old, now) -> {
+            show(now);
+            if (now == Destination.COMPOSE) {
+                toastLayer.getChildren().clear(); // a message about a result must not cover the result itself
+            }
+        });
         show(context.destinationProperty().get());
         context.prefs().themeProperty().addListener((o, a, t) -> updateRail(false)); // Settings can change it too
         context.prefs().largeTextProperty().addListener((o, a, t) -> updateRail(false));

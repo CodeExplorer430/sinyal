@@ -48,3 +48,4 @@ Each says what was decided at its time; a later one may replace it, and says so.
 - [0017](adr/0017-philippine-mobile-prefixes.md) Six Philippine 08 prefixes count as mobile
 - [0018](adr/0018-unresolved-sends.md) A send that may have gone out is remembered until Sinyal closes
 - [0019](adr/0019-one-current-toolchain.md) One current toolchain; the January 2024 lanes stay in the tag
+- [0020](adr/0020-quitting-during-a-live-send.md) Quitting during a live send asks, and leaves one honest entry

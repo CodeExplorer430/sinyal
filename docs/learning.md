@@ -8,7 +8,7 @@
 5. **Safety gate.** `SendService.dispatch` refuses any non-simulator send unless `LiveMode` is armed for that profile, the number is on the allowed list **and** exactly this request was confirmed. The simulator needs neither.
 6. **Gateway.** `ProviderRegistry` returns the `SmsGateway` for the profile type. The simulator returns a `SendOutcome` without any I/O. The other adapters build an HTTP request for the injected `HttpTransport`, or start a process through `ProcessRunner`.
 7. **Outcome.** An exception becomes `UNKNOWN`; the reason never echoes URLs or numbers.
-8. **Back to the UI.** `Task.setOnSucceeded` runs on the JavaFX thread: the status ladder and banner update, `AppContext.recordSend` stores a *masked* history entry, the button is enabled again.
+8. **Back to the UI.** `Task.setOnSucceeded` runs on the JavaFX thread: the status ladder and banner update, `CurrentSend` stores a *masked* history entry, the button is enabled again.
 
 Why the boundaries exist: the domain can be tested without a window; the transport can be replaced by a fake so tests never touch the network; the gate sits in the service so no screen can bypass it.
 

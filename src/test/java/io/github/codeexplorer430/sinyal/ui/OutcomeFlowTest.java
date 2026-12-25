@@ -243,6 +243,7 @@ class OutcomeFlowTest {
         });
         ui.go(Destination.COMPOSE);
         assertInSight();
+        assertEquals("", text("toastLayer"), "the short message must not cover the advice it leads to");
     }
 
     @Test
