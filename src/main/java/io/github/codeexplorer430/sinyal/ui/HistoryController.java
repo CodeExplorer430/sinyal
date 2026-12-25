@@ -37,7 +37,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 
-/** History: minimized records with provider, result and date filters; delete one or clear all (confirmed). */
+/** History: minimized records with provider, result and date filters; copy, export, delete with Undo, or clear all (confirmed). */
 public final class HistoryController {
 
     private static final String ALL = "All";
@@ -309,11 +309,15 @@ public final class HistoryController {
     @FXML
     private void deleteSelected() {
         List<HistoryEntry> chosen = selected();
-        if (!chosen.isEmpty() && context.dialogs().confirm(deleteButton, "Delete " + entries(chosen.size()) + "?",
-                "What you selected is removed from history.", "Delete")) {
-            context.history().delete(chosen.stream().map(HistoryEntry::id).toList(),
-                    () -> context.toast(chosen.size() == 1 ? "Entry deleted" : entries(chosen.size()) + " deleted"));
-        }
+        table.getSelectionModel().clearSelection(); // or a neighbour would be chosen, one key press from going too
+        table.requestFocus();
+        context.history().delete(chosen.stream().map(HistoryEntry::id).toList(), undo -> context.toast(
+                chosen.size() == 1 ? "Entry deleted" : entries(chosen.size()) + " deleted", "Undo", () -> {
+                    undo.run();
+                    long back = chosen.stream().filter(context.history().entries()::contains).count();
+                    context.toast(back == 1 ? "Entry restored" : entries((int) back) + " restored");
+                    table.requestFocus(); // the button that had it is gone
+                }));
     }
 
     @FXML

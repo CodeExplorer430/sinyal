@@ -189,11 +189,24 @@ class HistoryFlowTest {
         }
     }
 
+    /** UI-23: no question; Undo brings back the same entries, and nothing else is chosen that a second key press would delete. */
     @Test
-    void severalRowsAreDeletedTogether() throws Exception {
+    void selectedRowsAreDeletedTogetherAndComeBack() throws Exception {
+        List<HistoryEntry> before = FxSupport.onFx(() -> List.copyOf(ui.context.history().entries()));
         FxSupport.runFx(() -> table.getSelectionModel().selectIndices(0, 2, 3));
         ui.click("deleteButton");
         assertEquals(List.of("Alpha"), rows());
+        assertEquals(List.of(), ui.dialogs.asked);
+        assertTrue(FxSupport.onFx(() -> table.getSelectionModel().getSelectedItems().isEmpty()));
+        assertEquals("table", FxSupport.onFx(() -> ui.scene.getFocusOwner().getId()));
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastAction") != null));
+        assertEquals("3 entries deleted", FxSupport.onFx(() -> ui.node0("toastAction").getAccessibleHelp()));
+        ui.click("toastAction");
+        assertEquals(java.util.Set.copyOf(before), FxSupport.onFx(() -> java.util.Set.copyOf(ui.context.history().entries())));
+        assertEquals("table", FxSupport.onFx(() -> ui.scene.getFocusOwner().getId()));
+        FxSupport.runFx(() -> table.getSelectionModel().select(0));
+        ui.click("deleteButton");
+        assertTrue(FxSupport.waitFor(() -> "Entry deleted".equals(ui.node0("toastAction") == null ? "" : ui.node0("toastAction").getAccessibleHelp())));
     }
 
     /** An error text can be passed on without typing it again. */

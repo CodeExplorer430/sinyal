@@ -200,8 +200,8 @@ class BooksTest {
         var e = add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
         add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.REJECTED);
         assertTrue(Files.exists(dir.resolve("h.json")));
-        assertTrue(h.delete(java.util.List.of(e.id()), () -> { }));
-        assertFalse(h.delete(java.util.List.of(e.id()), () -> { }));
+        assertTrue(h.delete(java.util.List.of(e.id()), undo -> { }));
+        assertFalse(h.delete(java.util.List.of(e.id()), undo -> { }));
         assertEquals(1, h.entries().size());
         AtomicInteger cleared = new AtomicInteger();
         h.clear(cleared::incrementAndGet);
@@ -270,7 +270,7 @@ class BooksTest {
         h.start(false, 30);
         next.set("deleted");
         add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
-        h.delete(java.util.List.of("deleted"), () -> { });
+        h.delete(java.util.List.of("deleted"), undo -> { });
         next.set("expired");
         add(h, NOW.minus(Duration.ofDays(29)), ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
         clock.now = NOW.plus(Duration.ofDays(2));

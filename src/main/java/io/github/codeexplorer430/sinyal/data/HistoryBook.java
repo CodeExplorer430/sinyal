@@ -12,12 +12,14 @@ import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -45,6 +47,8 @@ public final class HistoryBook {
     private final Set<String> sessionOnly = new HashSet<>();
     private boolean persistent;
     private boolean fileRemoved;
+    /** How often the user had the saved history deleted. What was deleted before that is not written again. */
+    private int erased;
     /** The notice is about a copy that was set aside, so it holds even when the file itself is deleted. */
     private boolean copyKept;
     /** Until a write works again; a retry that is still waiting changes nothing. */
@@ -136,19 +140,47 @@ public final class HistoryBook {
         return entry;
     }
 
-    /** @param onDeleted runs once the entries are gone, on disk either; a failed write sets the notice instead */
-    public boolean delete(Collection<String> ids, Runnable onDeleted) {
-        boolean wasSaved = persistent && !sessionOnly.containsAll(ids);
-        boolean removed = entries.removeIf(e -> ids.contains(e.id()));
-        if (removed) {
-            forgetRemoved();
-            if (wasSaved) {
-                save(List.of(onDeleted));
-            } else {
-                onDeleted.run();
+    /**
+     * @param onDeleted runs once the entries are gone, on disk either, and gets what puts them back; a failed write sets
+     *     the notice instead
+     */
+    public boolean delete(Collection<String> ids, Consumer<Runnable> onDeleted) {
+        List<HistoryEntry> gone = entries.stream().filter(e -> ids.contains(e.id())).toList();
+        if (gone.isEmpty()) {
+            return false;
+        }
+        Set<String> unsaved = new HashSet<>(sessionOnly);
+        int before = erased;
+        entries.removeAll(gone);
+        forgetRemoved();
+        Runnable done = () -> onDeleted.accept(() -> putBack(gone, e -> unsaved.contains(e.id()) || erased != before));
+        if (persistent && gone.stream().anyMatch(e -> !unsaved.contains(e.id()))) {
+            save(List.of(done));
+        } else {
+            done.run();
+        }
+        return true;
+    }
+
+    /** @param unsaved which of them must not be written */
+    private void putBack(List<HistoryEntry> deleted, Predicate<HistoryEntry> unsaved) {
+        List<HistoryEntry> all = new ArrayList<>(entries);
+        for (HistoryEntry back : deleted) {
+            if (all.stream().noneMatch(e -> e.id().equals(back.id()))) {
+                int place = 0;
+                while (place < all.size() && !all.get(place).at().isBefore(back.at())) {
+                    place++;
+                }
+                all.add(place, back);
+                if (unsaved.test(back)) {
+                    sessionOnly.add(back.id());
+                }
             }
         }
-        return removed;
+        all.removeIf(olderThan(retentionDays));
+        entries.setAll(all.subList(0, Math.min(all.size(), MAX_ENTRIES))); // one change: the pages rebuild on each
+        forgetRemoved();
+        save(List.of());
     }
 
     /** @param onCleared runs once nothing is left, on disk either; a failed delete sets the notice instead */
@@ -292,6 +324,7 @@ public final class HistoryBook {
     }
 
     private void deleteFile(Runnable onDeleted) {
+        erased++;
         fileRemoved = true; // a delete may still be queued: never read the old file back in the meantime
         if (file == null) {
             onDeleted.run();

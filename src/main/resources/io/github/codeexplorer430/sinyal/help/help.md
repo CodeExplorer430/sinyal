@@ -66,9 +66,10 @@ Sinyal never sends a message a second time by itself and never changes to anothe
 
 ## If something goes wrong
 - "Something went wrong" means an error in Sinyal itself. If you were sending a message, look into History and at your provider before you send it again. If Sinyal behaves strangely afterwards, close it and start it again.
-- Sinyal notes the time and the place in the program in error.log, in its data folder. Settings, Privacy shows where that folder is. There are at most three small files: error.log, error.1.log and error.2.log.
+- Sinyal notes the time and the place in the program in error.log, in its data folder. Settings, Privacy opens that folder. There are at most three small files: error.log, error.1.log and error.2.log.
 - They hold no numbers, texts, addresses or credentials, and Sinyal sends them to nobody. You can look at them and delete them at any time, best while Sinyal is closed.
 - A second window on the same data folder writes no such file.
+- If a file was damaged, Sinyal kept a copy of it in the data folder. "Delete leftover files" in Settings, Privacy lists those copies and deletes them after one question.
 
 ## Keys
 On a Mac use Cmd instead of Ctrl.
@@ -77,5 +78,6 @@ On a Mac use Cmd instead of Ctrl.
 - Tab and Shift+Tab: next and previous field, also out of the message fields.
 - Space: press the button that has the focus.
 - Arrow keys: move in lists, filters, tabs and between the parts of this page.
+- Ctrl+C in History: copy the selected entries. Shift or Ctrl with a click selects several.
 - Enter or Esc in a question: Cancel. Nothing is sent or deleted by Enter alone.
 - In the template list of Compose: type to search, Down to choose, Enter to insert, Esc to close.
