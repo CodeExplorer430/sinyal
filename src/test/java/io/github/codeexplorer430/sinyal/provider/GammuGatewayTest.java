@@ -136,6 +136,15 @@ class GammuGatewayTest {
         assertTrue(runner.commands.isEmpty());
     }
 
+    @Test
+    void removingTheProfileAlsoForgetsTheApproval() throws Exception {
+        var runner = new FakeRunner(new ProcessResult(0, "Written message with ID 1", true));
+        GammuGateway gateway = gateway(runner, true);
+        secrets.clearProfile(profile.id());
+        assertEquals(DeliveryStatus.UNAVAILABLE, gateway.send(request(profile)).status());
+        assertTrue(runner.commands.isEmpty());
+    }
+
     /** TEST-06: exit 0 and "Written message" prove nothing when Gammu stopped reading before the end of the text. */
     @Test
     void aTextThatWasOnlyPartlyHandedOverIsUnknown() throws Exception {
