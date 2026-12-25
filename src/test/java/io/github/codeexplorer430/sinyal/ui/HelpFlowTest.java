@@ -13,7 +13,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
@@ -279,9 +281,26 @@ class HelpFlowTest {
         }), "the title of the page is in sight");
     }
 
+    /** Behind another window the page is surely not laid out yet when the part asks for the focus. */
+    @Test
+    void theFocusGoesToThePartAlsoBeforeThePageWasDrawn() throws Exception {
+        Stage other = FxSupport.onFx(() -> {
+            Stage front = new Stage();
+            front.setScene(new Scene(new Group(), 50, 50));
+            front.show();
+            front.requestFocus();
+            return front;
+        });
+        assertTrue(FxSupport.waitFor(() -> !stage.isFocused()));
+        press(KeyCode.F1, false, false);
+        assertEquals("First steps", FxSupport.onFx(() -> ui.scene.getFocusOwner() instanceof TitledPane part ? part.getText() : "not a part"));
+        FxSupport.runFx(other::hide);
+    }
+
     /** The page says so under Keys. */
     @Test
     void arrowKeysMoveBetweenThePartsAndSpaceOpensOne() throws Exception {
+        assertTrue(FxSupport.waitFor(stage::isFocused), "JavaFX moves between the parts only in the active window");
         press(KeyCode.F1, false, false);
         assertEquals("First steps", openPart());
         press(KeyCode.DOWN, false, false);
