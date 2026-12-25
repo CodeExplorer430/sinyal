@@ -240,7 +240,7 @@ public final class AppContext implements AutoCloseable {
         settingsRepo.saveLater(prefs, profiles, e -> {
             String note = settingsRepo.protection().isEmpty()
                     ? "Settings could not be saved to disk. They will apply for this session only." : settingsRepo.protection();
-            if (!notices.contains(note)) {
+            if (notices.stream().noneMatch(n -> n.startsWith(note))) { // the one from the start may say more
                 notices.add(note);
             }
         });

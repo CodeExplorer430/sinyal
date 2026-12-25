@@ -307,16 +307,28 @@ class ConfigTest {
 
     /** R7: a wrong age limit must not quietly become one day, because that deletes history. */
     @Test
-    void aWrongHistoryAgeLimitGoesBackToTheDefaultAndSaysSo(@TempDir Path dir) throws IOException {
-        for (String days : new String[] {"0", "-5", "366", "30.7", "99999999999", "\"90\"", "true", "9e1"}) {
+    void anUnknownHistoryAgeLimitIsTheLongestOneAndSaysSo(@TempDir Path dir) throws IOException {
+        for (String days : new String[] {"0", "-5", "366", "30.7", "99999999999", "\"90\"", "true", "9e1", "null"}) {
             Files.writeString(dir.resolve("settings.json"), "{\"schema\":1,\"history\":{\"persist\":true,\"retentionDays\":" + days + "}}");
             Preferences prefs = new Preferences();
             SettingsRepository r = repo(dir);
             r.load(prefs, book());
-            assertEquals(Preferences.DEFAULT_RETENTION_DAYS, prefs.retentionDaysProperty().get(), days);
+            assertEquals(Preferences.MAX_RETENTION_DAYS, prefs.retentionDaysProperty().get(), days);
             assertTrue(prefs.persistHistoryProperty().get(), days);
-            assertTrue(r.notice().contains("30 days"), days + ": " + r.notice());
+            assertTrue(r.notice().contains("365 days"), days + ": " + r.notice());
         }
+        for (String unusable : new String[] {"{\"schema\":2}", "{ oops", "{\"schema\":1}", "{\"schema\":1,\"history\":7}"}) {
+            Files.writeString(dir.resolve("settings.json"), unusable);
+            Preferences prefs = new Preferences();
+            SettingsRepository r = repo(dir);
+            r.load(prefs, book());
+            assertEquals(Preferences.MAX_RETENTION_DAYS, prefs.retentionDaysProperty().get(), unusable);
+            assertTrue(r.notice().contains("365 days"), unusable + ": " + r.notice());
+        }
+        Files.deleteIfExists(dir.resolve("settings.json"));
+        Preferences first = new Preferences();
+        repo(dir).load(first, book());
+        assertEquals(Preferences.DEFAULT_RETENTION_DAYS, first.retentionDaysProperty().get(), "a first start");
         Files.writeString(dir.resolve("settings.json"), "{\"schema\":1,\"history\":{\"persist\":true,\"retentionDays\":365}}");
         Preferences prefs = new Preferences();
         repo(dir).load(prefs, book());

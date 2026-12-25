@@ -36,7 +36,7 @@ Message text; recipient numbers; provider credentials; settings and history file
 | A long profile name hides that the profile is live | Names wrap in the provider list, so the LIVE and "in use" marks stay visible (B2-08) | Holds in tests |
 | A failed package upgrade loses data | Settings live outside the package; tested with an upgrade that fails before and one that fails after unpacking (B2-09) | Holds in a container |
 
-| A reset or a wrong settings value deletes saved history | Only the Privacy tab changes saving or the age limit; a wrong age limit goes back to 30 days with a notice, not to the nearest number | Holds in tests, including a restart |
+| A reset or a wrong settings value deletes saved history | Only the Privacy tab changes saving or the age limit; an age limit that is wrong or cannot be read becomes the longest one, 365 days, with a notice: a shorter guess would delete | Holds in tests, including a restart |
 | A send uses another credential than the one the operator chose | One source per credential, never a fallback (ADR 0009) | Holds in tests |
 | The provider changes while a message is on its way | The provider in use is locked while a send runs, below the screens; turning live off always works | Holds in tests (success, exception, timeout) |
 | A deleted entry comes back | "Deleted" is said only when the disk confirms it; a failed write stays on screen until a retry works | Holds in tests |

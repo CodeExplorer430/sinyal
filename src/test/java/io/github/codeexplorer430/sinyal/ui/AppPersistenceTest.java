@@ -92,6 +92,23 @@ class AppPersistenceTest {
         assertEquals(newer, Files.readString(data.resolve("templates.json")));
     }
 
+    /** The limit in the file is unknown, so it must not be guessed short: that would delete. */
+    @Test
+    void savingTurnedOnWithUnusableSettingsDeletesNoHistory() throws Exception {
+        Files.writeString(data.resolve("settings.json"), "{\"schema\":2}");
+        var entries = java.util.stream.Stream.of(1, 100, 200).map(days -> "{\"id\":\"d" + days + "\",\"at\":\""
+                + UiFixture.NOW.minusSeconds(days * 86400L) + "\",\"provider\":\"P\",\"type\":\"SIMULATOR\",\"to\":\"+63•••••••567\","
+                + "\"segments\":1,\"status\":\"SIMULATED\"}").collect(java.util.stream.Collectors.joining(","));
+        Files.writeString(data.resolve("history.json"), "{\"schema\":1,\"entries\":[" + entries + "]}");
+        try (UiFixture ui = new UiFixture(data)) {
+            FxSupport.runFx(() -> ui.context.prefs().persistHistoryProperty().set(true));
+        }
+        String saved = Files.readString(data.resolve("history.json"));
+        for (String id : new String[] {"d1", "d100", "d200"}) {
+            assertTrue(saved.contains("\"" + id + "\""), saved);
+        }
+    }
+
     /** CODE-11: starting saves no settings, so the file stays as it is until the first change; then it is copied. */
     @Test
     void settingsWithAnUnusableProviderAreCopiedAtTheFirstChangeNotAtTheStart() throws Exception {

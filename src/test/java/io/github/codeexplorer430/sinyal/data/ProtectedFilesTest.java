@@ -19,6 +19,7 @@ import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.storage.FileOps;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
 import io.github.codeexplorer430.sinyal.storage.NioFileOps;
+import io.github.codeexplorer430.sinyal.storage.OrderedWriter;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -28,6 +29,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,10 +39,15 @@ class ProtectedFilesTest {
 
     /** Real files, except that no copy with ".corrupt-" in its name can be written. */
     private static FileOps noCopies() {
+        return noCopies(() -> { });
+    }
+
+    private static FileOps noCopies(Runnable beforeFailing) {
         NioFileOps real = new NioFileOps();
         return (FileOps) Proxy.newProxyInstance(FileOps.class.getClassLoader(), new Class<?>[] {FileOps.class},
                 (proxy, method, args) -> {
                     if ("writeAtomically".equals(method.getName()) && args[0].toString().contains(".corrupt-")) {
+                        beforeFailing.run();
                         throw new IOException("disk full");
                     }
                     try {
@@ -182,5 +190,90 @@ class ProtectedFilesTest {
             assertFalse(Files.readString(file).equals(text));
             Files.delete(copies(dir).get(0));
         }
+    }
+
+    /** A copy fails slowly while the user turns saving off and on again: the user gave the old file up. */
+    @Test
+    void aCopyThatFailsAfterTheUserDeletedTheFileProtectsNothing(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("h.json"), "{\"schema\":1,\"entries\":[42," + savedEntry("old", NOW, "+63•••••••567") + "]}");
+        CountDownLatch copying = new CountDownLatch(1);
+        CountDownLatch fail = new CountDownLatch(1);
+        FileOps ops = noCopies(() -> {
+            copying.countDown();
+            try {
+                fail.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        MutableClock clock = new MutableClock();
+        try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
+            HistoryBook h = new HistoryBook(new JsonFileStore(dir.resolve("h.json"), ops, clock, 1, w), clock, ids());
+            h.start(true, 30);
+            add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
+            assertTrue(copying.await(5, TimeUnit.SECONDS));
+            h.configure(false, 30);
+            h.configure(true, 30);
+            fail.countDown();
+            assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
+            assertEquals("", h.noticeProperty().get());
+        }
+        assertEquals(List.of(), saved(dir), "what was deleted is gone");
+    }
+
+    @Test
+    void anEarlierCopyIsNeverOverwritten(@TempDir Path dir) throws IOException {
+        Path earlier = dir.resolve("t.json.corrupt-" + NOW.toEpochMilli());
+        Files.writeString(earlier, "EARLIER");
+        Files.writeString(dir.resolve("t.json"), TWO_BAD_TEMPLATES);
+        TemplateBook book = new TemplateBook(file(dir, "t.json", new MutableClock()), ids());
+        book.load();
+        book.add("New", "text");
+        assertEquals("EARLIER", Files.readString(earlier));
+        assertEquals(TWO_BAD_TEMPLATES, Files.readString(dir.resolve(earlier.getFileName() + "-1")));
+        assertEquals(2, copies(dir).size());
+    }
+
+    /** Sinyal never writes more than the maximum, so somebody added them by hand. */
+    @Test
+    void templatesOverTheMaximumAreCopiedToo(@TempDir Path dir) throws IOException {
+        var list = new ArrayList<String>();
+        for (int i = 0; i < TemplateBook.MAX_TEMPLATES + 3; i++) {
+            list.add("{\"id\":\"i" + i + "\",\"name\":\"n" + i + "\",\"body\":\"b\"}");
+        }
+        String text = "{\"schema\":1,\"templates\":[" + String.join(",", list) + "]}";
+        Files.writeString(dir.resolve("t.json"), text);
+        TemplateBook book = new TemplateBook(file(dir, "t.json", new MutableClock()), ids());
+        book.load();
+        assertEquals(TemplateBook.MAX_TEMPLATES, book.items().size());
+        assertTrue(book.noticeProperty().get().startsWith("3 entries in t.json"), book.noticeProperty().get());
+        book.delete("i0", () -> { });
+        assertEquals(text, Files.readString(copies(dir).get(0)));
+    }
+
+    @Test
+    void anEntriesValueThatIsNoListCountsAndDeletingItIsAnnouncedUntilItIsCopied(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("h.json"), "{\"schema\":1,\"entries\":{\"id\":\"a\"}}");
+        MutableClock clock = new MutableClock();
+        HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        h.start(true, 30);
+        assertTrue(h.noticeProperty().get().startsWith("1 entry in h.json"), h.noticeProperty().get());
+        assertTrue(h.hiddenEntriesWarning().contains("h.json"), "nothing is copied yet");
+        add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
+        assertEquals(1, copies(dir).size());
+        assertEquals("", h.hiddenEntriesWarning());
+    }
+
+    /** The question names saved entries only. */
+    @Test
+    void entriesOfThisSessionDoNotCountAsSaved(@TempDir Path dir) {
+        MutableClock clock = new MutableClock();
+        HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        h.start(false, 30);
+        add(h, NOW.minus(Duration.ofDays(20)), ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
+        h.configure(true, 30);
+        assertEquals(0, h.savedOlderThan(7));
+        add(h, NOW.minus(Duration.ofDays(20)), ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
+        assertEquals(1, h.savedOlderThan(7));
     }
 }

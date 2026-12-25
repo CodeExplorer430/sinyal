@@ -52,7 +52,7 @@ public final class NioFileOps implements FileOps {
 
     @Override
     public void moveAside(Path file, Path destination) throws IOException {
-        Files.move(file, destination, StandardCopyOption.REPLACE_EXISTING);
+        Files.move(file, destination);
     }
 
     @Override

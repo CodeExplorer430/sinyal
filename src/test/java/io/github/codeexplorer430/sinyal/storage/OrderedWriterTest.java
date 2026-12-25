@@ -357,4 +357,23 @@ class OrderedWriterTest {
         }
         assertEquals(newer, Files.readString(dir.resolve("f.json")));
     }
+
+    /** A save may replace the deletion in the queue. It must then be allowed to write over the file that was to go. */
+    @Test
+    void aSaveRightAfterAnExplicitDeletionReplacesAProtectedFile(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("f.json"), "{\"schema\":2}");
+        GatedOps ops = new GatedOps();
+        try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
+            JsonFileStore s = store(dir, ops, w);
+            s.load();
+            new JsonFileStore(dir.resolve("other.json"), ops, CLOCK, 1, w).saveLater(json("busy"), e -> { });
+            assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+            s.deleteLater(() -> { }, e -> { });
+            s.saveLater(json("NEW"), e -> { });
+            ops.release.countDown();
+            assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
+        }
+        assertFalse(ops.log.contains("delete"), "the save took its place: " + ops.log);
+        assertTrue(Files.readString(dir.resolve("f.json")).contains("\"NEW\""));
+    }
 }
