@@ -3,7 +3,7 @@
 ## What is stored, where
 | Data | Default | If you opt in | Never |
 |---|---|---|---|
-| Settings (theme, motion, profiles without secrets) | user data folder, `settings.json` | | secrets, selection, live mode |
+| Settings (theme, motion, text size, history settings, profiles without secrets, and the internal id of the provider a send was last started with) | user data folder, `settings.json` | | secrets, live mode, which provider is selected |
 | Templates | `templates.json`, plain text (do not put secrets in them) | | |
 | History | memory only, gone when Sinyal closes | `history.json`: an internal id, the time, provider name and type, **masked** number, number of parts and result, for 1-365 days then deleted, also while Sinyal stays open. Only sends made **after** you turn it on; earlier ones of the session are not added | full number, message text, credentials, raw provider replies |
 | Secrets | session memory only | a boolean "read from environment" (the variable name is derived, never typed). Saved with it, the typed value is wiped | disk, logs, history, URLs |
@@ -15,6 +15,8 @@ No accounts, no usage tracking, no sync. The Overview page counts your own histo
 Each saved entry holds exactly those seven facts. The internal id is random and only tells entries apart; the type says which kind of provider it was, for example Twilio or the simulator.
 
 You can delete one history entry, clear all (with confirmation), or switch persistence off (which deletes the file; this session's entries stay on screen until you close Sinyal and are not saved if you turn it on again). If a `history.json` is found while saving is off, Sinyal says so and leaves it alone. Turning saving on uses it again and deletes entries older than the limit in use; the notice names that limit. Clearing with saving off names such a file too. Choosing a shorter age limit first says how many saved entries that deletes and asks; later, entries that reach the limit go without a question. "Deleted" appears once the file on disk is changed; if that fails, a notice says so and Sinyal tries again.
+
+The id of the provider last used is there so that Compose can offer that provider after a start. Sinyal still starts in the simulator, and accepting the offer only selects the provider. Choosing a provider without sending saves nothing about it. Removing the provider or "Reset appearance and providers" deletes the id.
 
 "Reset appearance and providers" (Settings, General) leaves history, its settings and templates alone. "Forget credentials" (Settings, Privacy) wipes typed credentials, saved or not, but cannot unset an environment variable. Java may keep copies of text in memory for a while, so no complete erasure is promised.
 

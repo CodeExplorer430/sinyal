@@ -16,6 +16,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -30,6 +32,7 @@ public final class ProfileBook {
 
     private final ObservableList<ProviderProfile> profiles = FXCollections.observableArrayList();
     private final ReadOnlyObjectWrapper<ProviderProfile> selected = new ReadOnlyObjectWrapper<>();
+    private final ReadOnlyStringWrapper lastUsed = new ReadOnlyStringWrapper("");
     private final Supplier<String> ids;
     private final Map<String, Integer> revisions = new HashMap<>();
     private final java.util.Set<String> needsSetup = new java.util.HashSet<>();
@@ -68,6 +71,16 @@ public final class ProfileBook {
         return selected.get();
     }
 
+    /** Id of the provider profile a send was last started with, or empty. A suggestion after the next start, never a selection. */
+    public ReadOnlyStringProperty lastUsedProperty() {
+        return lastUsed.getReadOnlyProperty();
+    }
+
+    /** Ignores the simulator and ids that are not in the book. */
+    public void markUsed(String id) {
+        find(id).filter(p -> !p.type().isSimulated()).ifPresent(p -> lastUsed.set(id));
+    }
+
     public int revision() {
         return revision;
     }
@@ -96,6 +109,7 @@ public final class ProfileBook {
         ProviderProfile simulator = ProviderProfile.simulator(SimulatorScenario.SUCCESS);
         profiles.setAll(simulator);
         needsSetup.clear();
+        lastUsed.set("");
         selected.set(simulator);
         revisions.replaceAll((id, n) -> n + 1);
         revision++;
@@ -149,6 +163,9 @@ public final class ProfileBook {
         }
         if (selected.get().id().equals(id) && sending.getAsBoolean()) {
             return ValidationResult.fail(BUSY);
+        }
+        if (lastUsed.get().equals(id)) {
+            lastUsed.set("");
         }
         profiles.remove(target);
         touch(id);

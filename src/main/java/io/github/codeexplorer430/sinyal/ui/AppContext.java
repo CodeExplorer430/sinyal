@@ -236,6 +236,7 @@ public final class AppContext implements AutoCloseable {
             }
             save.run();
         });
+        profiles.lastUsedProperty().addListener((o, a, b) -> save.run());
         if (writer == null) {
             templates.items().addListener((javafx.collections.ListChangeListener<Template>) c -> closing.changedInMemory("templates"));
         }

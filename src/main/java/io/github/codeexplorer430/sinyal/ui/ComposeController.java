@@ -96,6 +96,8 @@ public final class ComposeController {
         TabKey.leaves(bodyArea);
         rulerHost.getChildren().add(ruler);
         ladderHost.getChildren().add(ladder);
+        var parts = ((VBox) modeBand.getParent()).getChildren();
+        parts.add(parts.indexOf(modeBand) + 1, new LastUsedOffer(context));
         buildFacts();
         picker = new TemplatePicker(context.templates());
         picker.onChoose(this::insertTemplate);
@@ -329,6 +331,7 @@ public final class ComposeController {
             refused(request, e.getMessage());
             return;
         }
+        context.profiles().markUsed(request.profile().id());
         boolean live = context.currentSend().isLive();
         progress.setProgress(javafx.scene.control.ProgressIndicator.INDETERMINATE_PROGRESS);
         progress.setAccessibleText(live ? recallNote.getText() : "Simulating the send.");

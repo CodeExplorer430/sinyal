@@ -7,6 +7,7 @@ Sinyal starts with the local simulator. Nothing leaves this device until you set
 3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works.
 4. Press "Use this provider". Under "Allowed destinations" add each number you may send to.
 5. Press "Enable live sending…". If something is missing, Sinyal names it. You are asked again before every message.
+After a restart Sinyal is in the simulator again. Compose then offers the provider you last sent with; accepting only selects it.
 Live sending and the allowed numbers last for this session at most. They are also gone when you switch providers, edit the one in use, remove any, or forget credentials.
 Passwords and tokens stay in memory until you close Sinyal. Instead of typing one, you can let Sinyal read it from the environment variable that the form names. Set the variable before you start Sinyal.
 
