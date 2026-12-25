@@ -99,6 +99,33 @@ class ProcessTrustTest {
         assertThrows(ProcessTrust.Untrusted.class, () -> trust.verify("p-2", linkExe.toString(), ""), "link now points elsewhere");
     }
 
+    /** TEST-07: size and time are easy to fake, so the content decides, for the program and for its config. */
+    @Test
+    void anotherContentOfTheSameSizeAndTimeEndsTheApproval() throws Exception {
+        for (Path file : List.of(exe, cfg)) {
+            trust.approve("p-1", exe.toString(), cfg.toString());
+            var time = Files.getLastModifiedTime(file);
+            String before = Files.readString(file);
+            Files.writeString(file, "X" + before.substring(1));
+            Files.setLastModifiedTime(file, time);
+            assertThrows(ProcessTrust.Untrusted.class, () -> trust.verify("p-1", exe.toString(), cfg.toString()), file.getFileName().toString());
+            Files.writeString(file, before);
+            Files.setLastModifiedTime(file, time);
+            trust.verify("p-1", exe.toString(), cfg.toString()); // proof that nothing else had changed
+        }
+    }
+
+    /** TEST-07 */
+    @Test
+    void aConfigAboveOneMegabyteIsNotRead() throws Exception {
+        try (var channel = java.nio.channels.FileChannel.open(cfg, java.nio.file.StandardOpenOption.WRITE)) {
+            channel.write(java.nio.ByteBuffer.wrap(new byte[] {'#'}), 1024 * 1024); // one byte over
+        }
+        var e = assertThrows(ProcessTrust.Untrusted.class, () -> trust.approve("p-1", exe.toString(), cfg.toString()));
+        assertTrue(e.getMessage().contains("larger"), e.getMessage());
+        trust.approve("p-1", exe.toString(), "");
+    }
+
     @Test
     void refusesUnsafePermissionsRelativePathsAndNonFiles() throws Exception {
         if (TestPermissions.POSIX) {

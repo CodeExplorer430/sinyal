@@ -44,11 +44,11 @@ class InteractionFlowTest {
         ui = new UiFixture(data, true);
         ui.allowLive = true;
         twilio = FxSupport.onFx(() -> {
-            var p = ui.context.profiles().add(ProviderType.TWILIO, "Twilio test").value();
+            var p = ui.twilio("Twilio test");
             ui.context.selectProfile(p.id());
-            ui.context.liveMode().arm(ui.context.profiles().find(p.id()).orElseThrow());
-            ui.context.liveMode().allowDestination(ui.context.profiles().find(p.id()).orElseThrow(), E164);
-            return ui.context.profiles().find(p.id()).orElseThrow();
+            ui.arm(p);
+            ui.context.liveMode().allowDestination(p, E164);
+            return p;
         });
         ui.show(1040, 720);
         FxSupport.runFx(() -> {

@@ -11,6 +11,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import javafx.beans.property.IntegerProperty;
@@ -31,6 +32,7 @@ public final class LiveMode {
     private final IntegerProperty allowListVersion = new SimpleIntegerProperty();
     private final ToIntFunction<String> revisions;
     private final Predicate<ProviderType> available;
+    private final Function<ProviderProfile, List<String>> problems;
     private final DestinationAllowList allowList = new DestinationAllowList();
     private final Map<String, String> issued = new HashMap<>();
     private int armedRevision;
@@ -39,14 +41,17 @@ public final class LiveMode {
     /**
      * @param revisions current revision of a profile id; a changed revision means the profile was edited
      * @param available whether this build has a gateway for a provider type
+     * @param problems what a profile still lacks, in words for the operator; empty when it is complete
      */
-    public LiveMode(ToIntFunction<String> revisions, Predicate<ProviderType> available) {
+    public LiveMode(ToIntFunction<String> revisions, Predicate<ProviderType> available,
+                    Function<ProviderProfile, List<String>> problems) {
         this.revisions = revisions;
         this.available = available;
+        this.problems = problems;
     }
 
     public LiveMode() {
-        this(id -> 0, type -> true);
+        this(id -> 0, type -> true, profile -> List.of());
     }
 
     public ReadOnlyStringProperty armedProfileIdProperty() {
@@ -58,10 +63,14 @@ public final class LiveMode {
         return allowListVersion;
     }
 
-    /** Why this profile can never be armed as it is, or null. */
+    /** Why this profile cannot be armed as it is, or null. */
     public String refusal(ProviderProfile profile) {
         if (!available.test(profile.type())) {
             return "This is a simulation-only build, so live sending cannot be turned on.";
+        }
+        List<String> missing = problems.apply(profile);
+        if (!missing.isEmpty()) {
+            return "\"" + profile.alias() + "\" is not ready yet. Fix this in Settings, SMS providers:\n" + String.join("\n", missing);
         }
         String base = profile.settings().getOrDefault("baseUrl", "");
         return base.isEmpty() ? null : EndpointPolicy.problem(base);

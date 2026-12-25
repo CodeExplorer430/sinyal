@@ -60,7 +60,7 @@ class PendingSendFlowTest {
     private void arm(ProviderProfile p) throws Exception {
         FxSupport.runFx(() -> {
             ui.context.selectProfile(p.id());
-            ui.context.liveMode().arm(p);
+            ui.arm(p);
             ui.context.liveMode().allowDestination(p, A);
             ui.context.liveMode().allowDestination(p, B);
         });
@@ -130,6 +130,16 @@ class PendingSendFlowTest {
         assertTrue(send(A, "Hello").contains(WARNING), "simulating the same text settles nothing");
         ui.dialogs.answer = false;
         assertTrue(send(A, "Hello").contains(WARNING), "nor does a refused repeat");
+    }
+
+    /** TEST-11: only an unknown result is one; a warning on every repeat would soon be ignored. */
+    @ParameterizedTest
+    @EnumSource(value = DeliveryStatus.class, names = {"ACCEPTED", "QUEUED", "REJECTED", "UNAVAILABLE"})
+    void aClearResultIsNotRememberedAsUncertain(DeliveryStatus status) throws Exception {
+        answer(status);
+        send(A, "Hello");
+        ui.dialogs.answer = false;
+        assertFalse(send(A, "Hello").contains(WARNING));
     }
 
     @Test

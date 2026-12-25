@@ -9,7 +9,6 @@ import io.github.codeexplorer430.sinyal.config.Theme;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import java.nio.file.Path;
-import java.util.Map;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -92,26 +91,28 @@ class AppFlowTest {
 
     @Test
     void liveSendIsRefusedUntilArmedAndTheGatewayIsNeverReached() throws Exception {
+        ui.allowLive = true; // a call would be counted, not refused by the fixture
         FxSupport.runFx(() -> {
-            var p = ui.context.profiles().add(ProviderType.TWILIO, "Twilio test").value();
-            ui.context.profiles().replace(new ProviderProfile(p.id(), p.alias(), p.type(),
-                    Map.of("accountSid", "AC" + "0".repeat(32), "from", "+15005550006")));
-            ui.context.selectProfile(p.id());
+            ui.context.selectProfile(ui.twilio("Twilio test").id());
         });
         fill("09171234567", "Should not leave");
+        assertTrue(FxSupport.onFx(() -> ui.node0("sendButton").isDisabled()));
+        assertTrue(FxSupport.onFx(() -> ui.node0("blockedReason").isVisible()
+                && ((Label) ui.node0("blockedReason")).getText().contains("Live sending is off")));
         ui.click("sendButton");
-        // Not armed: either a confirmation was asked and the service refused, or the UI refused first. Never a gateway call.
-        Thread.sleep(300);
+        assertFalse(FxSupport.onFx(() -> ui.context.sendingProperty().get()), "nothing was started");
+        assertEquals(0, ui.liveCalls.get());
         assertEquals(0, ui.simulatorCalls.get());
-        assertTrue(FxSupport.onFx(() -> ui.context.history().entries().stream().noneMatch(e -> e.status().name().equals("ACCEPTED"))));
+        assertEquals(java.util.List.of(), ui.dialogs.asked);
+        assertTrue(FxSupport.onFx(() -> ui.context.history().entries().isEmpty()));
     }
 
     @Test
     void changingProviderSwitchesLiveModeOff() throws Exception {
         FxSupport.runFx(() -> {
-            var p = ui.context.profiles().add(ProviderType.TWILIO, "Twilio test").value();
+            var p = ui.twilio("Twilio test");
             ui.context.selectProfile(p.id());
-            ui.context.liveMode().arm(p);
+            ui.arm(p);
             assertTrue(ui.context.liveMode().isArmedFor(p));
             ui.context.selectProfile(ProviderProfile.SIMULATOR_ID);
             assertFalse(ui.context.liveMode().isArmedFor(p));

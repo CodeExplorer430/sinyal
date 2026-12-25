@@ -197,6 +197,22 @@ class ConfigTest {
         assertTrue(ProviderSchema.validate(ProviderType.JASMIN, Map.of("baseUrl", "http://127.0.0.1:1401", "username", "foo")).isEmpty());
     }
 
+    /** UI-12: a saved profile is not ready before its server is trusted; an edit that still has to be saved is not asked for that. */
+    @Test
+    void checkSettingsNamesAServerThatIsNotTrustedYet() {
+        ProfileBook b = book();
+        SecretStore secrets = new SecretStore(n -> null);
+        var p = b.add(ProviderType.ANDROID_GATEWAY, "Phone").value();
+        ProviderProfile saved = new ProviderProfile(p.id(), p.alias(), p.type(), Map.of("baseUrl", "https://10.0.0.2:8080", "username", "me"));
+        b.replace(saved);
+        secrets.put(p.id(), "password", "synthetic".toCharArray());
+        List<String> problems = new ProfileDraft(saved, b.revision()).validate(b, secrets);
+        assertEquals(1, problems.size(), problems.toString());
+        assertTrue(problems.get(0).contains("not trusted"), problems.toString());
+        secrets.trustOrigin(saved);
+        assertEquals(List.of(), new ProfileDraft(saved, b.revision()).validate(b, secrets));
+    }
+
     /** PROV-03: the characters, the length and the number of digits come from Twilio's own pages (docs/providers.md). */
     @Test
     void twilioSendersMayBeNumbersNamesShortCodesOrAServiceSid() {

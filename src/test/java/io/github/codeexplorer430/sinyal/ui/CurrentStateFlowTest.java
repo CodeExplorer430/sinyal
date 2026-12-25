@@ -71,7 +71,7 @@ class CurrentStateFlowTest {
         ProviderProfile p = twilio();
         FxSupport.runFx(() -> {
             ui.context.selectProfile(p.id());
-            ui.context.liveMode().arm(p);
+            ui.arm(p);
         });
         assertTrue(text("advancedFacts").contains("Profiles: 2") && text("advancedFacts").contains("ON for this session"), text("advancedFacts"));
         ui.theme(Theme.DARK);

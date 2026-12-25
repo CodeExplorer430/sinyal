@@ -6,11 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
-import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
-import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.provider.SimulatorScenario;
 import java.nio.file.Path;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -75,13 +72,9 @@ class OutcomeFlowTest {
 
     private void useLive() throws Exception {
         FxSupport.runFx(() -> {
-            var added = ui.context.profiles().add(ProviderType.TWILIO, "Twilio test").value();
-            var p = new ProviderProfile(added.id(), added.alias(), added.type(),
-                    Map.of("accountSid", "AC" + "0".repeat(32), "from", "+15005550006"));
-            ui.context.profiles().replace(p);
-            ui.secrets.put(p.id(), "authToken", "synthetic".toCharArray());
+            var p = ui.twilio("Twilio test");
             ui.context.selectProfile(p.id());
-            ui.context.liveMode().arm(p);
+            ui.arm(p);
             ui.context.liveMode().allowDestination(p, E164);
         });
     }

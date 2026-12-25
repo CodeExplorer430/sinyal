@@ -35,9 +35,9 @@ class LiveSafetyFlowTest {
     void open() throws Exception {
         ui = new UiFixture(data);
         twilio = FxSupport.onFx(() -> {
-            var p = ui.context.profiles().add(ProviderType.TWILIO, "Twilio test").value();
+            var p = ui.twilio("Twilio test");
             ui.context.selectProfile(p.id());
-            return ui.context.profiles().find(p.id()).orElseThrow();
+            return p;
         });
         ui.show(1040, 720);
     }
@@ -109,7 +109,7 @@ class LiveSafetyFlowTest {
         ui.allowLive = true;
         compose("09171234567", "Hello");
         assertBlocked("Live sending is off");
-        FxSupport.runFx(() -> ui.context.liveMode().arm(twilio));
+        FxSupport.runFx(() -> ui.arm(twilio));
         assertBlocked("not on your allowed");
         ui.click("sendButton");
         assertEquals(0, ui.liveCalls.get());
@@ -143,7 +143,7 @@ class LiveSafetyFlowTest {
     void theServiceStillRefusesABlockedNumberWhateverTheScreenShows() throws Exception {
         ui.allowLive = true;
         FxSupport.runFx(() -> {
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
             var to = io.github.codeexplorer430.sinyal.domain.PhoneNumber.parse(E164).value();
             var request = new io.github.codeexplorer430.sinyal.domain.SendRequest(to, "Hi",
                     io.github.codeexplorer430.sinyal.domain.SegmentEstimator.estimate("Hi"), twilio, UiFixture.NOW);
@@ -156,7 +156,7 @@ class LiveSafetyFlowTest {
 
     @Test
     void theReasonLinksToTheAllowedDestinationsPanel() throws Exception {
-        FxSupport.runFx(() -> ui.context.liveMode().arm(twilio));
+        FxSupport.runFx(() -> ui.arm(twilio));
         compose("09171234567", "Hello");
         ui.click("allowLink");
         assertEquals(Destination.SETTINGS, FxSupport.onFx(() -> ui.context.destinationProperty().get()));
@@ -168,7 +168,7 @@ class LiveSafetyFlowTest {
     void aTwinOfTheMaskedNumberIsPointedOut() throws Exception {
         ui.dialogs.answer = false;
         FxSupport.runFx(() -> {
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
             ui.context.liveMode().allowDestination(twilio, E164);
         });
         compose("09171234567", "Hello");
@@ -186,7 +186,7 @@ class LiveSafetyFlowTest {
             ui.context.profiles().replace(new ProviderProfile(twilio.id(), twilio.alias(), twilio.type(),
                     java.util.Map.of("accountSid", "AC" + "0".repeat(32), "from", "+15005550006")));
             ProviderProfile now = ui.context.profiles().selected();
-            ui.context.liveMode().arm(now);
+            ui.arm(now);
             var draft = new io.github.codeexplorer430.sinyal.config.ProfileDraft(now, ui.context.profiles().revision());
             draft.setSecret("authToken", "synthetic".toCharArray());
             draft.save(ui.context.profiles(), ui.context.secrets());
@@ -200,7 +200,7 @@ class LiveSafetyFlowTest {
     @Test
     void appearanceAndHistorySettingsLeaveLiveSendingAlone() throws Exception {
         FxSupport.runFx(() -> {
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
             ui.context.prefs().themeProperty().set(io.github.codeexplorer430.sinyal.config.Theme.DARK);
             ui.context.prefs().largeTextProperty().set(true);
             ui.context.prefs().motionProperty().set(io.github.codeexplorer430.sinyal.config.MotionPreference.FULL);
@@ -215,7 +215,7 @@ class LiveSafetyFlowTest {
     void cancellingTheConfirmationSendsNothingAndRecordsNothing() throws Exception {
         ui.allowLive = true;
         FxSupport.runFx(() -> {
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
             ui.context.liveMode().allowDestination(twilio, E164);
         });
         ui.dialogs.answer = false;
@@ -233,7 +233,7 @@ class LiveSafetyFlowTest {
     void confirmedSendReachesTheGatewayOnceAndTheAuthorizationIsSpent() throws Exception {
         ui.allowLive = true;
         FxSupport.runFx(() -> {
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
             ui.context.liveMode().allowDestination(twilio, E164);
         });
         compose("09171234567", "Hello");
@@ -258,7 +258,7 @@ class LiveSafetyFlowTest {
                 ui.context.selectProfile(p.id());
                 ui.secrets.put(p.id(), "password", "synthetic".toCharArray());
                 ui.secrets.trustOrigin(p);
-                ui.context.liveMode().arm(p);
+                ui.arm(p);
                 ui.context.liveMode().allowDestination(p, E164);
             });
             ui.show(1040, 720);
@@ -290,7 +290,7 @@ class LiveSafetyFlowTest {
     @Test
     void editingTheProviderEmptiesTheListAndTurnsLiveOff() throws Exception {
         FxSupport.runFx(() -> {
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
             ui.context.liveMode().allowDestination(twilio, E164);
             ui.context.profiles().replace(new ProviderProfile(twilio.id(), "Twilio renamed", twilio.type(), twilio.settings()));
         });

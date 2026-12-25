@@ -280,6 +280,7 @@ final class ProfileForm extends VBox {
     private void validate() {
         List<String> problems = draft.validate(context.profiles(), context.secrets());
         feedback.getChildren().clear();
+        addTrustNotices(draft.base()); // the list may ask for the button in there
         if (problems.isEmpty()) {
             feedback.getChildren().add(new Banner(Banner.Tone.OK, "Settings look complete",
                     "These are local checks only. Sinyal has not contacted the provider, so the address, credentials and "

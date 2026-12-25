@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import org.junit.jupiter.api.Test;
 
 class LiveModeTest {
@@ -24,6 +25,7 @@ class LiveModeTest {
             Map.of("accountSid", "AC" + "0".repeat(32), "from", "+15005550006"));
 
     private static final String PH = "09171234567";
+    private static final String E164 = "+639171234567";
 
     private static SendRequest plain(ProviderProfile p, String number, String body) {
         return new SendRequest(PhoneNumber.parse(number).value(), body, SegmentEstimator.estimate(body), p, Instant.EPOCH);
@@ -145,10 +147,51 @@ class LiveModeTest {
         assertEquals(0, calls.get());
     }
 
+    // TEST-05: one change at a time, so each of these fails when that one step no longer protects.
+
+    @Test
+    void turningLiveOffAndOnAgainLeavesNoAllowedDestination() {
+        LiveMode mode = new LiveMode();
+        mode.arm(TWILIO);
+        mode.allowDestination(TWILIO, E164);
+        mode.disarm();
+        mode.arm(TWILIO);
+        assertEquals(List.of(), mode.allowedDestinations(TWILIO));
+    }
+
+    @Test
+    void anyChangeOfTheListCancelsAnOpenConfirmation() {
+        List<BiConsumer<LiveMode, String>> changes = List.of(
+                (mode, other) -> mode.allowDestination(TWILIO, other),
+                (mode, other) -> mode.removeDestination(TWILIO, other));
+        for (var change : changes) {
+            AtomicInteger calls = new AtomicInteger();
+            LiveMode mode = new LiveMode();
+            SendRequest open = confirmed(mode, TWILIO, PH, "Hi");
+            change.accept(mode, "+639170000001"); // the number of the request stays allowed
+            assertEquals(List.of(E164), mode.allowedDestinations(TWILIO).stream().filter(E164::equals).toList());
+            try (SendService service = new SendService(countingRegistry(calls), mode)) {
+                assertEquals(DeliveryStatus.UNAVAILABLE, service.sendNow(open).status());
+            }
+            assertEquals(0, calls.get());
+        }
+    }
+
+    /** The list is left empty: filling it would cancel the confirmation too and hide what is tested here. */
+    @Test
+    void turningLiveOffAndOnAgainCancelsAnOpenConfirmation() {
+        LiveMode mode = new LiveMode();
+        SendRequest open = confirmed(mode, TWILIO, PH, "Hi");
+        mode.disarm();
+        mode.arm(TWILIO);
+        String refusal = mode.admit(open);
+        assertTrue(refusal != null && refusal.contains("not confirmed"), "refused before the empty list is even looked at: " + refusal);
+    }
+
     @Test
     void editingTheProfileRevokesArmingApprovalsAndTheAllowList() {
         int[] revision = {1};
-        LiveMode mode = new LiveMode(id -> revision[0], type -> true);
+        LiveMode mode = new LiveMode(id -> revision[0], type -> true, p -> List.of());
         SendRequest r = confirmed(mode, TWILIO, PH, "Hi");
         revision[0]++;
         assertFalse(mode.isArmedFor(TWILIO));

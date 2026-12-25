@@ -9,6 +9,7 @@ import io.github.codeexplorer430.sinyal.data.TemplateBook;
 import io.github.codeexplorer430.sinyal.net.JdkHttpTransport;
 import io.github.codeexplorer430.sinyal.net.SystemProcessRunner;
 import io.github.codeexplorer430.sinyal.provider.LiveMode;
+import io.github.codeexplorer430.sinyal.provider.ProfileCheck;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderRegistry;
 import io.github.codeexplorer430.sinyal.provider.SecretStore;
@@ -85,7 +86,8 @@ public final class AppContext implements AutoCloseable {
         this.registry = registry;
         this.secrets = secrets;
         this.dialogs = dialogs;
-        this.liveMode = new LiveMode(profiles::revisionOf, type -> registry.availability(type).available());
+        this.liveMode = new LiveMode(profiles::revisionOf, type -> registry.availability(type).available(),
+                profile -> ProfileCheck.problems(profile, secrets));
         this.sendService = new SendService(registry, liveMode);
         OrderedWriter writer = null;
         JsonFileStore settingsFile = null;

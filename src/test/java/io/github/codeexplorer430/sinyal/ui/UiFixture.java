@@ -6,8 +6,10 @@ import io.github.codeexplorer430.sinyal.config.Theme;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
 import io.github.codeexplorer430.sinyal.provider.AndroidGateway;
+import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderRegistry;
+import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.provider.SecretStore;
 import io.github.codeexplorer430.sinyal.provider.SimulatorGateway;
@@ -113,6 +115,25 @@ final class UiFixture implements AutoCloseable {
         FxSupport.requireDisplay();
         context = FxSupport.onFx(() -> new AppContext(dataDir, clock(), registry, secrets,
                 realDialogs ? new FxDialogs() : dialogs));
+    }
+
+    /** A Twilio profile with valid, synthetic settings. {@link #arm} adds the credential. FX thread. */
+    ProviderProfile twilio(String alias) {
+        var added = context.profiles().add(ProviderType.TWILIO, alias).value();
+        var p = new ProviderProfile(added.id(), added.alias(), added.type(),
+                Map.of("accountSid", "AC" + "0".repeat(32), "from", "+15005550006"));
+        context.profiles().replace(p);
+        return p;
+    }
+
+    /** Turns live sending on for the profile in use, after filling in synthetic credentials it still lacks. FX thread. */
+    void arm(ProviderProfile p) {
+        for (ProviderField field : ProviderSchema.fields(p.type())) {
+            if (field.secret() && !secrets.isPresent(p, field)) {
+                secrets.put(p.id(), field.key(), "synthetic".toCharArray());
+            }
+        }
+        context.liveMode().arm(p);
     }
 
     private Clock clock() {

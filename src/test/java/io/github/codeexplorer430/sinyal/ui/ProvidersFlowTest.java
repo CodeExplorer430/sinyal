@@ -90,10 +90,49 @@ class ProvidersFlowTest {
         }));
     }
 
+    /** UI-12: the live switch refuses with the list that "Check settings" shows, on both screens and below them. */
+    @Test
+    void liveStaysOffWhileTheProfileIsIncompleteAndTheReasonNamesWhatIsMissing() throws Exception {
+        ui.click("useProfileButton");
+        ui.click("liveProfileButton");
+        assertRefused("Account SID is required.", "Auth Token is not set.");
+        type("field-accountSid", "AC" + "a".repeat(32));
+        type("field-from", "Sinyal");
+        ui.click("saveProfileButton");
+        ui.click("liveProfileButton");
+        String refusal = assertRefused("Auth Token is not set.");
+        assertFalse(refusal.contains("Account SID"), refusal);
+
+        ui.click("validateProfileButton");
+        String check = FxSupport.onFx(() -> ui.scene.getRoot().lookupAll(".banner.danger").iterator().next().getAccessibleText());
+        assertTrue(refusal.lines().filter(line -> line.contains("Auth Token")).allMatch(check::contains), check + "\n" + refusal);
+
+        ui.go(Destination.COMPOSE);
+        ui.click("modeLink");
+        assertRefused("Auth Token is not set.");
+        ProviderProfile now = ui.context.profiles().selected();
+        FxSupport.runFx(() -> org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> ui.context.liveMode().arm(now)));
+
+        ui.secrets.put(now.id(), "authToken", SECRET.toCharArray());
+        ui.click("modeLink");
+        assertTrue(ui.context.liveMode().isArmedFor(now), "complete, and the question was answered with yes");
+    }
+
+    private String assertRefused(String... reasons) throws Exception {
+        String last = ui.dialogs.asked.get(ui.dialogs.asked.size() - 1);
+        assertTrue(last.startsWith("INFO Live sending cannot be turned on"), last);
+        for (String reason : reasons) {
+            assertTrue(last.contains(reason), last);
+        }
+        assertEquals("", FxSupport.onFx(() -> ui.context.liveMode().armedProfileIdProperty().get()));
+        return last;
+    }
+
     @Test
     void useThenEnableLiveAsksAndSwitchingBackTurnsItOff() throws Exception {
         type("field-accountSid", "AC" + "a".repeat(32));
         type("field-from", "+15005550006");
+        type("secret-authToken", SECRET);
         ui.click("saveProfileButton");
         ui.click("useProfileButton");
         assertEquals(twilio.id(), ui.context.profiles().selected().id());

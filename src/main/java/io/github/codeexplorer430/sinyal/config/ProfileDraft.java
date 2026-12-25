@@ -1,5 +1,6 @@
 package io.github.codeexplorer430.sinyal.config;
 
+import io.github.codeexplorer430.sinyal.provider.ProfileCheck;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
@@ -74,24 +75,15 @@ public final class ProfileDraft {
         return !alias.strip().equals(base.alias()) || !normalized().equals(base.settings()) || !secrets.isEmpty();
     }
 
-    /** Local checks only: shapes and required fields. No network, no credential test. */
+    /** Local checks only: shapes, required fields and, once saved, trust and approval. No network, no credential test. */
     public List<String> validate(ProfileBook book, SecretStore store) {
         List<String> problems = new ArrayList<>();
         String aliasProblem = book.checkAlias(alias, base.id());
         if (aliasProblem != null) {
             problems.add(aliasProblem);
         }
-        problems.addAll(ProviderSchema.validate(base.type(), normalized()));
-        for (ProviderField field : ProviderSchema.fields(base.type())) {
-            if (field.secret() && usesEnvironment(field)) {
-                if (store.isVariableMissing(base, field)) {
-                    problems.add(field.label() + ": the environment variable " + field.envName(base.id())
-                            + " is not set. Set it and restart Sinyal, or type a value instead.");
-                }
-            } else if (field.secret() && !secrets.containsKey(field.key()) && !store.hasStored(base.id(), field.key())) {
-                problems.add(field.label() + " is not set. Enter it, or choose the environment variable option.");
-            }
-        }
+        problems.addAll(isDirty() ? ProfileCheck.incomplete(base, normalized(), store, secrets::containsKey)
+                : ProfileCheck.problems(base, store));
         return problems;
     }
 

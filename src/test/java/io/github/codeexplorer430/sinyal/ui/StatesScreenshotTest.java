@@ -85,7 +85,7 @@ class StatesScreenshotTest {
             FxSupport.runFx(() -> {
                 var twilio = ui.context.profiles().profiles().get(1);
                 ui.context.selectProfile(twilio.id());
-                ui.context.liveMode().arm(twilio);
+                ui.arm(twilio);
             });
             for (Theme t : Theme.values()) {
                 shoot(ui, "compose-live", t); // armed, number not on the list: Send is off and says why

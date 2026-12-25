@@ -141,7 +141,7 @@ class KeyboardAccessTest {
         FxSupport.runFx(() -> {
             ProviderProfile twilio = ui.context.profiles().profiles().get(1);
             ui.context.selectProfile(twilio.id());
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
             ui.context.liveMode().allowDestination(twilio, "+639171234567");
             ui.context.recipientProperty().set("09171234567");
         });
@@ -191,7 +191,7 @@ class KeyboardAccessTest {
         FxSupport.runFx(() -> {
             ProviderProfile twilio = ui.context.profiles().profiles().get(1);
             ui.context.selectProfile(twilio.id());
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
         });
         assertEquals("Allowed destinations for Twilio (trial)", FxSupport.onFx(((Label) ui.node("allowListTitle"))::getText));
         FxSupport.runFx(() -> ui.context.openAllowedDestinations());
@@ -308,7 +308,7 @@ class KeyboardAccessTest {
         FxSupport.runFx(() -> {
             ProviderProfile twilio = ui.context.profiles().profiles().get(1);
             ui.context.selectProfile(twilio.id());
-            ui.context.liveMode().arm(twilio);
+            ui.arm(twilio);
         });
         assertTrue(FxSupport.onFx(facts::getText).contains("live sending is ON • in use"), facts.getText());
     }
