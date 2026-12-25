@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -16,6 +17,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -72,7 +74,9 @@ public final class HistoryController {
         dateLabel.setLabelFor(dateFilter);
         columns();
         filtered = new FilteredList<>(context.history().entries());
-        table.setItems(filtered);
+        SortedList<HistoryEntry> sorted = new SortedList<>(filtered); // without a chosen column: as in history, newest first
+        sorted.comparatorProperty().bind(table.comparatorProperty());
+        table.setItems(sorted);
         Button compose = new Button("Compose a message");
         compose.setOnAction(e -> context.destinationProperty().set(Destination.COMPOSE));
         table.setPlaceholder(new EmptyState(Icons.HISTORY, "Nothing in history",
@@ -137,8 +141,15 @@ public final class HistoryController {
     }
 
     private void columns() {
-        TableColumn<HistoryEntry, String> when = new TableColumn<>("When");
-        when.setCellValueFactory(c -> new ReadOnlyStringWrapper(when(c.getValue().at(), context.clock())));
+        TableColumn<HistoryEntry, Instant> when = new TableColumn<>("When");
+        when.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().at()));
+        when.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Instant at, boolean empty) {
+                super.updateItem(at, empty);
+                setText(empty || at == null ? null : when(at, context.clock()));
+            }
+        });
         when.setPrefWidth(118);
         when.setMinWidth(118);
         TableColumn<HistoryEntry, String> provider = new TableColumn<>("Provider");
@@ -149,12 +160,13 @@ public final class HistoryController {
         to.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().maskedRecipient()));
         to.setPrefWidth(118);
         to.setMinWidth(118);
-        TableColumn<HistoryEntry, String> parts = new TableColumn<>("Parts");
-        parts.setCellValueFactory(c -> new ReadOnlyStringWrapper(String.valueOf(c.getValue().segments())));
+        TableColumn<HistoryEntry, Integer> parts = new TableColumn<>("Parts");
+        parts.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().segments()));
         parts.setPrefWidth(60);
         parts.setMinWidth(46);
         TableColumn<HistoryEntry, HistoryEntry> result = new TableColumn<>("Result");
         result.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue()));
+        result.setComparator(Comparator.comparing(e -> StatusChip.text(e.status(), e.simulated())));
         result.setPrefWidth(290);
         result.setMinWidth(290); // "Simulated: unknown outcome" chip plus its padding
         result.setCellFactory(col -> new TableCell<>() {
