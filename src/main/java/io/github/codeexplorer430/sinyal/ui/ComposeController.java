@@ -237,7 +237,9 @@ public final class ComposeController {
         linkNote.setVisible(link);
         linkNote.setManaged(link);
         factTo.setText(number.isValid() ? number.value().masked() : "—");
-        ladder.showReady(number.isValid() && MessageBody.validate(text).isValid());
+        if (!context.sendingProperty().get()) { // until then the ladder belongs to the message on its way
+            ladder.showReady(number.isValid() && MessageBody.validate(text).isValid());
+        }
         blocked.set(blockedReason());
     }
 
@@ -369,7 +371,7 @@ public final class ComposeController {
 
     /** Nothing was started, so there is no history entry either. */
     private void refused(SendRequest request, String reason) {
-        showOutcome(new SendOutcome(DeliveryStatus.UNAVAILABLE, reason), request.profile().type().isSimulated(),
+        showOutcome(SendOutcome.refused(reason), request.profile().type().isSimulated(),
                 request.recipient().masked(), context.clock().instant());
     }
 

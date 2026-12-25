@@ -120,6 +120,23 @@ class ProvidersFlowTest {
         assertTrue(ui.context.liveMode().isArmedFor(now), "complete, and the question was answered with yes");
     }
 
+    /** What was complete before the question may be gone when it is answered. */
+    @Test
+    void aCredentialForgottenBehindTheQuestionKeepsLiveOffAndSaysWhy() throws Exception {
+        ProviderProfile twilio = FxSupport.onFx(() -> {
+            ProviderProfile p = ui.twilio("Complete");
+            ui.context.selectProfile(p.id());
+            return p;
+        });
+        ui.secrets.put(twilio.id(), "authToken", SECRET.toCharArray());
+        ui.dialogs.whileOpen = ui.context::forgetCredentials;
+        ui.go(Destination.COMPOSE);
+        ui.click("modeLink");
+        assertTrue(ui.dialogs.asked.get(0).startsWith("Enable live sending?"), ui.dialogs.asked.toString());
+        assertEquals(2, ui.dialogs.asked.size(), ui.dialogs.asked.toString());
+        assertRefused("Auth Token is not set.");
+    }
+
     private String assertRefused(String... reasons) throws Exception {
         String last = ui.dialogs.asked.get(ui.dialogs.asked.size() - 1);
         assertTrue(last.startsWith("INFO Live sending cannot be turned on"), last);

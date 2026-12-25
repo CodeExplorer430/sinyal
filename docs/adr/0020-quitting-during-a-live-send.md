@@ -8,7 +8,7 @@ Closing the window cancelled a running send without a word. The request could al
 ## Decision
 - The close request asks when a **live** send is running: the message may already be on its way and cannot be recalled. Cancel is the default and keeps Sinyal open. A simulated send needs no question.
 - The send goes on behind the question. If it ends there, its result counts and nothing else is recorded.
-- Whoever quits leaves one entry. An answer that had arrived but was not shown yet is recorded as it is; otherwise the entry says UNKNOWN. It is recorded after the send thread has stopped and before the writer stops, and it is saved when saving is on. If it cannot be saved, the question says so.
+- Whoever quits leaves one entry. An answer that had arrived but was not shown yet is recorded as it is; otherwise the entry says UNKNOWN. It is recorded after the send thread has stopped and before the writer stops, and Sinyal tries to save it when saving is on. The question says "tries to keep it", because that write can still fail. When saving is off, the file is protected, or the last write failed and none has worked since, the question says that history is not saved right now.
 - `CurrentSend` alone owns the running send and its entry, on the JavaFX thread. The late end of an interrupted send finds that its entry exists and does nothing.
 - While one of the questions about closing is on screen, another close request asks nothing and closes nothing.
 

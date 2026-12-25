@@ -25,7 +25,7 @@ Live providers may bill per segment and per carrier. Sinyal shows an estimate of
 
 ## Limitations (honest list)
 - Live behaviour of all five external providers is NOT VERIFIED; only loopback fixtures and a fake process runner were used.
-- A submitted message cannot be recalled. Closing Sinyal while a live message is being sent asks first. If you quit anyway, history keeps one entry, normally "Unknown outcome", but after a restart only if saving is on. If the process is killed, nothing is kept.
+- A submitted message cannot be recalled. Closing Sinyal while a live message is being sent asks first. If you quit anyway, history gets one entry, normally "Unknown outcome". After a restart it is there only if saving is on and that last write worked. If the process is killed, nothing is kept.
 - The warning before a repeated send covers the same number and text, in this session only. A reworded text or a restart gets none; look into History and at your provider.
 - Philippine 08 numbers: only 0813, 0817 and 0895 to 0898, as published in 2026 (ADR 0017). An accepted number may still not exist.
 - Delivery is never confirmed. "Accepted" and "Queued" are the strongest words Sinyal uses.

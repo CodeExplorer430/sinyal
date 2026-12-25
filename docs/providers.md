@@ -37,7 +37,7 @@ Read from the project's own source at its release tags (`WebService.kt`, `Messag
 | 1.28.0 (2025-01-02) to 1.38.1 | yes | yes, same handler | no |
 | 1.39.0 (2025-06-27) to 1.80.4 (2026-12-23) | yes | yes, same handler | **yes** |
 
-- **Not a contradiction:** the phone app serves both paths with one handler. Its OpenAPI file lists only `/messages`, the newer name.
+- **Not a contradiction:** the phone app serves both paths with one handler. Its OpenAPI file lists only `/messages`, the newer name; its Local Server page still shows `/message` (read 2026-12-25).
 - **Sinyal needs app version 1.39.0 or later**, because of the body, whichever path it uses.
 - The cloud server also serves both, with the comment "remove after 2025-12-31" at `/message`. It was still there on the day of reading, but it can go at any time.
 - The app answers 202 once the message is in its own queue. An unusable SIM shows up only after that, on the phone. "Accepted" therefore says nothing about the SIM.

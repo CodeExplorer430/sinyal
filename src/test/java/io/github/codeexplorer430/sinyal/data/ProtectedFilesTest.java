@@ -276,4 +276,54 @@ class ProtectedFilesTest {
         add(h, NOW.minus(Duration.ofDays(20)), ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
         assertEquals(1, h.savedOlderThan(7));
     }
+
+    /** UI-02: the question before quitting must not count on a file that takes nothing. */
+    @Test
+    void historyIsSavingOnlyWhileItsFileTakesEntries(@TempDir Path dir) throws IOException {
+        MutableClock clock = new MutableClock();
+        HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        assertFalse(h.isSaving(), "off");
+        h.configure(true, 30);
+        assertTrue(h.isSaving());
+
+        Files.delete(dir.resolve("h.json"));
+        Files.createDirectories(dir.resolve("h.json").resolve("in-the-way"));
+        add(h, NOW, ProviderType.TWILIO, DeliveryStatus.ACCEPTED);
+        assertFalse(h.isSaving(), "the last write failed");
+
+        Files.delete(dir.resolve("h.json").resolve("in-the-way"));
+        Files.delete(dir.resolve("h.json"));
+        assertFalse(h.isSaving(), "nothing has shown yet that it works again");
+        add(h, NOW, ProviderType.TWILIO, DeliveryStatus.ACCEPTED);
+        assertTrue(h.isSaving(), "a later write worked");
+    }
+
+    /** A retry that is still waiting repairs nothing. */
+    @Test
+    void aWaitingRetryDoesNotCountAsSaving(@TempDir Path dir) throws Exception {
+        MutableClock clock = new MutableClock();
+        List<Runnable> screen = new ArrayList<>(); // what would run on the FX thread
+        try (OrderedWriter writer = new OrderedWriter(screen::add, () -> { })) {
+            HistoryBook h = new HistoryBook(new JsonFileStore(dir.resolve("h.json"), new NioFileOps(), clock, 1, writer), clock, ids());
+            h.configure(true, 30);
+            writer.unsaved(Duration.ofSeconds(5));
+            Files.delete(dir.resolve("h.json"));
+            Files.createDirectories(dir.resolve("h.json").resolve("in-the-way"));
+            add(h, NOW, ProviderType.TWILIO, DeliveryStatus.ACCEPTED);
+            writer.unsaved(Duration.ofSeconds(5));
+            List.copyOf(screen).forEach(Runnable::run);
+            assertFalse(h.isSaving(), "failed");
+            add(h, NOW, ProviderType.TWILIO, DeliveryStatus.ACCEPTED);
+            assertFalse(h.isSaving(), "queued, not written");
+        }
+    }
+
+    @Test
+    void historyIsNotSavingToAFileOfANewerSinyal(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("h.json"), "{\"schema\":2,\"entries\":[]}");
+        MutableClock clock = new MutableClock();
+        HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        h.start(true, 30);
+        assertFalse(h.isSaving());
+    }
 }

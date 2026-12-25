@@ -5,7 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.domain.PhoneNumber;
+import io.github.codeexplorer430.sinyal.domain.SegmentEstimator;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.SendRequest;
+import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.SimulatorScenario;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
@@ -112,14 +116,14 @@ class OutcomeFlowTest {
     // ------------------------------------------------------------ TEST-11, UI-03, UI-08
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            ACCEPTED    | ok     | Accepted by provider |                                        | Accepted by the provider
-            QUEUED      | ok     | Queued               |                                        | Queued by the provider
-            REJECTED    | danger | Rejected             | Check the number, the message and your provider settings. | Handed to the provider
-            UNAVAILABLE | warn   | Unavailable          | Check the provider settings or connection. | Not submitted, nothing was sent
-            UNKNOWN     | warn   | Unknown outcome      | Check your provider before sending again; Sinyal will not retry for you. | may or may not have gone
+            ACCEPTED    | ok     | Accepted by provider |                                        | Accepted by the provider | done done | ok
+            QUEUED      | ok     | Queued               |                                        | Queued by the provider | done done | ok
+            REJECTED    | danger | Rejected             | Check the number, the message and your provider settings. | Handed to the provider | done bad | danger
+            UNAVAILABLE | warn   | Unavailable          | Check the provider settings or connection. | Not submitted, nothing was sent | bad pending | unsure
+            UNKNOWN     | warn   | Unknown outcome      | Check your provider before sending again; Sinyal will not retry for you. | may or may not have gone | unsure pending | unsure
             """)
-    void eachLiveOutcomeHasItsToneItsWordsAndItsAdvice(DeliveryStatus status, String tone, String title, String advice, String rung)
-            throws Exception {
+    void eachLiveOutcomeHasItsToneItsWordsAndItsAdvice(DeliveryStatus status, String tone, String title, String advice, String rung,
+            String rungs, String chip) throws Exception {
         useLive();
         ui.live = request -> new SendOutcome(status, "What the adapter says.");
         send();
@@ -131,12 +135,27 @@ class OutcomeFlowTest {
         assertTrue(banner.endsWith("What the adapter says." + (advice == null ? "" : " " + advice)), banner);
         assertFalse(banner.contains("Simulated"), banner);
         assertTrue(text("ladderHost").contains(rung), text("ladderHost"));
+        assertEquals(rungs, submittedAndAccepted());
+        assertChip(title, chip);
+    }
+
+    /** How the second and third rung are drawn. */
+    private String submittedAndAccepted() throws Exception {
+        return FxSupport.onFx(() -> ui.node0("ladderHost").lookupAll(".rung").stream().skip(1).limit(2)
+                .map(n -> n.getStyleClass().size() == 1 ? "done" : n.getStyleClass().get(1)).collect(Collectors.joining(" ")));
+    }
+
+    private void assertChip(String title, String tone) throws Exception {
+        ui.go(Destination.HISTORY);
+        assertTrue(text("table").contains(title), text("table"));
+        assertEquals(java.util.List.of("chip", tone), FxSupport.onFx(() -> java.util.List.copyOf(
+                ui.node0("table").lookup(".chip").getStyleClass())));
     }
 
     @ParameterizedTest
-    @CsvSource({"SUCCESS, info, Simulated", "REJECTED, danger, Simulated: rejected", "TIMEOUT, warn, Simulated: unknown outcome",
-        "UNAVAILABLE, warn, Simulated: unavailable"})
-    void aSimulatedOutcomeNeverSpeaksOfAProvider(SimulatorScenario scenario, String tone, String title) throws Exception {
+    @CsvSource({"SUCCESS, info, Simulated, done pending", "REJECTED, danger, Simulated: rejected, done bad",
+        "TIMEOUT, warn, Simulated: unknown outcome, unsure pending", "UNAVAILABLE, warn, Simulated: unavailable, bad pending"})
+    void aSimulatedOutcomeNeverSpeaksOfAProvider(SimulatorScenario scenario, String tone, String title, String rungs) throws Exception {
         FxSupport.runFx(() -> ui.context.profiles().setSimulatorScenario(scenario));
         send();
         String banner = text("outcomeBanner");
@@ -147,8 +166,68 @@ class OutcomeFlowTest {
         for (String wrong : new String[] {"provider", "may or may not"}) {
             assertFalse((banner + ladder).contains(wrong), wrong + " in " + banner + ladder);
         }
-        ui.go(Destination.HISTORY);
-        assertTrue(text("table").contains(title), text("table"));
+        assertEquals(rungs, submittedAndAccepted());
+        assertChip(title, "sim");
+    }
+
+    /** Sinyal said no itself, so there is nothing to check at the provider. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            off    | Live sending is not enabled for this provider.
+            number | That number is not on your allowed destinations list. Nothing was sent.
+            busy   | A send is already in progress.
+            """)
+    void aRefusalBySinyalGivesItsReasonAndNoProviderAdvice(String cause, String reason) throws Exception {
+        useLive();
+        var mode = ui.context.liveMode();
+        var twilio = ui.context.profiles().selected();
+        CountDownLatch release = hold(DeliveryStatus.SIMULATED);
+        ui.dialogs.whileOpen = () -> {
+            switch (cause) {
+                case "off" -> mode.disarm();
+                case "number" -> mode.removeDestination(twilio, E164);
+                default -> ui.context.sendService().submit(simulatedRequest());
+            }
+        };
+        ui.click("sendButton");
+        assertTrue(FxSupport.waitFor(() -> ui.node0("outcomeBanner") != null));
+        assertEquals("Unavailable\nTo " + MASKED + ", Dec 23 04:00. " + reason, text("outcomeBanner"));
+        assertEquals("bad pending", submittedAndAccepted());
+        assertTrue(text("ladderHost").contains("Not submitted, nothing was sent"), text("ladderHost"));
+        assertEquals(0, ui.liveCalls.get());
+        release.countDown();
+    }
+
+    private static SendRequest simulatedRequest() {
+        return new SendRequest(PhoneNumber.parse(E164).value(), "Hi", SegmentEstimator.estimate("Hi"),
+                ProviderProfile.simulator(SimulatorScenario.SUCCESS), UiFixture.NOW);
+    }
+
+    @Test
+    void typingWhileASendRunsLeavesTheLadderAloneAndTheResultStillCounts() throws Exception {
+        useLive();
+        CountDownLatch release = hold(DeliveryStatus.REJECTED);
+        ui.click("sendButton");
+        String running = text("ladderHost");
+        assertTrue(running.contains("Submitting…"), running);
+        FxSupport.runFx(() -> ui.context.bodyProperty().set("Next one"));
+        FxSupport.runFx(() -> ui.context.recipientProperty().set("0917"));
+        assertEquals(running, text("ladderHost"));
+        release.countDown();
+        assertTrue(FxSupport.waitFor(() -> ui.context.history().entries().size() == 1));
+        assertEquals("done bad", submittedAndAccepted());
+        FxSupport.runFx(() -> ui.context.recipientProperty().set(E164));
+        assertTrue(text("ladderHost").contains("Number and message are valid"), "the next message has its own ladder");
+    }
+
+    @Test
+    void anotherProviderDoesNotInheritTheResult() throws Exception {
+        useLive();
+        send();
+        assertTrue(ui.has("outcomeBanner"));
+        FxSupport.runFx(() -> ui.context.selectProfile(ProviderProfile.SIMULATOR_ID));
+        assertFalse(ui.has("outcomeBanner"));
+        assertEquals("pending pending", submittedAndAccepted());
     }
 
     // ------------------------------------------------------------ UI-08
@@ -246,6 +325,16 @@ class OutcomeFlowTest {
         ui.go(Destination.COMPOSE);
         assertInSight();
         assertEquals("", text("toastLayer"), "the short message must not cover the advice it leads to");
+    }
+
+    @Test
+    void theMessageAboutASimulationSaysThatItWasOne() throws Exception {
+        CountDownLatch release = hold(DeliveryStatus.REJECTED);
+        ui.click("sendButton");
+        ui.go(Destination.TEMPLATES);
+        release.countDown();
+        assertTrue(FxSupport.waitFor(() -> ui.context.history().entries().size() == 1));
+        assertEquals("Simulated: rejected: " + MASKED + ". Open Compose for details.", text("toastLayer"));
     }
 
     @Test
