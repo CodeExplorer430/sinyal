@@ -21,6 +21,17 @@ import java.util.regex.Pattern;
 public final class TwilioGateway implements SmsGateway {
 
     static final URI ORIGIN = URI.create("https://api.twilio.com");
+    /** The sender that belongs to Twilio's test credentials. */
+    static final String TEST_SENDER = "+15005550006";
+    private static final Pattern CODE = Pattern.compile("[1-9][0-9]{3,5}");
+    /** Our words for a few codes of Twilio's error dictionary, read 2026-12-26 (ADR 0015). */
+    private static final Map<String, String> MEANINGS = Map.of(
+            "21211", "the recipient's number is not valid",
+            "21408", "your account may not send to this region, or Twilio does not serve it",
+            "21606", "your account cannot use this sender",
+            "21610", "the recipient has opted out or is blocked for your account",
+            "21612", "this sender cannot reach this number",
+            "21614", "this is not a mobile number");
     private static final Pattern MESSAGE_SID = Pattern.compile("(SM|MM)[0-9a-fA-F]{32}");
     private static final Set<String> TAKEN = Set.of("accepted", "scheduled", "queued", "sending", "sent", "delivered");
     private static final Set<String> FAILED = Set.of("failed", "undelivered", "canceled");
@@ -68,13 +79,27 @@ public final class TwilioGateway implements SmsGateway {
             String status = HttpOutcomes.string(json.get(), "status");
             JsonElement error = json.get().get("error_code");
             if (FAILED.contains(status)) {
-                return new SendOutcome(DeliveryStatus.REJECTED, "Twilio reported the message as " + status + ".");
+                return new SendOutcome(DeliveryStatus.REJECTED, "Twilio reported the message as " + status + "." + code(error));
             }
             if (!TAKEN.contains(status) || error != null && !error.isJsonNull()) {
                 return HttpOutcomes.unreadable();
             }
             return new SendOutcome(DeliveryStatus.ACCEPTED,
                     "Twilio accepted the request. Delivery to the handset is not confirmed.");
+        }, reply -> {
+            SendOutcome usual = HttpOutcomes.usual(reply.status());
+            return usual.status() != DeliveryStatus.REJECTED || reply.truncated() ? usual : new SendOutcome(DeliveryStatus.REJECTED,
+                    usual.detail() + code(HttpOutcomes.json(reply.body()).map(j -> j.get("code")).orElse(null)));
         });
+    }
+
+    /** Twilio's own number for a refusal, never its text. Empty for anything but a plain number of 4 to 6 digits. */
+    private static String code(JsonElement element) {
+        if (element == null || !element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()
+                || !CODE.matcher(element.getAsString()).matches()) {
+            return "";
+        }
+        String code = element.getAsString();
+        return " Twilio code " + code + (MEANINGS.containsKey(code) ? ": " + MEANINGS.get(code) : "") + ".";
     }
 }

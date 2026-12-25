@@ -56,7 +56,7 @@ class ScaledLayoutTest {
                     ui.theme(theme);
                     for (Destination d : Destination.values()) {
                         ui.go(d);
-                        Thread.sleep(200); // let two pulses run: a page just swapped in is still being laid out
+                        FxSupport.settle();
                         FxSupport.runFx(() -> { });
                         truncated.addAll(FxSupport.onFx(() -> truncatedTexts(ui.scene.getRoot(), d + "@" + size[0] + "x" + size[1])));
                         assertTrue(ScreenshotMatrixTest.shoot(ui, out.resolve(d.name().toLowerCase() + "-" + theme.name().toLowerCase()

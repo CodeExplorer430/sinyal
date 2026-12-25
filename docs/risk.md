@@ -25,7 +25,7 @@ Message text; recipient numbers; provider credentials; settings and history file
 | Outcome misread as "delivered" | Typed statuses, none says delivered; ladder keeps "Delivery cannot be confirmed" hollow | Holds |
 | Double send / resend after an unknown outcome | One in-flight slot, disabled button, UNKNOWN never retried. Every live send that ended UNKNOWN is remembered until Sinyal closes, and the same number and text warn again through any provider (ADR 0018) | Holds in tests. Not covered: a reworded text, and anything after a restart |
 | Credentials, numbers or text readable on the local network | Plain http only for loopback, checked at save, load, trust, arm and dispatch, before any secret is read (ADR 0013) | Holds in tests |
-| SSRF/redirect/metadata addresses via a self-hosted URL | `EndpointPolicy`: no userinfo/query/fragment/link-local; no redirects; 64 KiB response cap | Holds in tests |
+| SSRF/redirect/metadata addresses via a self-hosted URL | `EndpointPolicy`: no userinfo, query or fragment; link-local addresses (169.254.0.0/16, fe80::/10) are refused, and with them the usual metadata address 169.254.169.254; no redirects; 64 KiB response cap. **Not refused** over https: private addresses, because gateways live there; other metadata addresses, such as `fd00:ec2::254`, `100.100.100.200` or `metadata.google.internal`; and a name that leads to any of these, because only the text is checked. The certificate check and the trust question stand in the way there | Holds in tests for what is refused. Enough for a program that one person runs with addresses they type. A server version that takes addresses from others would have to check the resolved address at each connection and refuse private ranges unless the operator allows them |
 | A slow or stalled reply blocks sending | One deadline over the whole exchange, then the connection is dropped and the result is UNKNOWN (ADR 0013) | Holds in tests |
 | "Nothing was sent" is shown although something may have been | Outcome rule: only proof gives UNAVAILABLE or REJECTED (ADR 0015) | Holds in tests; real provider replies NOT VERIFIED |
 | An old or unchecked build is used for real messages | A build without the profile `maintained` has no transport and cannot be armed (ADR 0014) | Holds in tests |
@@ -59,7 +59,7 @@ Nothing here blocks local use. "Trigger" says when it is worth doing.
 | D-05 | The `.deb` cannot be installed on a system without desktop menus, and its library names fit Ubuntu 24.04 and later | Expected for a desktop program built there | A wish for older systems: build there |
 | D-06 | The macOS test bundle carries version 1.1.0, which a real release will use later | None while DMGs stay private: decided, none is public before 1.0.0 ([ADR 0016](adr/0016-macos-bundle-version.md)) | Version 1.0.0: drop the mapping, remove test bundles |
 | D-07 | At 800x600 with large text the provider list shows one row and the Settings tabs need their menu arrow | Cramped, everything reachable | A layout change of that page |
-| D-09 | Display tests wait at most 10 s for the JavaFX thread | False alarms on an overloaded or emulated machine, never a false pass | A hosted runner that shows it |
+| D-09 | Display tests wait at most 30 s for the JavaFX thread or a state on screen | False alarms on an overloaded or emulated machine, never a false pass | A hosted runner that shows it |
 | D-10 | `FormCoverageTest` takes about two minutes | Slower checks | The checks become a burden: fewer captures |
 
 ## Privacy

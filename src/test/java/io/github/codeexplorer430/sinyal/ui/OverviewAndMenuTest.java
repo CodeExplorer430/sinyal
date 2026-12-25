@@ -65,7 +65,7 @@ class OverviewAndMenuTest {
                 FxSupport.runFx(() -> ui.context.prefs().largeTextProperty().set(large));
                 for (Destination page : Destination.values()) {
                     ui.go(page);
-                    Thread.sleep(150); // a page that was just swapped in is still settling
+                    FxSupport.settle();
                     String where = page + " " + size[0] + (large ? " large" : "");
                     assertEquals(List.of(), FxSupport.onFx(() -> ScaledLayoutTest.outsidePanel(ui.scene.getRoot(), where)));
                     assertEquals(List.of(), FxSupport.onFx(() -> ScaledLayoutTest.truncatedTexts(ui.scene.getRoot(), where)).stream()

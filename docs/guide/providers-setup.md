@@ -24,10 +24,13 @@ Sinyal runs `gammu-smsd-inject` without a shell and passes the message on stdin.
 ## Jasmin
 The HTTP API takes the username and password in the request body. Priority is 0 to 3; tags are numbers separated by commas. If your deployment accepts only some tags, list them under "Approved tags" and Sinyal refuses any other.
 
+- Jasmin takes 1 to 16 characters for the username and for the password. Its documentation speaks of 30, but the server refuses longer ones with HTTP 400. Sinyal does not check the length.
+- HTTP 403 can mean a wrong username or password, a rate limit, or a balance that is too low. Jasmin's own log says which.
+
 **Test connection** checks the username and password only with the address of Jasmin's REST API, a second server of the same installation (service `jasmin-restapi`, normally port 8080). Without it, Sinyal only asks whether a Jasmin answers. Good to know: when its REST API is used, Jasmin writes the password to its own access log on the server. Messages never go to the REST API.
 
 ## Twilio and Vonage
-The steps with Twilio's test credentials, and what each test number answers, are in [uat-plan.md](../uat-plan.md). `ACCEPTED` means that Twilio created the message resource; it is not delivery. Vonage can report an error inside an HTTP 200 reply; Sinyal reads the status of each message.
+The steps with Twilio's test credentials, and what each test number answers, are in [uat-plan.md](../uat-plan.md). `ACCEPTED` means that Twilio created the message resource; it is not delivery. When Twilio refuses a message, Sinyal shows Twilio's own number, for example "Twilio code 21211"; look it up in [Twilio's error dictionary](https://www.twilio.com/docs/api/errors). The question before sending calls `+15005550006` "Twilio's test sender". Vonage can report an error inside an HTTP 200 reply; Sinyal reads the status of each message.
 
 ## Philippines
 Rules change, so check them with your provider before you pay.

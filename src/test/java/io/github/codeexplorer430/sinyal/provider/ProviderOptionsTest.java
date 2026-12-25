@@ -179,6 +179,7 @@ class ProviderOptionsTest {
             SendOutcome out = new JasminGateway(REAL, secrets(p, "password")).send(request(p));
             assertEquals(DeliveryStatus.REJECTED, out.status());
             assertTrue(out.detail().contains("only influence"), out.detail());
+            assertTrue(out.detail().contains("not connected") && out.detail().contains("HTTP 412"), "PROV-05: the other reason: " + out.detail());
         }
     }
 
@@ -191,6 +192,37 @@ class ProviderOptionsTest {
             assertEquals(1, api.requests().size());
             assertEquals(0, rest.requests().size());
         }
+    }
+
+    /** PROV-05: Jasmin answers 403 for three things, so none of them is claimed. */
+    @Test
+    void jasmin403NamesEveryPossibleReasonAndNoServerText() throws IOException {
+        for (String text : List.of("Authentication failure for username:foo", "User throughput exceeded", "Cannot charge submit_sm")) {
+            try (LoopbackServer server = new LoopbackServer(Reply.text(403, "Error \"" + text + "\""))) {
+                ProviderProfile p = jasmin(server.baseUrl(), Map.of());
+                SendOutcome out = new JasminGateway(REAL, secrets(p, "password")).send(request(p));
+                assertEquals(DeliveryStatus.REJECTED, out.status());
+                assertEquals("Jasmin refused the request (HTTP 403). It does so for a wrong username or password, a rate limit, "
+                        + "or a balance that is too low.", out.detail());
+            }
+        }
+    }
+
+    /** PROV-06: said beside the fields, never enforced: Jasmin's own documentation says 30. */
+    @Test
+    void jasminFormSaysHowLongUsernameAndPasswordMayBe() {
+        for (ProviderField field : ProviderSchema.fields(ProviderType.JASMIN)) {
+            assertEquals(List.of("username", "password").contains(field.key()), field.hint().contains("1 to 16 characters"), field.key());
+        }
+        assertTrue(ProviderSchema.validate(ProviderType.JASMIN, Map.of("baseUrl", "https://10.0.0.2", "username", "u".repeat(30))).isEmpty());
+    }
+
+    /** PROV-19 */
+    @Test
+    void theConfirmationSummaryNamesTwiliosTestSender() {
+        Map<String, String> s = Map.of("accountSid", "AC" + "0".repeat(32), "from", "+15005550006");
+        assertTrue(SendSummary.lines(profile(ProviderType.TWILIO, s)).contains("Sender: +15005550006 (Twilio's test sender)"));
+        assertTrue(SendSummary.lines(profile(ProviderType.TWILIO, Map.of("from", "+15005550001"))).contains("Sender: +15005550001"));
     }
 
     @Test

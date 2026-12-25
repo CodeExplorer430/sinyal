@@ -75,9 +75,12 @@ public final class AndroidGateway implements SmsGateway {
             return new SendOutcome(DeliveryStatus.ACCEPTED,
                     "The gateway accepted the message for sending. Delivery is not confirmed."
                             + (sim.isEmpty() ? "" : " Acceptance does not prove that SIM " + sim + " exists."));
-        }, status -> sim.isEmpty() || status < 400 || status >= 500 || status == 401 || status == 403 || status == 429 ? null
-                : new SendOutcome(DeliveryStatus.REJECTED, "The gateway rejected the request (HTTP " + status
-                        + "). SIM " + sim + " was selected; Sinyal does not switch to another SIM."));
+        }, reply -> {
+            int status = reply.status();
+            return sim.isEmpty() || status < 400 || status >= 500 || status == 401 || status == 403 || status == 429 ? null
+                    : new SendOutcome(DeliveryStatus.REJECTED, "The gateway rejected the request (HTTP " + status
+                            + "). SIM " + sim + " was selected; Sinyal does not switch to another SIM.");
+        });
     }
 
     /** Every state the reply reports, for the message and its recipients. "" stands for a missing or odd one. */

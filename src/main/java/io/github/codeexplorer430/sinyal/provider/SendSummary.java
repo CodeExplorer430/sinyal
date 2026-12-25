@@ -24,7 +24,8 @@ public final class SendSummary {
             out.add("Command: " + s.getOrDefault("executable", "(not set)"));
         }
         if (!s.getOrDefault("from", "").isEmpty()) {
-            out.add("Sender: " + s.get("from"));
+            boolean test = profile.type() == ProviderType.TWILIO && s.get("from").strip().equals(TwilioGateway.TEST_SENDER);
+            out.add("Sender: " + s.get("from") + (test ? " (Twilio's test sender)" : ""));
         }
         if (profile.type() == ProviderType.ANDROID_GATEWAY) {
             String sim = s.getOrDefault("simNumber", "");

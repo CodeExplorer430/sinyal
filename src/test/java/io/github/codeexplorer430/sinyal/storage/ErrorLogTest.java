@@ -83,6 +83,7 @@ class ErrorLogTest {
     @Test
     void itStaysSmallPrivateAndInThreeFiles() throws Exception {
         Path odd = Files.createDirectory(dir.resolve("50% off %d %i (x)")); // Logback gives such signs a meaning in file names
+        TestPermissions.set(odd, "rwxr-xr-x");
         Files.writeString(odd.resolve("error.log"), "from an earlier start\n");
         TestPermissions.set(odd.resolve("error.log"), "rw-r--r--");
         Exception deep = new Exception();
@@ -107,7 +108,7 @@ class ErrorLogTest {
             }
         }
         if (TestPermissions.POSIX) {
-            assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(odd)));
+            assertEquals("rwxr-xr-x", PosixFilePermissions.toString(Files.getPosixFilePermissions(odd)), "CODE-16: not ours to change");
         }
         try (Stream<Path> files = Files.list(dir)) {
             assertEquals(1, files.count(), "nothing beside the folder");

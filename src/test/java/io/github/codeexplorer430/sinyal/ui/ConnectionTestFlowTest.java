@@ -102,17 +102,13 @@ class ConnectionTestFlowTest {
     }
 
     private void awaitIdle() throws Exception {
-        for (int i = 0; i < 200 && FxSupport.onFx(() -> ui.context.sendService().isBusy()); i++) {
-            Thread.sleep(20);
-        }
+        assertTrue(FxSupport.waitFor(() -> !ui.context.sendService().isBusy()), "still busy");
         FxSupport.runFx(() -> { });
         FxSupport.runFx(() -> { });
     }
 
     private void awaitAsked() throws Exception {
-        for (int i = 0; i < 200 && provider.asked.isEmpty(); i++) {
-            Thread.sleep(20);
-        }
+        assertTrue(FxSupport.waitFor(() -> !provider.asked.isEmpty()), "never asked");
         assertEquals(1, provider.asked.size());
     }
 
@@ -268,7 +264,7 @@ class ConnectionTestFlowTest {
         assertTrue(FxSupport.onFx(() -> ui.context.readyToClose(new Label())));
         ui.close();
         assertEquals(List.of(), ui.dialogs.asked);
-        assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 1500, "the answer was still held back");
+        assertTrue(Duration.ofNanos(System.nanoTime() - start).toSeconds() < 10, "the answer was still held back, for up to 20 s");
     }
 
     /** OWN-2: first only "is it there", then, with the second address trusted by name, the credentials. */

@@ -14,6 +14,7 @@ import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -212,25 +213,33 @@ public final class HistoryBook {
         }
         JsonElement list = result.data().get("entries");
         int damaged = 0;
+        List<HistoryEntry> all = new ArrayList<>(entries);
+        Set<String> known = all.stream().map(HistoryEntry::id).collect(Collectors.toCollection(HashSet::new));
         if (list != null && list.isJsonArray()) {
             for (JsonElement e : list.getAsJsonArray()) {
                 HistoryEntry entry = e.isJsonObject() ? restore(e.getAsJsonObject()) : null;
-                if (entry == null) {
+                if (entry == null || known.contains(entry.id())) {
                     damaged++;
-                } else if (entries.size() < MAX_ENTRIES) {
-                    entries.add(entry);
+                } else if (all.size() < MAX_ENTRIES) {
+                    all.add(entry);
+                    known.add(entry.id());
                 }
             }
         } else if (list != null) {
             damaged = 1;
         }
-        entries.sort(Comparator.comparing(HistoryEntry::at).reversed());
-        notice.found(file.leftOut(damaged)); // before expiry, which may save at once
-        expire();
+        all.sort(Comparator.comparing(HistoryEntry::at).reversed());
+        boolean aged = all.removeIf(olderThan(retentionDays));
+        entries.setAll(all); // one change: the pages rebuild on each
+        notice.found(file.leftOut(damaged)); // before the save
+        if (aged) {
+            forgetRemoved();
+            save(List.of());
+        }
     }
 
     /** Null when it cannot be used. */
-    private HistoryEntry restore(JsonObject o) {
+    private static HistoryEntry restore(JsonObject o) {
         try {
             String id = text(o, "id");
             ProviderType type = ProviderType.valueOf(text(o, "type"));
@@ -243,8 +252,7 @@ public final class HistoryBook {
             // Anything that does not look like a masked number is dropped rather than shown.
             if (!masked.matches("[+0-9•]{6,20}") || masked.chars().filter(Character::isDigit).count() > 6
                     || alias.length() > 40
-                    || alias.chars().anyMatch(Character::isISOControl) || segments < 1 || segments > 10 || id.isBlank()
-                    || entries.stream().anyMatch(x -> x.id().equals(id))) {
+                    || alias.chars().anyMatch(Character::isISOControl) || segments < 1 || segments > 10 || id.isBlank()) {
                 return null;
             }
             Unconfirmed why = status == DeliveryStatus.UNKNOWN && o.has("why") ? Unconfirmed.of(text(o, "why")) : null;
@@ -289,7 +297,7 @@ public final class HistoryBook {
         JsonObject root = new JsonObject();
         root.add("entries", array);
         fileRemoved = false;
-        List<Runnable> done = new java.util.ArrayList<>(onSaved);
+        List<Runnable> done = new ArrayList<>(onSaved);
         done.add(() -> {
             saveFailed = false;
             notice.saved();

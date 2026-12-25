@@ -88,7 +88,7 @@ class SystemProcessRunnerTest {
         }
         assertTrue(Files.exists(started), "the child is running");
         caller.interrupt();
-        caller.join(5000);
+        caller.join(20_000);
         assertInstanceOf(IOException.class, seen.get());
         assertFalse(seen.get() instanceof ProcessRunner.NotStarted);
     }
