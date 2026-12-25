@@ -135,7 +135,7 @@ public final class HistoryController {
                         ? "No entries yet. Simulating or sending a message adds one."
                         : table.getSelectionModel().getSelectedItem() == null
                                 ? narrow.get() ? "Select a row for its provider and parts, or several to copy or delete them."
-                                        : "Select one row or several to copy or delete them."
+                                        : "Select a row, or several, to copy or delete them."
                                 : selected().size() > 1 ? selected().size() + " entries selected."
                                         : details(table.getSelectionModel().getSelectedItem()), // a long name is cut in the table
                 context.history().entries(), table.getSelectionModel().selectedItemProperty(),
