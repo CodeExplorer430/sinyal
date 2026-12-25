@@ -41,10 +41,14 @@ public final class HelpController {
             }
         }
         context.helpTopicProperty().addListener((o, a, title) -> open(title));
+        parts.setExpandedPane(parts.getPanes().get(0));
         open(context.helpTopicProperty().get());
     }
 
     private void open(String title) {
+        if (title == null) { // opened from the menu: at the top, like every other page
+            return;
+        }
         TitledPane part = parts.getPanes().stream().filter(p -> p.getText().equals(title)).findFirst().orElse(parts.getPanes().get(0));
         parts.setExpandedPane(part);
         javafx.application.Platform.runLater(() -> { // the page is on screen only after this
@@ -53,7 +57,7 @@ public final class HelpController {
             page.layout();
             double hidden = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
             double top = part.localToScene(0, 0).getY() - page.getContent().localToScene(0, 0).getY() - 12;
-            page.setVvalue(hidden <= 0 ? 0 : Math.min(1, top / hidden));
+            page.setVvalue(hidden <= 0 || part == parts.getPanes().get(0) ? 0 : Math.min(1, top / hidden));
         });
     }
 

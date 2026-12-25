@@ -211,6 +211,33 @@ class HelpFlowTest {
         assertEquals(text, FxSupport.onFx(area::getText));
     }
 
+    @Test
+    void fromTheMenuTheHelpOpensAtTheTopWithTheFocusOnThePage() throws Exception {
+        FxSupport.runFx(() -> {
+            stage.setWidth(800);
+            stage.setHeight(600);
+        });
+        Node entry = ui.node("nav-help");
+        FxSupport.runFx(entry::requestFocus);
+        ui.click("nav-help");
+        assertEquals("First steps", openPart());
+        assertTop();
+        assertEquals("page", FxSupport.onFx(() -> ui.scene.getFocusOwner().getId()), "as on every other page");
+        press(KeyCode.F1, false, false);
+        assertEquals("First steps", openPart());
+        assertTop();
+    }
+
+    private void assertTop() throws Exception {
+        assertEquals(0.0, FxSupport.onFx(() -> {
+            Node n = ui.node0("helpParts");
+            while (!(n instanceof ScrollPane)) {
+                n = n.getParent();
+            }
+            return ((ScrollPane) n).getVvalue();
+        }), "the title of the page is in sight");
+    }
+
     /** The page says so under Keys. */
     @Test
     void arrowKeysMoveBetweenThePartsAndSpaceOpensOne() throws Exception {

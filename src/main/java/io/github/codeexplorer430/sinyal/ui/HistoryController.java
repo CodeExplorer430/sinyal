@@ -2,7 +2,6 @@ package io.github.codeexplorer430.sinyal.ui;
 
 import io.github.codeexplorer430.sinyal.data.HistoryEntry;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
-import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.StatusChip;
@@ -24,7 +23,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.layout.VBox;
 
 /** History: minimized records with provider, result and date filters; delete one or clear all (confirmed). */
 public final class HistoryController {

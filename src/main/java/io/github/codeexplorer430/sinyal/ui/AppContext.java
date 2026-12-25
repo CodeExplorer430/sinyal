@@ -71,7 +71,7 @@ public final class AppContext implements AutoCloseable {
     private final ObjectProperty<Destination> destination = new SimpleObjectProperty<>(Destination.COMPOSE);
     private Runnable allowListOpener = () -> { };
     private Supplier<String> settingsHelp = () -> "";
-    private final ReadOnlyStringWrapper helpTopic = new ReadOnlyStringWrapper("");
+    private final ReadOnlyStringWrapper helpTopic = new ReadOnlyStringWrapper();
     private Runnable typedCredentialsForgetter = () -> { };
     private final UnresolvedSends unresolvedSends = new UnresolvedSends();
     private final CurrentSend currentSend;
@@ -376,7 +376,7 @@ public final class AppContext implements AutoCloseable {
         destination.set(Destination.SETTINGS);
     }
 
-    /** The part of the help to show, by title. */
+    /** The part of the help that was asked for, by title; null if none was. */
     ReadOnlyStringProperty helpTopicProperty() {
         return helpTopic.getReadOnlyProperty();
     }
