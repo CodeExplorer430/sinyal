@@ -24,15 +24,22 @@ $jfx = [regex]::Match($pom, '<javafx.version>(.*?)</javafx.version>').Groups[1].
 $gson = [regex]::Match($pom, '<gson.version>(.*?)</gson.version>').Groups[1].Value
 $slf4j = [regex]::Match($pom, '<slf4j.version>(.*?)</slf4j.version>').Groups[1].Value
 $logback = [regex]::Match($pom, '<logback.version>(.*?)</logback.version>').Groups[1].Value
+# Windows recognizes an upgrade of Sinyal by this code. It must NEVER change, or a new version installs beside the old one.
+$upgradeCode = '20e81c69-f023-4561-902f-547d803df197'
+$msiArgs = @('--description', 'Cross-platform JavaFX SMS client with an offline simulator',
+  '--copyright', 'Copyright (c) 2026 Miguel Harvey N. Velasco', '--license-file', (Join-Path $root 'LICENSE'),
+  '--win-upgrade-uuid', $upgradeCode, '--win-menu', '--win-shortcut', '--win-dir-chooser')
 $mvnArgs = @('-B', '-ntp', '-Pmaintained', "-Dmaven.repo.local=$repo", 'clean', 'package', '-DskipTests')
 if ($Print) {   # planning still checks the JDK and the wrapper pin above
   Write-Output "JavaFX $jfx, Gson $gson, SLF4J $slf4j, Logback $logback, app version $version, jar sinyal-$jarVersion.jar"
   if (-not $SkipBuild) { Write-Output "build: $mvnw $($mvnArgs -join ' ')" }
   Write-Output "jlink modules: $modules"
   Write-Output "repository: $repo"
-  Write-Output "output: $(Join-Path $root 'target/package')$(if ($Installer) { ' (app image and MSI)' } else { ' (app image)' })"
+  if ($Installer) { Write-Output "MSI options: $($msiArgs -join ' ')" }
+  Write-Output "output:$(Join-Path $root 'target/package')$(if ($Installer) { ' (app image and MSI)' } else { ' (app image)' })"
   return
 }
+Assert-RunningMaven $mvnw
 if (-not $SkipBuild) {
   Push-Location $root
   try { & $mvnw @mvnArgs; if ($LASTEXITCODE -ne 0) { throw 'Maven build failed' } } finally { Pop-Location }
@@ -76,7 +83,7 @@ if ($LASTEXITCODE -ne 0) { throw "jpackage failed ($LASTEXITCODE)" }
 Write-Host "app image: $out\app\Sinyal"
 if ($Installer) {
   & "$jdk\bin\jpackage.exe" --type msi --name Sinyal --app-version $version --dest "$out\installer" --app-image "$out\app\Sinyal" `
-    --vendor 'Miguel Harvey N. Velasco' --win-menu --win-shortcut --win-dir-chooser
+    --vendor 'Miguel Harvey N. Velasco' @msiArgs
   if ($LASTEXITCODE -ne 0) { throw "jpackage failed for the MSI ($LASTEXITCODE)" }
   Write-Host "installer: $out\installer"
 }

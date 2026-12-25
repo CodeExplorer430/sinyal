@@ -1,7 +1,10 @@
 # Dot-sourced by the PowerShell scripts: the same lane checks as lane.sh. NOT VERIFIED on Windows (exercised with pwsh on Linux).
-function Assert-PatchedJdk17 {
+function Get-JdkVersion {
   $release = Join-Path $env:JAVA_HOME 'release'
-  $found = if (Test-Path $release) { [regex]::Match((Get-Content -Raw $release), 'JAVA_VERSION="([^"]+)"').Groups[1].Value } else { '' }
+  if (Test-Path $release) { [regex]::Match((Get-Content -Raw $release), 'JAVA_VERSION="([^"]+)"').Groups[1].Value } else { '' }
+}
+function Assert-PatchedJdk17 {
+  $found = Get-JdkVersion
   if ($found -notmatch '^17\.0\.(\d+)' -or [int]$Matches[1] -lt 21) {
     throw "Sinyal needs a patched JDK 17 (17.0.21 or later); JAVA_HOME has '$found'."
   }
@@ -13,6 +16,13 @@ function Assert-MaintainedWrapper([string]$props) {
   }
   $env:MAVEN_USER_HOME = Join-Path $root '.tools/maven-user-home-c'   # as in lane.sh: this Maven stays inside the project
   New-Item -ItemType Directory -Force $env:MAVEN_USER_HOME | Out-Null
+}
+# Asks the wrapper which Maven and Java it really runs, and refuses anything but the pinned Maven on the Java in JAVA_HOME.
+function Assert-RunningMaven([string]$mvnw) {
+  Push-Location $root
+  try { $said = (& $mvnw -B -ntp -v) -join "`n"; if ($LASTEXITCODE -ne 0) { throw "The Maven wrapper did not start ($LASTEXITCODE)." } } finally { Pop-Location }
+  if ($said -notmatch '(?m)^Apache Maven 3\.10\.3 ') { throw "Sinyal needs Maven 3.10.3, but the wrapper runs: $said" }
+  if ($said -notmatch "(?m)^Java version: $([regex]::Escape((Get-JdkVersion))),") { throw "Maven does not run on the Java in JAVA_HOME: $said" }
 }
 # The version of Sinyal itself in the text of pom.xml; the jar in target/ is named after it.
 function Get-SinyalVersion([string]$pom) {

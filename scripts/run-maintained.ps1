@@ -19,6 +19,7 @@ $props = Join-Path $root '.mvn/wrapper/maven-wrapper.properties'
 Assert-MaintainedWrapper $props
 $mvnwName = if ($env:OS -eq 'Windows_NT') { 'mvnw.cmd' } else { 'mvnw' }
 $mvnw = Join-Path $root $mvnwName
+Assert-RunningMaven $mvnw
 $pom = Get-Content -Raw (Join-Path $root 'pom.xml')
 $mod = [regex]::Match($pom, '<main.module>(.*?)</main.module>').Groups[1].Value
 $cls = [regex]::Match($pom, '<main.class>(.*?)</main.class>').Groups[1].Value
