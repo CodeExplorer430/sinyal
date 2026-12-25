@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
@@ -219,15 +220,15 @@ class InteractionFlowTest {
     }
 
     @Test
-    void reducedMotionRemovesTheEffectsClassAndShowsPagesAtOnce() throws Exception {
-        FxSupport.runFx(() -> ui.context.prefs().motionProperty().set(MotionPreference.REDUCED));
-        ui.go(Destination.TEMPLATES);
-        assertTrue(FxSupport.onFx(() -> ui.scene.getRoot().getStyleClass().contains("reduced-effects")));
-        assertEquals(1.0, FxSupport.onFx(() -> ui.scene.getRoot().lookup(".page").getOpacity()), 0.0001,
-                "no fade-in under reduced motion");
-        FxSupport.runFx(() -> ui.context.prefs().motionProperty().set(MotionPreference.FULL));
-        ui.go(Destination.HISTORY);
-        assertFalse(FxSupport.onFx(() -> ui.scene.getRoot().getStyleClass().contains("reduced-effects")));
+    void reducedMotionShowsPagesAtOnce() throws Exception {
+        for (MotionPreference motion : List.of(MotionPreference.REDUCED, MotionPreference.FULL)) {
+            FxSupport.runFx(() -> {
+                ui.context.prefs().motionProperty().set(motion);
+                ui.context.destinationProperty().set(motion == MotionPreference.FULL ? Destination.HISTORY : Destination.TEMPLATES);
+                double first = ((Parent) ui.node0("content")).getChildrenUnmodifiable().get(0).getOpacity();
+                assertEquals(motion == MotionPreference.FULL ? 0 : 1, first, 0.0001, motion + ": the first frame of a new page");
+            });
+        }
     }
 
     @Test

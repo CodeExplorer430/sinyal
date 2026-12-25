@@ -35,4 +35,3 @@
 .theme-classic .page-title { -fx-font-size: 1.6em; }
 .theme-classic .nav-button:selected { -fx-border-color: -sy-line; }
 .theme-classic .nav-button:selected:focused { -fx-border-color: -sy-line-strong; }
-.theme-classic .live-band { -fx-border-color: -sy-line-strong; }

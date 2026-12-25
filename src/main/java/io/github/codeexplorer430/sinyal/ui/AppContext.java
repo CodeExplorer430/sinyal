@@ -59,7 +59,7 @@ public final class AppContext implements AutoCloseable {
     private final HistoryBook history;
     private final SettingsRepository settingsRepo;
     private final Motion motion = new Motion(prefs);
-    private final ThemeManager theme = new ThemeManager(prefs, motion);
+    private final ThemeManager theme = new ThemeManager(prefs);
     private final Dialogs dialogs;
     private final Path dataDir;
     private final OrderedWriter writer;

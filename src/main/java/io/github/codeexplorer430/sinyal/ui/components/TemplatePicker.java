@@ -16,8 +16,8 @@ import javafx.stage.Popup;
 /** Searchable template list in a small popup. Choosing one hands it to the caller; nothing is changed here. */
 public final class TemplatePicker {
 
-    private final TemplateBook book;
     private final Popup popup = new Popup();
+    private final VBox box = new VBox(8);
     private final TextField search = new TextField();
     private final ListView<Template> list = new ListView<>();
     private final FilteredList<Template> filtered;
@@ -25,7 +25,6 @@ public final class TemplatePicker {
     private final Label empty = new Label("No templates match.");
 
     public TemplatePicker(TemplateBook book) {
-        this.book = book;
         this.filtered = new FilteredList<>(book.items());
         search.setPromptText("Search templates");
         search.setAccessibleText("Search templates");
@@ -40,8 +39,7 @@ public final class TemplatePicker {
                 setText(isEmpty || t == null ? null : t.name() + "  —  " + preview(t.body()));
             }
         });
-        VBox box = new VBox(8, search, list);
-        box.getStyleClass().addAll("panel");
+        box.getChildren().addAll(search, list);
         box.setPrefWidth(380);
         box.setStyle("-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 16, 0, 0, 4);");
         popup.getContent().add(box);
@@ -82,9 +80,10 @@ public final class TemplatePicker {
     }
 
     public void show(Node anchor) {
-        popup.getContent().get(0).getStyleClass().addAll(anchor.getScene().getRoot().getStyleClass());
-        popup.getContent().get(0).getStyleClass().removeIf(c -> c.equals("shell"));
-        ((VBox) popup.getContent().get(0)).getStylesheets().setAll(anchor.getScene().getStylesheets());
+        box.getStyleClass().setAll(anchor.getScene().getRoot().getStyleClass()); // theme and text size
+        box.getStyleClass().remove("shell");
+        box.getStyleClass().add("panel");
+        box.getStylesheets().setAll(anchor.getScene().getStylesheets());
         var bounds = anchor.localToScreen(anchor.getBoundsInLocal());
         search.clear();
         popup.show(anchor, bounds.getMinX(), bounds.getMaxY() + 4);
@@ -101,9 +100,5 @@ public final class TemplatePicker {
             popup.hide();
             onChoose.accept(picked);
         }
-    }
-
-    TemplateBook book() {
-        return book;
     }
 }
