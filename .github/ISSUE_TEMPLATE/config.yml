@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/CodeExplorer430/sinyal/security/advisories/new
+    about: For anything that could send a message without asking, or show a credential, number or message text. Please do not open a public issue for it.

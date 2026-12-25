@@ -1,6 +1,6 @@
 # Read-only verification. Written for review; it has NEVER been run by the author.
-# Actions are pinned to full commit SHAs (tag shown in the comment; SHAs checked against the GitHub API on 2026-12-23).
-# No secrets, no deployment, no artifacts that contain credentials. Provider tests use loopback fixtures only.
+# Actions are pinned to full commit SHAs (tag shown in the comment; SHAs checked against the GitHub API on 2026-12-26).
+# No secrets, no deployment. Only a failed run uploads something: its reports, for seven days. Provider tests use loopback fixtures only.
 # scripts/verify.sh is the whole check: it refuses a wrong JDK or Maven, any warning, and any missing, failed or skipped report.
 name: verify
 
@@ -43,6 +43,18 @@ jobs:
         if: runner.os != 'Linux'
         shell: bash
         run: ./scripts/verify.sh maintained --isolated
+      - name: Keep the reports of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ matrix.os }}
+          path: |
+            target/surefire-reports*/
+            target/screenshots/
+            .tools/logs/
+          include-hidden-files: true # .tools starts with a dot; everything in these folders is made from invented data
+          if-no-files-found: ignore
+          retention-days: 7
 
   historical:
     name: historical replay (tag classic-b2, JDK 17.0.10)
@@ -61,3 +73,15 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: Verify
         run: xvfb-run -a -s "-screen 0 1920x1080x24" ./scripts/verify.sh historical --isolated
+      - name: Keep the reports of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-historical
+          path: |
+            target/surefire-reports*/
+            target/screenshots/
+            .tools/logs/
+          include-hidden-files: true # .tools starts with a dot; everything in these folders is made from invented data
+          if-no-files-found: ignore
+          retention-days: 7

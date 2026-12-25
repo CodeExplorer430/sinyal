@@ -1,0 +1,29 @@
+name: Something does not work
+description: Report a fault in Sinyal
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everything here is public and stays public.** Leave out phone numbers, message text, account IDs, passwords, tokens and server addresses, also in screenshots and logs. Write "a Philippine mobile number" instead of the number.
+        A security problem? Use [the private form](https://github.com/CodeExplorer430/sinyal/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps in order, and the words of Sinyal's message if there was one. The simulator is enough for most faults.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and version of Sinyal
+      placeholder: Ubuntu 24.04, started from source, commit abc1234
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you post
+      options:
+        - label: This report has no phone numbers, message text, credentials or provider addresses, also not in pictures or logs.
+          required: true
