@@ -50,6 +50,17 @@ final class UiFixture implements AutoCloseable {
             return answer;
         }
 
+        /** The label of the action to choose where there are several; the last one when it is not offered. */
+        String pick = "";
+
+        @Override
+        public int choose(Node anchor, String title, String message, String... actions) {
+            asked.add(title + " | " + String.join(" / ", actions) + " | " + message);
+            whileOpen.run();
+            int wanted = List.of(actions).indexOf(pick);
+            return !answer ? -1 : wanted < 0 ? actions.length - 1 : wanted;
+        }
+
         @Override
         public boolean confirmMasked(Node anchor, String title, String message, String actionLabel, String masked, String full) {
             revealable.add(full);

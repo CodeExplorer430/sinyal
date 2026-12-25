@@ -43,6 +43,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 
 /** Everything the screens share. Built once per window; closed when the app stops. */
 public final class AppContext implements AutoCloseable {
@@ -129,7 +131,8 @@ public final class AppContext implements AutoCloseable {
         this.templates = new TemplateBook(templatesFile);
         this.history = new HistoryBook(historyFile, clock);
         this.currentSend = new CurrentSend(sendService, history, unresolvedSends, clock);
-        this.closing = new Closing(dialogs, currentSend, history::isSaving, writer);
+        this.closing = new Closing(dialogs, notices, currentSend, history::isSaving, writer,
+                () -> destination.set(Destination.COMPOSE));
         this.settingsRepo = settingsFile == null ? null : new SettingsRepository(settingsFile);
         loadAll();
         profiles.lockSelectedWhile(sendingProperty()::get);
@@ -192,7 +195,10 @@ public final class AppContext implements AutoCloseable {
      * @return true when the window may close; false also while one of these questions is still on screen
      */
     public boolean readyToClose(Node anchor) {
-        return closing.ready(anchor);
+        return closing.ready(anchor, () -> {
+            Window window = anchor.getScene().getWindow();
+            window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST)); // as if the user had closed it
+        });
     }
 
     /**
@@ -363,6 +369,10 @@ public final class AppContext implements AutoCloseable {
     }
 
     /** Startup and storage notes, shown above every page (recovered files, shared data folder, save failures). */
+    Closing closing() {
+        return closing;
+    }
+
     Notices notices() {
         return notices;
     }

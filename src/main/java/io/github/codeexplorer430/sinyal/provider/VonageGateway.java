@@ -7,6 +7,7 @@ import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.Encoding;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
 import io.github.codeexplorer430.sinyal.domain.SendRequest;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.net.HttpCall;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
 import java.net.URI;
@@ -100,7 +101,8 @@ public final class VonageGateway implements SmsGateway {
                     "Vonage rejected the message (status " + String.join(", ", statuses) + ").");
         }
         if (statuses.contains("0")) {
-            return HttpOutcomes.unknown("Vonage took some parts of the message but not all. Sending again could repeat them.");
+            return SendOutcome.unconfirmed(Unconfirmed.PARTLY_TAKEN,
+                    "Vonage took some parts of the message but not all. Sending again could repeat them.");
         }
         return HttpOutcomes.unknown("Vonage reported a problem that does not say whether the message was queued.");
     }

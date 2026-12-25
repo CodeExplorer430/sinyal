@@ -4,6 +4,7 @@ import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.Encoding;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
 import io.github.codeexplorer430.sinyal.domain.SendRequest;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.net.ProcessResult;
 import io.github.codeexplorer430.sinyal.net.ProcessTrust;
 import io.github.codeexplorer430.sinyal.net.ProcessRunner;
@@ -66,11 +67,9 @@ public final class GammuGateway implements SmsGateway {
         } catch (ProcessRunner.NotStarted e) {
             return new SendOutcome(DeliveryStatus.UNAVAILABLE, "The command could not be started. Nothing was sent.");
         } catch (ProcessRunner.TimedOut e) {
-            return new SendOutcome(DeliveryStatus.UNKNOWN,
-                    "The inject command timed out. The message may or may not be in the outbox.");
+            return SendOutcome.unconfirmed(Unconfirmed.NO_ANSWER, "The inject command timed out.");
         } catch (IOException e) {
-            return new SendOutcome(DeliveryStatus.UNKNOWN,
-                    "The inject command was interrupted. The message may or may not be in the outbox.");
+            return SendOutcome.unconfirmed(Unconfirmed.NO_ANSWER, "The inject command was interrupted.");
         }
     }
 
@@ -88,8 +87,8 @@ public final class GammuGateway implements SmsGateway {
             return new SendOutcome(DeliveryStatus.REJECTED,
                     "Gammu refused the message or its config file (exit " + result.exitCode() + "). Nothing was queued.");
         }
-        return new SendOutcome(DeliveryStatus.UNKNOWN, "The inject command ended without proving what it did (exit "
-                + result.exitCode() + "). Check the Gammu outbox before you send again.");
+        return SendOutcome.unconfirmed(Unconfirmed.UNCLEAR_ANSWER,
+                "The inject command ended without proving what it did (exit " + result.exitCode() + ").");
     }
 
     private static long parseSeconds(String value) {

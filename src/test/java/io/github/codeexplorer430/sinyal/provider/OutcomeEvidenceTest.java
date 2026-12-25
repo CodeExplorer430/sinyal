@@ -10,12 +10,15 @@ import static io.github.codeexplorer430.sinyal.provider.GatewayFixtures.request;
 import static io.github.codeexplorer430.sinyal.provider.GatewayFixtures.secrets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.PhoneNumber;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.net.HttpCall;
 import io.github.codeexplorer430.sinyal.net.HttpReply;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
@@ -61,6 +64,23 @@ class OutcomeEvidenceTest {
         assertFalse(out.summary().contains(SECRET_TEXT), "provider text is never shown: " + out.summary());
         assertTrue(tr.calls.size() <= 1, "no retry");
         return out;
+    }
+
+    // ---------------------------------------------------------------- OWN-1
+    /** What a person reads in History later depends on this reason, so each cause has its own. */
+    @Test
+    void anUnconfirmedSendSaysWhy() {
+        for (ProviderProfile p : List.of(ANDROID, JASMIN, TWILIO, VONAGE)) {
+            assertEquals(Unconfirmed.NO_ANSWER, send(p, new GatewayFixtures.FakeTransport(new java.io.IOException("x")), "Hi").why());
+            assertEquals(Unconfirmed.UNCLEAR_ANSWER, judge(p, 200, "not what was asked for").why(), p.type().name());
+            assertEquals(Unconfirmed.UNCLEAR_ANSWER, judge(p, 502, "").why(), p.type().name());
+        }
+        assertEquals(Unconfirmed.PARTLY_TAKEN, judge(VONAGE, 200, vonage("\"2\"", "0", "5")).why());
+        assertNull(judge(VONAGE, 200, vonage("\"1\"", "0")).why(), "only an unconfirmed result has one");
+        assertThrows(IllegalArgumentException.class, () -> new SendOutcome(UNKNOWN, "x", false, null));
+        assertThrows(IllegalArgumentException.class, () -> new SendOutcome(ACCEPTED, "x", false, Unconfirmed.NO_ANSWER));
+        assertEquals("[no-answer, unclear-answer, partly-taken, closed-early, ended-early]",
+                java.util.Arrays.stream(Unconfirmed.values()).map(Unconfirmed::code).toList().toString(), "history files hold these");
     }
 
     // ---------------------------------------------------------------- SIN-03 Vonage

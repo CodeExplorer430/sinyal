@@ -12,6 +12,9 @@ public interface Dialogs {
      */
     boolean confirm(Node anchor, String title, String message, String actionLabel);
 
+    /** As {@link #confirm}, with more than one way to go on. @return the index of the chosen action, or -1 for Cancel */
+    int choose(Node anchor, String title, String message, String... actions);
+
     /**
      * As {@link #confirm}, for a message that contains {@code masked}. The dialog offers a control that shows
      * {@code full} in its place, in that dialog only.

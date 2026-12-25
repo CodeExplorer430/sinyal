@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.net.JdkHttpTransport;
 import io.github.codeexplorer430.sinyal.net.LoopbackServer;
 import io.github.codeexplorer430.sinyal.net.LoopbackServer.Reply;
@@ -122,7 +123,7 @@ class ProviderOptionsTest {
                 assertTrue(shown.contains("SIM " + sim) && shown.contains("does not switch"), shown);
             }
             if (status == 408) {
-                assertTrue(shown.contains("may or may not be queued"), shown);
+                assertEquals(Unconfirmed.UNCLEAR_ANSWER, out.why(), shown);
                 assertFalse(shown.toLowerCase(Locale.ROOT).matches(".*(reject|refus|nothing was|not sent|again|retry|resend).*"), shown);
             }
         }
@@ -181,10 +182,21 @@ class ProviderOptionsTest {
         }
     }
 
+    /** The second address is for the connection test (ADR 0021). A message goes to the first one only. */
+    @Test
+    void jasminNeverSendsToTheRestAddress() throws Exception {
+        try (LoopbackServer api = new LoopbackServer(Reply.text(412, "Error \"No route found\"")); LoopbackServer rest = new LoopbackServer()) {
+            ProviderProfile p = jasmin(api.baseUrl(), Map.of("restUrl", rest.baseUrl()));
+            new JasminGateway(REAL, secrets(p, "password")).send(request(p));
+            assertEquals(1, api.requests().size());
+            assertEquals(0, rest.requests().size());
+        }
+    }
+
     @Test
     void jasminFormHasNoWayToAddHeadersUrlsCallbacksOrFreeParameters() {
         var keys = ProviderSchema.fields(ProviderType.JASMIN).stream().map(ProviderField::key).toList();
-        assertEquals(java.util.List.of("baseUrl", "username", "password", "from", "priority", "tags", "allowedTags"), keys);
+        assertEquals(java.util.List.of("baseUrl", "username", "password", "from", "restUrl", "priority", "tags", "allowedTags"), keys);
         assertTrue(ProviderSchema.fields(ProviderType.JASMIN).stream().filter(ProviderField::advanced).map(ProviderField::key)
                 .toList().containsAll(java.util.List.of("priority", "tags", "allowedTags")));
     }

@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.storage.FileNotice;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
@@ -120,7 +122,12 @@ public final class HistoryBook {
 
     public HistoryEntry record(Instant at, String alias, ProviderType type, String maskedRecipient, int segments,
                                DeliveryStatus status) {
-        HistoryEntry entry = new HistoryEntry(ids.get(), at, alias, type, maskedRecipient, segments, status);
+        return record(at, alias, type, maskedRecipient, segments, new SendOutcome(status, ""));
+    }
+
+    public HistoryEntry record(Instant at, String alias, ProviderType type, String maskedRecipient, int segments,
+                               SendOutcome outcome) {
+        HistoryEntry entry = new HistoryEntry(ids.get(), at, alias, type, maskedRecipient, segments, outcome.status(), outcome.why());
         if (!persistent) {
             sessionOnly.add(entry.id());
         }
@@ -240,7 +247,8 @@ public final class HistoryBook {
                     || entries.stream().anyMatch(x -> x.id().equals(id))) {
                 return null;
             }
-            return new HistoryEntry(id, at, alias, type, masked, segments, status);
+            Unconfirmed why = status == DeliveryStatus.UNKNOWN && o.has("why") ? Unconfirmed.of(text(o, "why")) : null;
+            return new HistoryEntry(id, at, alias, type, masked, segments, status, why);
         } catch (RuntimeException e) {
             return null; // damaged record
         }
@@ -273,6 +281,9 @@ public final class HistoryBook {
             o.addProperty("to", e.maskedRecipient());
             o.addProperty("segments", e.segments());
             o.addProperty("status", e.status().name());
+            if (e.why() != null) {
+                o.addProperty("why", e.why().code());
+            }
             array.add(o);
         }
         JsonObject root = new JsonObject();

@@ -42,6 +42,11 @@ class UnexpectedErrorsTest {
         }
 
         @Override
+        public int choose(Node anchor, String title, String message, String... actions) {
+            throw new AssertionError("nothing to ask");
+        }
+
+        @Override
         public boolean confirmMasked(Node anchor, String title, String message, String actionLabel, String masked, String full) {
             throw new AssertionError("nothing to ask");
         }

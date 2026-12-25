@@ -38,8 +38,8 @@ public final class PrivacyPane extends VBox {
             }
         });
         Label keepHint = new Label("Off by default. When on, each send from then on is saved with an internal id, the time, "
-                + "provider name and type, masked number, number of parts and result. Earlier sends of this session are not "
-                + "added. Message text, full numbers, credentials and raw provider replies are never saved.");
+                + "provider name and type, masked number, number of parts, result and, if it was not confirmed, why. Earlier "
+                + "sends of this session are not added. Message text, full numbers, credentials and raw provider replies are never saved.");
         keepHint.setWrapText(true);
         keepHint.getStyleClass().add("hint");
         ComboBox<Integer> days = new ComboBox<>();

@@ -43,7 +43,7 @@ Message text; recipient numbers; provider credentials; settings and history file
 | The provider last used comes back by itself after a start | Only its internal id is saved, and only for an offer on Compose. Accepting selects it: live sending stays off, no server is trusted, no credential is looked up. An unknown id is dropped (REQ-04) | Holds in tests |
 | A send uses another credential than the one the operator chose | One source per credential, never a fallback (ADR 0009) | Holds in tests |
 | The provider changes while a message is on its way | The provider in use is locked while a send runs, below the screens; turning live off always works | Holds in tests (success, exception, timeout) |
-| Sinyal is closed while a message is on its way, and it is sent again later | A question before closing; one entry "Unknown outcome" if there is no result yet (ADR 0020) | Holds in tests; a killed process leaves no entry |
+| Sinyal is closed while a message is on its way, and it is sent again later | A question before closing; it can wait for the answer; one entry "Not confirmed" with the reason if there is no result yet (ADR 0020, 0023) | Holds in tests; a killed process leaves no entry |
 | A cut text is reported as queued by an older Gammu | `-len 400` on every call; "queued" also needs the whole text to be handed over | Holds against a fake runner; a real modem NOT VERIFIED |
 | A deleted entry comes back | "Deleted" is said only when the disk confirms it; a failed write stays on screen until a retry works | Holds in tests |
 

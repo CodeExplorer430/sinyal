@@ -1,5 +1,7 @@
 package io.github.codeexplorer430.sinyal.ui;
 
+import java.util.List;
+import java.util.stream.Stream;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -15,7 +17,7 @@ final class FxDialogs implements Dialogs {
 
     @Override
     public boolean confirm(Node anchor, String title, String message, String actionLabel) {
-        return ask(anchor, title, message, actionLabel, null);
+        return ask(anchor, title, message, null, actionLabel) == 0;
     }
 
     @Override
@@ -29,22 +31,28 @@ final class FxDialogs implements Dialogs {
         reveal.setOnAction(e -> text.setText(reveal.isSelected() ? message.replace(masked, full) : message));
         VBox content = new VBox(12, text, reveal);
         content.setPrefWidth(480); // as wide as the other dialogs; the text wraps
-        return ask(anchor, title, message, actionLabel, content);
+        return ask(anchor, title, message, content, actionLabel) == 0;
     }
 
-    private static boolean ask(Node anchor, String title, String message, String actionLabel, Node content) {
-        ButtonType action = new ButtonType(actionLabel, ButtonData.OK_DONE);
+    @Override
+    public int choose(Node anchor, String title, String message, String... actions) {
+        return ask(anchor, title, message, null, actions);
+    }
+
+    private static int ask(Node anchor, String title, String message, Node content, String... labels) {
+        List<ButtonType> actions = Stream.of(labels).map(label -> new ButtonType(label, ButtonData.OK_DONE)).toList();
         ButtonType cancel = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
-        Alert alert = build(anchor, Alert.AlertType.CONFIRMATION, title, message, action, cancel);
+        Alert alert = build(anchor, Alert.AlertType.CONFIRMATION, title, message,
+                Stream.concat(actions.stream(), Stream.of(cancel)).toArray(ButtonType[]::new));
         if (content != null) {
             alert.getDialogPane().setContent(content);
         }
         // Enter must never confirm a live or destructive action: Cancel is the default and the focused button.
         Button cancelButton = (Button) alert.getDialogPane().lookupButton(cancel);
-        ((Button) alert.getDialogPane().lookupButton(action)).setDefaultButton(false);
+        actions.forEach(action -> ((Button) alert.getDialogPane().lookupButton(action)).setDefaultButton(false));
         cancelButton.setDefaultButton(true);
         alert.setOnShown(e -> cancelButton.requestFocus());
-        return show(anchor, alert).filter(action::equals).isPresent();
+        return show(anchor, alert).map(actions::indexOf).orElse(-1);
     }
 
     @Override

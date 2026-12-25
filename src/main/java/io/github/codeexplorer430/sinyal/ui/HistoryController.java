@@ -126,7 +126,8 @@ public final class HistoryController {
     }
 
     private static String details(HistoryEntry e) {
-        return "Provider: " + e.providerAlias() + " • Parts: " + e.segments();
+        String more = OutcomeText.followUp(e);
+        return "Provider: " + e.providerAlias() + " • Parts: " + e.segments() + (more.isEmpty() ? "" : "\n" + more);
     }
 
     /** The year appears only when an entry is not from this year, so the common case stays short. */
@@ -156,7 +157,7 @@ public final class HistoryController {
         TableColumn<HistoryEntry, HistoryEntry> result = new TableColumn<>("Result");
         result.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue()));
         result.setPrefWidth(290);
-        result.setMinWidth(290); // "Simulated: unknown outcome" chip plus its padding
+        result.setMinWidth(290); // "Simulated: accepted by provider" chip plus its padding
         result.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(HistoryEntry e, boolean empty) {

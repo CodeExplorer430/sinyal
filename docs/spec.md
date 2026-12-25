@@ -179,7 +179,7 @@ The items the audit of `classic-b2` found necessary, plus seven small ones in th
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
 | PROV-01 | P0 | Gammu always gets `-len 400`, so versions before 1.45.0 send the whole text | PASS as command line; no modem was used | `GammuGatewayTest` |
-| UI-02 | P0 | Closing during a live send asks first ("may already be on its way"). Whoever quits anyway leaves an entry "Unknown outcome" in history, saved if saving is on and works ([ADR 0020](adr/0020-quitting-during-a-live-send.md)) | PASS | `ClosingFlowTest` |
+| UI-02 | P0 | Closing during a live send asks first ("may already be on its way"). Whoever quits anyway leaves an entry "Not confirmed" (until OWN-1: "Unknown outcome") in history, saved if saving is on and works ([ADR 0020](adr/0020-quitting-during-a-live-send.md)) | PASS | `ClosingFlowTest` |
 | REQ-03 | P0 | The live question and the progress area say that a submitted message cannot be recalled | PASS | `OutcomeFlowTest` |
 | UI-03 | P1 | A simulated failure says that it is simulated and that nothing left the device, and gives no advice about the provider | PASS | `OutcomeFlowTest` |
 | UI-07 | P0 | The end of a send takes the keyboard focus only if nothing else took it since the send began | PASS | `OutcomeFlowTest` |
@@ -232,7 +232,7 @@ The remaining optional items of the audit, and two changes the owner asked for w
 ### The owner's two changes
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| OWN-1 | P0 | Closing during a live send offers three choices: wait for the answer and then close, close now, keep Sinyal open. Waiting closes the window by itself when the provider took the message, and keeps it open with the result when not. No screen says "unknown": the result is called "Not confirmed", says why in plain words, says where to look it up for this provider, and carries a short fixed reason code for developers | OPEN | |
+| OWN-1 | P0 | Closing during a live send offers three choices: wait for the answer and then close, close now, keep Sinyal open. Waiting closes the window by itself when the provider took the message, and keeps it open with the result when not. No screen says "unknown": the result is called "Not confirmed", says why in plain words, says where to look it up for this provider, and carries a short fixed reason code for developers | PASS | `ClosingFlowTest`, `OutcomeFlowTest`, `OutcomeEvidenceTest`, `GammuGatewayTest`, `BooksTest` ([ADR 0023](adr/0023-not-confirmed.md)) |
 | OWN-2 | P0 | "Test connection" for Jasmin. With the optional address of Jasmin's REST API: one `GET /secure/balance`, password in the sign-in header, never in an address. Without it: one `GET /ping` without credentials, and the answer says that username and password were not checked. Trust covers both addresses. Proven against a real Jasmin server in a throwaway container without a route to any phone network | PASS | `ConnectionTestTest`, `ConnectionTestFlowTest`, `scripts/test-jasmin-container.sh` ([ADR 0021](adr/0021-connection-test.md)) |
 
 ### Data and providers

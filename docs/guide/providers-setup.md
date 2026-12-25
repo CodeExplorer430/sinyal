@@ -37,5 +37,7 @@ Rules change, so check them with your provider before you pay.
 
 Source: [Twilio, SMS guidelines for the Philippines](https://www.twilio.com/en-us/guidelines/ph/sms), read on 2026-12-25; more in [providers.md](../providers.md).
 
-## After an unknown outcome
+## "Not confirmed"
+Nobody can say whether the message went out: no answer came, it made no sense, or Sinyal was closed before it came. Select the entry in History: it says why, where to look the message up at your provider, and a short code for a problem report.
+
 Sinyal warns you before the same text goes to the same number again, as long as it stays open and also when you choose another provider. After a restart it no longer knows. A changed text counts as a new message.

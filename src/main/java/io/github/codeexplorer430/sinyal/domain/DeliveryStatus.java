@@ -8,7 +8,8 @@ public enum DeliveryStatus {
     QUEUED("Queued", "✓"),
     REJECTED("Rejected", "×"),
     UNAVAILABLE("Unavailable", "!"),
-    UNKNOWN("Unknown outcome", "?");
+    /** Nobody can say whether the message went out; {@link SendOutcome#why()} says why not. */
+    UNKNOWN("Not confirmed", "?");
 
     private final String label;
     private final String symbol;

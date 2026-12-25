@@ -61,7 +61,7 @@ Start with Twilio's test credentials. With them Twilio sends no message and char
 - Accepted or Queued: the provider took the message. Sinyal cannot see whether it arrived.
 - Rejected: the provider refused the message.
 - Unavailable: Sinyal is sure that the provider did not take the message.
-- Unknown outcome: the message may or may not have been sent. Check with your provider before you send it again.
+- Not confirmed: the message may or may not have been sent. Select the entry in History to see why and where to look it up before you send it again.
 Sinyal never sends a message a second time by itself and never changes to another provider.
 
 ## If something goes wrong

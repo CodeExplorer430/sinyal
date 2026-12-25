@@ -5,24 +5,25 @@ import io.github.codeexplorer430.sinyal.data.HistoryEntry;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
 import io.github.codeexplorer430.sinyal.domain.SendRequest;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.provider.SendService;
 import io.github.codeexplorer430.sinyal.provider.UnresolvedSends;
 import java.time.Clock;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.concurrent.Task;
 
 /**
- * The one send that may be running, and the single history entry it leaves: its result, or "unknown" when Sinyal
+ * The one send that may be running, and the single history entry it leaves: its result, or "not confirmed" when Sinyal
  * quits before there is one. Used on the FX thread only, so the end of a send and quitting cannot cross.
  */
 final class CurrentSend {
 
-    private static final SendOutcome UNKNOWN = new SendOutcome(DeliveryStatus.UNKNOWN,
-            "The send did not end normally. The message may or may not have been sent.");
+    private static final SendOutcome NO_RESULT = SendOutcome.unconfirmed(Unconfirmed.ENDED_EARLY, "The send did not end normally.");
 
     private final SendService service;
     private final HistoryBook history;
@@ -31,6 +32,8 @@ final class CurrentSend {
     private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper();
     private SendRequest request;
     private Task<SendOutcome> task;
+    private SendOutcome last;
+    private Consumer<SendOutcome> afterwards = outcome -> { };
 
     CurrentSend(SendService service, HistoryBook history, UnresolvedSends unresolved, Clock clock) {
         this.service = service;
@@ -61,6 +64,9 @@ final class CurrentSend {
             if (task == started) { // not when quitting has recorded it already
                 SendOutcome outcome = result();
                 onFinished.accept(record(outcome), outcome);
+                Consumer<SendOutcome> then = afterwards;
+                afterwards = o -> { };
+                then.accept(outcome);
             }
         };
         started.setOnSucceeded(e -> end.run());
@@ -68,10 +74,23 @@ final class CurrentSend {
         started.setOnCancelled(e -> end.run());
     }
 
+    /** Runs once, after the running send has ended and its result is on screen. Not when Sinyal quits before that. */
+    void whenDone(Consumer<SendOutcome> next) {
+        afterwards = next;
+    }
+
+    /** The result of the send that ended last, or null. */
+    SendOutcome last() {
+        return last;
+    }
+
     /** Quitting, after the service has stopped and before the last write. An answer that was not shown yet still counts. */
     void leave() {
         if (task != null) {
-            record(task.isDone() ? result() : UNKNOWN);
+            SendOutcome outcome = task.isDone() ? result() : NO_RESULT;
+            // Stopping the service breaks the connection, which the adapter reports as "no answer".
+            boolean stopped = outcome.why() == Unconfirmed.NO_ANSWER || outcome.why() == Unconfirmed.ENDED_EARLY;
+            record(stopped ? SendOutcome.unconfirmed(Unconfirmed.CLOSED_EARLY, outcome.detail()) : outcome);
         }
     }
 
@@ -84,12 +103,13 @@ final class CurrentSend {
         } catch (ExecutionException | CancellationException e) {
             // no result, and the exception text could echo a URL or a recipient
         }
-        return UNKNOWN;
+        return NO_RESULT;
     }
 
     /** Without the message text or the full number. */
     private HistoryEntry record(SendOutcome outcome) {
         SendRequest sent = request;
+        last = outcome;
         task = null;
         request = null;
         running.set(false);
@@ -97,6 +117,6 @@ final class CurrentSend {
             unresolved.add(sent.recipient().e164(), sent.body());
         }
         return history.record(clock.instant(), sent.profile().alias(), sent.profile().type(),
-                sent.recipient().masked(), sent.estimate().segments(), outcome.status());
+                sent.recipient().masked(), sent.estimate().segments(), outcome);
     }
 }

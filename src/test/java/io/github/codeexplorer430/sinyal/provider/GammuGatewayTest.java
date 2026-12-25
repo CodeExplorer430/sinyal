@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.net.ProcessResult;
 import io.github.codeexplorer430.sinyal.net.ProcessRunner;
 import io.github.codeexplorer430.sinyal.net.ProcessTrust;
@@ -214,6 +215,7 @@ class GammuGatewayTest {
         for (var e : unproven.entrySet()) {
             var out = gateway(new FakeRunner(e.getValue()), true).send(request(profile));
             assertEquals(DeliveryStatus.UNKNOWN, out.status(), e.getKey());
+            assertEquals(Unconfirmed.UNCLEAR_ANSWER, out.why(), e.getKey());
             assertFalse(out.detail().contains("Nothing"), out.detail());
         }
     }
@@ -222,6 +224,7 @@ class GammuGatewayTest {
     void aTimeoutOrInterruptionAfterTheStartIsUnknown() throws Exception {
         assertEquals(DeliveryStatus.UNKNOWN, status(new FakeRunner(new ProcessRunner.TimedOut())));
         assertEquals(DeliveryStatus.UNKNOWN, status(new FakeRunner(new IOException("Interrupted."))));
+        assertEquals(Unconfirmed.NO_ANSWER, gateway(new FakeRunner(new ProcessRunner.TimedOut()), true).send(request(profile)).why());
     }
 
     @Test

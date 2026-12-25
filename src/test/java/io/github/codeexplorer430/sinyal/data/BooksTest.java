@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.storage.FileOps;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
@@ -244,6 +246,29 @@ class BooksTest {
         assertEquals(java.util.List.of("ok"), h.entries().stream().map(HistoryEntry::id).toList(), "only the sound one, once");
         assertEquals(DeliveryStatus.ACCEPTED, h.entries().get(0).status(), "the first record with an id wins");
         assertTrue(h.noticeProperty().get().startsWith("12 entries in h.json could not be used"), h.noticeProperty().get());
+    }
+
+    /** OWN-1: the reason survives the restart; an entry without one, or with one from a later version, is not damaged. */
+    @Test
+    void theReasonOfAnUnconfirmedSendIsKept(@TempDir Path dir) throws IOException {
+        MutableClock clock = new MutableClock();
+        HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        h.start(true, 30);
+        for (Unconfirmed why : Unconfirmed.values()) {
+            h.record(NOW, "Mine", ProviderType.TWILIO, "+63•••••••567", 1, SendOutcome.unconfirmed(why, "x"));
+        }
+        h.record(NOW, "Mine", ProviderType.TWILIO, "+63•••••••567", 1, new SendOutcome(DeliveryStatus.ACCEPTED, "x"));
+        Path saved = dir.resolve("h.json");
+        String text = Files.readString(saved);
+        assertTrue(text.contains("closed-early"), text);
+        HistoryBook again = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        again.start(true, 30);
+        assertEquals(h.entries(), again.entries());
+        Files.writeString(saved, text.replace("closed-early", "from-a-later-version").replaceAll(",\\s*\"why\": *\"no-answer\"", ""));
+        HistoryBook other = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        other.start(true, 30);
+        assertEquals("", other.noticeProperty().get());
+        assertEquals(2, other.entries().stream().filter(e -> e.status() == DeliveryStatus.UNKNOWN && e.why() == null).count());
     }
 
     @Test
