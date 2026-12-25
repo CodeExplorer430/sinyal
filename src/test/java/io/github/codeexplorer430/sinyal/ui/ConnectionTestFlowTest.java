@@ -17,7 +17,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -41,6 +40,7 @@ class ConnectionTestFlowTest {
     private static final class Provider implements HttpTransport {
         final List<String> asked = new CopyOnWriteArrayList<>();
         volatile CountDownLatch hold = new CountDownLatch(0);
+        volatile boolean broken;
 
         @Override
         public HttpReply get(HttpCall call) throws java.io.IOException {
@@ -49,6 +49,9 @@ class ConnectionTestFlowTest {
                 hold.await(20, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 throw new java.io.IOException("interrupted");
+            }
+            if (broken) {
+                throw new IllegalStateException("https://api.example/synthetic-secret");
             }
             return new HttpReply(200, "{\"sid\":\"AC" + "0".repeat(32) + "\",\"auth_token\":\"provider-text\"}", false);
         }
@@ -201,8 +204,7 @@ class ConnectionTestFlowTest {
         provider.hold.countDown();
         awaitIdle();
         assertEquals("", banner());
-        assertTrue(toasts().contains("\"Mine\" changed during the connection test, so the result was dropped."), toasts());
-        assertFalse(toasts().contains("accepted"), toasts());
+        assertFalse(toasts().contains("onnection test"), toasts());
     }
 
     @Test
@@ -214,7 +216,40 @@ class ConnectionTestFlowTest {
         provider.hold.countDown();
         awaitIdle();
         assertEquals("", banner());
-        assertFalse(toasts().contains("accepted"), toasts());
+        assertFalse(toasts().contains("onnection test"), toasts());
+    }
+
+    /** The form of the tested provider may be gone from the screen by the time the answer comes. */
+    @Test
+    void theResultIsDroppedWhenAnotherProviderWasOpenedAndTheCredentialsForgotten() throws Exception {
+        provider.hold = new CountDownLatch(1);
+        ui.click("testConnectionButton");
+        awaitAsked();
+        select(FxSupport.onFx(() -> ui.twilio("Other")));
+        FxSupport.runFx(ui.context::forgetCredentials);
+        provider.hold.countDown();
+        awaitIdle();
+        assertEquals("", banner());
+        select(twilio);
+        assertEquals("", banner());
+        assertFalse(toasts().contains("onnection test"), toasts());
+    }
+
+    @Test
+    void aTestThatFailsInsideShowsNothingOfTheException() throws Exception {
+        provider.broken = true;
+        ui.click("testConnectionButton");
+        awaitIdle();
+        assertTrue(banner().contains("The test did not end normally."), banner());
+        assertFalse((banner() + toasts()).contains("api.example") || (banner() + toasts()).contains("synthetic"), banner() + toasts());
+    }
+
+    private void select(ProviderProfile p) throws Exception {
+        FxSupport.runFx(() -> {
+            @SuppressWarnings("unchecked")
+            var list = (javafx.scene.control.ListView<ProviderProfile>) ui.node0("profileList");
+            list.getSelectionModel().select(ui.context.profiles().find(p.id()).orElseThrow());
+        });
     }
 
     @Test
@@ -232,16 +267,12 @@ class ConnectionTestFlowTest {
 
     @Test
     void theOthersSayWhyThereIsNoTest() throws Exception {
-        for (ProviderType type : List.of(ProviderType.GAMMU, ProviderType.ANDROID_GATEWAY)) {
-            FxSupport.runFx(() -> {
-                var p = ui.context.profiles().add(type, type.name()).value();
-                ui.context.profiles().replace(new ProviderProfile(p.id(), p.alias(), type, Map.of()));
-                @SuppressWarnings("unchecked")
-                var list = (javafx.scene.control.ListView<ProviderProfile>) ui.node0("profileList");
-                list.getSelectionModel().select(ui.context.profiles().find(p.id()).orElseThrow());
-            });
+        for (ProviderType type : List.of(ProviderType.GAMMU, ProviderType.ANDROID_GATEWAY, ProviderType.JASMIN)) {
+            select(FxSupport.onFx(() -> ui.context.profiles().add(type, type.name()).value()));
             assertFalse(ui.has("testConnectionButton"));
-            assertTrue(ui.<Label>node("connectionTestStatus").getText().startsWith("Local checks only. Sinyal "));
+            String reason = ui.<Label>node("connectionTestStatus").getText();
+            assertEquals(io.github.codeexplorer430.sinyal.provider.ConnectionTest.whyNot(type), reason);
+            assertTrue(reason.startsWith("Local checks only. "), reason);
         }
     }
 }

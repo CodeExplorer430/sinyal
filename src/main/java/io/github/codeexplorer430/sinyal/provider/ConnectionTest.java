@@ -2,14 +2,12 @@ package io.github.codeexplorer430.sinyal.provider;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import io.github.codeexplorer430.sinyal.net.HttpCall;
 import io.github.codeexplorer430.sinyal.net.HttpReply;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -44,9 +42,11 @@ public final class ConnectionTest {
     /** Why a provider of this type has local checks only, or null when its connection can be tested. */
     public static String whyNot(ProviderType type) {
         return switch (type) {
-            case TWILIO, VONAGE, JASMIN -> null;
+            case TWILIO, VONAGE -> null;
             case ANDROID_GATEWAY -> "Local checks only. Sinyal knows no documented request to this app that proves the "
                     + "username and password without sending a message.";
+            case JASMIN -> "Local checks only. Jasmin answers questions about an account only with the password in the address, "
+                    + "and Sinyal never puts it there.";
             case GAMMU -> "Local checks only. Sinyal starts a program on this computer, so there is no connection to test.";
             case SIMULATOR -> "The simulator never opens a connection.";
         };
@@ -57,8 +57,6 @@ public final class ConnectionTest {
         String what = switch (profile.type()) {
             case TWILIO -> TwilioGateway.ORIGIN + " and sends your Account SID and Auth Token there. It asks for the account's record";
             case VONAGE -> VonageGateway.ORIGIN + " and sends your API key and API secret there. It asks for the account's balance";
-            case JASMIN -> SendSummary.origin(profile.settings().get("baseUrl"))
-                    + " and sends your username and password there. It asks for the user's balance";
             default -> throw new IllegalArgumentException("This provider has no connection test.");
         };
         return "Sinyal contacts " + what + ", which it does not show or keep. No message is sent. The provider's documentation "
@@ -83,7 +81,7 @@ public final class ConnectionTest {
         try {
             reply = exchange(profile, secret.get());
         } catch (HttpTransport.ConnectFailure e) {
-            return failed("Could not connect", "Check the address, your network and, with https, the server's certificate.");
+            return failed("Could not connect", "Check your network. A proxy can also be in the way, or replace the server's certificate.");
         } catch (IOException e) {
             return failed("No usable answer", "The connection broke or the server took too long. This says nothing about the credentials.");
         }
@@ -98,13 +96,6 @@ public final class ConnectionTest {
                     HttpCall.basic(s.get("accountSid"), secret), DEADLINE));
             case VONAGE -> transport.get(new HttpCall(URI.create(vonage + "/account/get-balance"), null, null,
                     HttpCall.basic(s.get("apiKey"), secret), DEADLINE));
-            case JASMIN -> { // POST: with GET the password would be in the address
-                Map<String, String> form = new LinkedHashMap<>();
-                form.put("username", s.get("username"));
-                form.put("password", secret);
-                yield transport.post(new HttpCall(URI.create(EndpointPolicy.parse(s.get("baseUrl")) + "/balance"),
-                        "application/x-www-form-urlencoded", HttpCall.form(form), null, DEADLINE));
-            }
             default -> throw new IllegalArgumentException("This provider has no connection test.");
         };
     }
@@ -117,15 +108,11 @@ public final class ConnectionTest {
                     && HttpOutcomes.json(reply.body()).filter(json -> isExpected(profile, json)).isPresent();
             return expected ? new Answer(true, "Credentials accepted",
                     "The server answered and accepted the credentials. That does not prove that messages can be sent.")
-                    : failed("Unexpected answer", "Something answered, but not the way this provider does. Check the address.");
+                    : failed("Unexpected answer", "Something answered, but not the way this provider does. A proxy or a sign-in page of your network can be the reason.");
         }
         if (type == ProviderType.TWILIO && status == 403) {
             return failed("Request refused", "Twilio refused this request (HTTP 403). Test credentials always get this answer here, "
                     + "even when they are right. With other credentials, check the Account SID and the Auth Token.");
-        }
-        if (type == ProviderType.JASMIN && status == 400) {
-            return failed("Request refused", "Jasmin refused this request (HTTP 400). The user may not be allowed to ask for the "
-                    + "balance, so this says nothing certain about the password.");
         }
         if (status == 401 || status == 403) {
             return failed("Credentials refused", "The server refused the credentials (HTTP " + status + ").");
@@ -141,7 +128,6 @@ public final class ConnectionTest {
         return switch (profile.type()) {
             case TWILIO -> HttpOutcomes.string(json, "sid").equalsIgnoreCase(profile.settings().get("accountSid"));
             case VONAGE -> isNumber(json.get("value"));
-            case JASMIN -> json.has("balance") && json.has("sms_count");
             default -> false;
         };
     }

@@ -66,7 +66,7 @@ final class ConnectionTestRow extends VBox {
         return answer;
     }
 
-    /** The credentials are gone, so an answer about them, also one still on its way, means nothing. */
+    /** The credentials are gone, or this row is. An answer about them, also one still on its way, means nothing now. */
     void forget() {
         running = null;
         answer = null;
@@ -77,7 +77,6 @@ final class ConnectionTestRow extends VBox {
         if (running != null) {
             return;
         }
-        int revision = context.profiles().revisionOf(profile.id());
         List<String> problems = ProfileCheck.problems(profile, context.secrets());
         if (!problems.isEmpty()) {
             show(Banner.Tone.WARN, "Fix these first", String.join("\n", problems));
@@ -95,20 +94,18 @@ final class ConnectionTestRow extends VBox {
         }
         forget();
         running = started;
-        started.setOnSucceeded(e -> finish(started, revision));
-        started.setOnFailed(e -> finish(started, revision));
+        started.setOnSucceeded(e -> finish(started));
+        started.setOnFailed(e -> finish(started));
         refresh(false);
     }
 
-    private void finish(Task<ConnectionTest.Answer> ended, int revision) {
+    private void finish(Task<ConnectionTest.Answer> ended) {
         if (running != ended) {
             return;
         }
         running = null;
         ConnectionTest.Answer value = ended.getValue();
-        if (context.profiles().revisionOf(profile.id()) != revision) {
-            context.toast(Banner.Tone.WARN, "\"" + profile.alias() + "\" changed during the connection test, so the result was dropped.");
-        } else if (value != null) {
+        if (value != null) {
             answer = value;
             Banner.Tone tone = value.accepted() ? Banner.Tone.OK : Banner.Tone.WARN;
             show(tone, value.title(), value.detail());

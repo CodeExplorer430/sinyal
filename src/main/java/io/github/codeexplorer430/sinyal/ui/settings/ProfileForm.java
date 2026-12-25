@@ -146,6 +146,9 @@ final class ProfileForm extends VBox {
             }
         }
         approvalRow = null;
+        if (testRow != null) {
+            testRow.forget(); // an answer still on its way has no place any more
+        }
         testRow = null;
         if (!profile.type().isSimulated()) {
             addTrustNotices(profile);
