@@ -3,6 +3,7 @@ package io.github.codeexplorer430.sinyal.ui;
 import io.github.codeexplorer430.sinyal.data.Template;
 import io.github.codeexplorer430.sinyal.domain.MessageBody;
 import io.github.codeexplorer430.sinyal.domain.SegmentEstimator;
+import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import javafx.collections.transformation.FilteredList;
@@ -176,7 +177,8 @@ public final class TemplatesController {
     private void putBack(Template t, int place) {
         var back = context.templates().putBack(t, place, () -> context.toastSaved("Template restored"));
         if (!back.isValid()) {
-            context.toast("Not restored. " + back.error(), "Try again", () -> putBack(t, place)); // or its text would be gone
+            // With the button again, or the text would be gone.
+            context.toast(Banner.Tone.WARN, "Not restored. " + back.error(), "Try again", () -> putBack(t, place));
             return;
         }
         if (editingId == null && !isDirty()) {

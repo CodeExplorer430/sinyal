@@ -170,6 +170,27 @@ class DeleteFlowTest {
         assertEquals("list", focus());
     }
 
+    /** The message with "Undo" takes the mouse, so the buttons behind it stay usable, also in the smallest window. */
+    @Test
+    void undoLeavesTheButtonsOfTheEditorUsable() throws Exception {
+        FxSupport.runFx(() -> {
+            stage.setWidth(800);
+            stage.setHeight(600);
+        });
+        assertTrue(FxSupport.waitFor(() -> ui.scene.getWidth() <= 800 && ui.scene.getHeight() <= 600));
+        openTemplate(0);
+        ui.click("deleteButton");
+        assertTrue(FxSupport.waitFor(() -> said("Template deleted")));
+        var undo = ui.node("toastAction");
+        for (String id : List.of("saveButton", "useButton", "deleteButton")) {
+            var button = ui.node(id);
+            assertFalse(FxSupport.onFx(() -> {
+                var middle = button.localToScene(button.getLayoutBounds());
+                return undo.getParent().localToScene(undo.getParent().getLayoutBounds()).contains(middle.getCenterX(), middle.getCenterY());
+            }), id);
+        }
+    }
+
     private void key(KeyCode code) throws Exception {
         FxSupport.runFx(() -> {
             for (var type : List.of(KeyEvent.KEY_PRESSED, KeyEvent.KEY_RELEASED)) {

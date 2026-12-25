@@ -334,7 +334,11 @@ public final class AppContext implements AutoCloseable {
      * Pressing the button takes the message away and runs the action; the next message with a button replaces this one.
      */
     public void toast(String text, String actionLabel, Runnable action) {
-        toaster.show(Banner.Tone.OK, text, actionLabel, action);
+        toast(Banner.Tone.OK, text, actionLabel, action);
+    }
+
+    void toast(Banner.Tone tone, String text, String actionLabel, Runnable action) {
+        toaster.show(tone, text, actionLabel, action);
     }
 
     void setToaster(Toaster toaster) {
