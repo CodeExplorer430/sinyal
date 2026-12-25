@@ -43,12 +43,24 @@ lane_check_maven() {
   grep -q "^Java version: $JAVA_IS," "$out" || lane_die "Maven does not run on Java $JAVA_IS, see $out"
 }
 
-# The project jar, after checking that it was built with the maintained profile and says so (ADR 0014).
+# Sets py to the first Python 3.8 or later that really runs. Windows ships a python3 that only points to the Microsoft Store.
+lane_python() {
+  local try
+  for try in python3 python 'py -3'; do
+    read -r -a py <<<"$try"
+    if "${py[@]}" -I -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then return; fi
+  done
+  lane_die "no Python 3.8 or later that runs (tried python3, python and py -3); install one from https://www.python.org/"
+}
+
+# The jar of the version in pom.xml, whatever else lies in target/, after checking that it was built with the maintained profile and says so (ADR 0014).
 # With "fresh" it must also be newer than every source file. Sets: jar, jar_javafx, jar_gson, jar_version.
 lane_check_jar() {
-  local props
-  jar="$(ls "$root"/target/sinyal-*-SNAPSHOT.jar 2>/dev/null | head -1)" || true
-  [ -n "$jar" ] || lane_die "no jar in target/ - build first"
+  local props version
+  version="$(sed -n '/<artifactId>sinyal</{n;s|.*<version>\(.*\)</version>.*|\1|p;}' "$root/pom.xml")"
+  [ -n "$version" ] || lane_die "no version of Sinyal found in pom.xml"
+  jar="$root/target/sinyal-$version.jar"
+  [ -f "$jar" ] || lane_die "no target/sinyal-$version.jar - build first"
   props="$(unzip -p "$jar" io/github/codeexplorer430/sinyal/build.properties | tr -d '\r')" || lane_die "$jar has no build.properties"
   grep -qx "lane=$lane" <<<"$props" || lane_die "$jar was not built with the $lane profile; build again without --skip-build"
   grep -qx "live=true" <<<"$props" || lane_die "$jar has the wrong live capability"

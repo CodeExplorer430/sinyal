@@ -6,7 +6,9 @@
 # for the first time it is disconnected.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-deb="${1:-$(find "$root/target/package/installer" -name '*.deb' | head -1)}"
+[ $# -gt 0 ] || set -- "$root"/target/package/installer/*.deb
+[ $# = 1 ] || { echo "More than one .deb in target/package/installer: name the one to test." >&2; exit 2; }
+deb="$1"
 [ -f "$deb" ] || { echo "No .deb. Run scripts/package-unix.sh --installer first." >&2; exit 2; }
 docker info >/dev/null 2>&1 || { echo "Docker is not available: BLOCKED" >&2; exit 3; }
 work="$(mktemp -d "${TMPDIR:-/tmp}/sinyal-deb.XXXXXX")"
@@ -14,7 +16,7 @@ box="sinyal-deb-test-$$"
 trap 'docker rm -f "$box" >/dev/null 2>&1 || true; rm -r -- "$work"' EXIT
 cp "$deb" "$work/first.deb"
 cp "$root/scripts/x11-window.py" "$work/"
-# Test-only packages: the same payload with another version, a marker file and, for two of them, a script that fails.
+# Test-only packages: the same payload with a version above any real one, a marker file and, for two of them, a script that fails.
 variant() { # name version script-to-break
   dpkg-deb -R "$deb" "$work/v"
   sed -i "s/^Version: .*/Version: $2/" "$work/v/DEBIAN/control"
@@ -23,10 +25,10 @@ variant() { # name version script-to-break
   dpkg-deb --root-owner-group -b "$work/v" "$work/$1.deb" >/dev/null
   rm -r -- "$work/v"
 }
-variant upgrade 0.2.0-1
-variant breaks-before 0.3.0-1 preinst
-variant breaks-after 0.4.0-1 postinst
-variant repaired 0.5.0-1
+variant upgrade 99.2.0-1
+variant breaks-before 99.3.0-1 preinst
+variant breaks-after 99.4.0-1 postinst
+variant repaired 99.5.0-1
 cat > "$work/steps.sh" <<'STEPS'
 set -u
 fail=0
@@ -65,23 +67,23 @@ start "first start" DARK
 sum="$(sha256sum < "$settings")"
 
 quiet dpkg -i /t/upgrade.deb || bad "upgrade failed"
-is "upgrade" "install ok installed 0.2.0-1" "$(state)"; is "upgrade: new files" 0.2.0-1 "$(marker)"
+is "upgrade" "install ok installed 99.2.0-1" "$(state)"; is "upgrade: new files" 99.2.0-1 "$(marker)"
 is "upgrade: menu entry" present "$(menu)"
 is "upgrade: settings unchanged" "$sum" "$(sha256sum < "$settings")"
 start "after upgrade" CLASSIC
 sum="$(sha256sum < "$settings")"
 
 quiet dpkg -i /t/breaks-before.deb && bad "a package that must fail was installed" || ok "upgrade that fails before unpacking: refused"
-is "failed upgrade: version kept" "install ok installed 0.2.0-1" "$(state)"; is "failed upgrade: files kept" 0.2.0-1 "$(marker)"
+is "failed upgrade: version kept" "install ok installed 99.2.0-1" "$(state)"; is "failed upgrade: files kept" 99.2.0-1 "$(marker)"
 echo "note: menu entry after the failed upgrade: $(menu)"
 is "failed upgrade: settings unchanged" "$sum" "$(sha256sum < "$settings")"
 start "after failed upgrade" LIGHT
 sum="$(sha256sum < "$settings")"
 
 quiet dpkg -i /t/breaks-after.deb && bad "a package that must fail was configured" || ok "upgrade that fails after unpacking: reported"
-is "half-configured" "install ok half-configured 0.4.0-1" "$(state)"
+is "half-configured" "install ok half-configured 99.4.0-1" "$(state)"
 quiet dpkg -i /t/repaired.deb || bad "repair failed"
-is "repaired" "install ok installed 0.5.0-1" "$(state)"; is "repaired: menu entry" present "$(menu)"
+is "repaired" "install ok installed 99.5.0-1" "$(state)"; is "repaired: menu entry" present "$(menu)"
 
 quiet dpkg -r sinyal || bad "removal failed"
 [ ! -e /opt/sinyal ] && ok "removed: /opt/sinyal is gone" || bad "removed: files left: $(find /opt/sinyal | head -3)"
