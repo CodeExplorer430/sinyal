@@ -5,7 +5,7 @@
 # point exists in the jar, then starts the JVM with an argument array. --print shows the command and exits.
 # Needs a display. Data goes to the normal per-user folder; --data-dir uses another one (created when missing).
 set -euo pipefail
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) echo 'This script does not work on Windows, not in Git Bash either. In PowerShell: powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1' >&2; exit 2 ;; esac
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) printf '%s\n' 'This script does not work on Windows, not in Git Bash either. In PowerShell: powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1' >&2; exit 2 ;; esac
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lane.sh
 . "$here/lane.sh"
