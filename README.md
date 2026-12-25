@@ -40,7 +40,7 @@ The tests, in Git Bash: `./scripts/verify.sh --isolated`.
 
 A build without the Maven profile `maintained`, such as a plain IDE run, **can only simulate** (`docs/ide.md`). The scripts use that profile. To reproduce January 2024: `git switch --detach classic-b2`.
 
-Without a display the JavaFX tests are skipped and `verify.sh` fails, because a skipped test is not a pass. `./scripts/xephyr-lane.sh` runs them in a nested X server.
+Without a display the JavaFX tests are skipped and `verify.sh` fails, because a skipped test is not a pass. `./scripts/xephyr-lane.sh` runs them in a nested X server. `./scripts/verify.sh --no-display` runs only the tests that need no display, for example on a server. That is a part of the checks: the run with a display is the one that counts.
 
 Your data (settings, templates, optional history) lives in your user data folder: `~/.local/share/sinyal` (Linux), `%APPDATA%\Sinyal` (Windows), `~/Library/Application Support/Sinyal` (macOS). For a throwaway trial, point it elsewhere: `./scripts/run-maintained.sh --data-dir /tmp/sinyal-trial` (PowerShell: `powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1 -DataDir C:\sinyal-trial`), or set `XDG_DATA_HOME` on Linux.
 

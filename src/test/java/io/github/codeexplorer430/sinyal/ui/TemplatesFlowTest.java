@@ -13,10 +13,12 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** TEST-03, CODE-08: writing, changing, deleting and using templates with the real buttons and dialogs. Display lane. */
+@Tag("display")
 class TemplatesFlowTest {
 
     @TempDir Path data;

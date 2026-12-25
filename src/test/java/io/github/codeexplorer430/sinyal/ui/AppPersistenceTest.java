@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.codeexplorer430.sinyal.config.Theme;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Changes reach disk through the background writer, and closing the app writes the last one. Display lane. */
+@Tag("display")
 class AppPersistenceTest {
 
     @TempDir Path data;

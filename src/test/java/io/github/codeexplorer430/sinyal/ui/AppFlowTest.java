@@ -16,10 +16,12 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Drives the real FXML shell through the controls a person would use. Display lane: skipped (and reported) without one. */
+@Tag("display")
 class AppFlowTest {
 
     @TempDir Path data;

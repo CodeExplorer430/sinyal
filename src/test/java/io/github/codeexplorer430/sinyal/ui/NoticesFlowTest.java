@@ -17,10 +17,12 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** UI-04, UI-06, UI-18: what Sinyal could not save is said above every page, and closing asks about it once. Display lane. */
+@Tag("display")
 class NoticesFlowTest {
 
     @TempDir Path data;

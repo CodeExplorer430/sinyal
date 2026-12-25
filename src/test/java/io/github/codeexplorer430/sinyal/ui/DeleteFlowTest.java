@@ -27,10 +27,12 @@ import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** R7: deleting asks in a real dialog, and "deleted" is said when the disk confirms it, not before. Display lane. */
+@Tag("display")
 class DeleteFlowTest {
 
     @TempDir Path data;

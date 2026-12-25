@@ -18,10 +18,12 @@ import javafx.scene.control.TabPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** UI-05, UI-13, UI-14, UI-19, REQ-15: provider states on Overview, the narrow menu and whole buttons. Display lane. */
+@Tag("display")
 class OverviewAndMenuTest {
 
     @TempDir Path data;

@@ -14,10 +14,12 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** TEST-04: approving the Gammu command on screen, with a harmless temporary script that nothing ever starts. Display lane. */
+@Tag("display")
 class GammuApprovalFlowTest {
 
     @TempDir Path dir;

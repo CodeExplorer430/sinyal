@@ -25,10 +25,12 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** UI-10, UI-16: the setup guide and the keys are inside Sinyal, and the keys do what the page says. Display lane. */
+@Tag("display")
 class HelpFlowTest {
 
     @TempDir Path data;

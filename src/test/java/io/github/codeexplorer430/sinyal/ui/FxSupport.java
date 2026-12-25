@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Assumptions;
 
 /**
  * Starts the real JavaFX toolkit once. Needs a display: with none, tests are skipped and
- * reported as skipped (display lane). With a display present, a startup failure is a failure.
+ * reported as skipped. Every suite that calls this carries {@code @Tag("display")}, so that
+ * {@code verify.sh --no-display} leaves it out. With a display present, a startup failure is a failure.
  */
 final class FxSupport {
 

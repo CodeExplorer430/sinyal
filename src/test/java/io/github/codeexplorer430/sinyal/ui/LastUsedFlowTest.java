@@ -10,10 +10,12 @@ import java.nio.file.Path;
 import java.util.List;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** REQ-04: Compose offers the provider used last. Accepting only selects it. Display lane. */
+@Tag("display")
 class LastUsedFlowTest {
 
     @TempDir Path data;

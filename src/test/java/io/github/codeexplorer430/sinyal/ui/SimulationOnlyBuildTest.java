@@ -19,10 +19,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** SIN-05: production wiring of a build without the live capability, with a complete and valid provider profile. */
+@Tag("display")
 class SimulationOnlyBuildTest {
 
     @TempDir Path data;

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Decides whether a Maven test run is complete, from its Surefire reports. A log line can look fine when a suite never ran.
-Run: python3 -I scripts/check-reports.py [--target DIR]
+Run: python3 -I scripts/check-reports.py [--no-display] [--target DIR]
      python3 -I scripts/check-reports.py --self-test
 Fails on: no reports, unreadable XML, a test class without a report, a report without a test class, two reports for one class,
 zero tests, a count that does not match the listed cases, any failure, error or skip, and (on Linux) a missing
-display-scale report or one whose toolkit ran at another scale than its folder says."""
+display-scale report or one whose toolkit ran at another scale than its folder says.
+With --no-display: the same for the suites without @Tag("display") only, and a report of any other suite is a failure too.
+That is a part of the checks. The run with a display is the one that counts."""
 import re
 import sys
 import tempfile
@@ -14,12 +16,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCALED = "ScaledLayoutTest"
 SCALES = ("125", "150", "200")
+DISPLAY_TAG = '@Tag("display")'
 
 
-def expected_suites():
-    base = ROOT / "src" / "test" / "java"
-    names = {".".join(p.relative_to(base).with_suffix("").parts) for p in base.rglob("*Test.java")}
-    return {n for n in names if not n.endswith("." + SCALED)}, next(n for n in names if n.endswith("." + SCALED))
+def expected_suites(base, no_display):
+    files = {".".join(p.relative_to(base).with_suffix("").parts): p for p in base.rglob("*Test.java")}
+    scaled = next(n for n in files if n.endswith("." + SCALED))
+    return {n for n, p in files.items() if n != scaled
+            and not (no_display and DISPLAY_TAG in p.read_text(encoding="utf-8"))}, scaled
 
 
 def read(folder, problems):
@@ -108,26 +112,35 @@ def self_test():
     }
     for name, change in broken.items():
         assert run(change), f"not detected: {name}"
-    print(f"REPORT CHECK self-test: {len(broken)} kinds of incomplete run detected")
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp)
+        (base / "p").mkdir()
+        for n, tag in (("ATest", ""), ("BTest", DISPLAY_TAG), (SCALED, DISPLAY_TAG)):
+            (base / "p" / f"{n}.java").write_text(f"package p;\n{tag}\nclass {n} {{}}")
+        assert expected_suites(base, False) == ({"p.ATest", "p.BTest"}, "p." + SCALED)
+        assert expected_suites(base, True) == ({"p.ATest"}, "p." + SCALED)
+    print(f"REPORT CHECK self-test: {len(broken)} kinds of incomplete run detected, display suites told apart")
 
 
 def main(args):
     if args == ["--self-test"]:
         self_test()
         return 0
+    no_display = "--no-display" in args
+    args = [a for a in args if a != "--no-display"]
     if args and (args[0] != "--target" or len(args) != 2):
         print(__doc__, file=sys.stderr)
         return 2
     target = Path(args[1]) if args else ROOT / "target"
-    expected, scaled = expected_suites()
-    with_scales = sys.platform.startswith("linux")
+    expected, scaled = expected_suites(ROOT / "src" / "test" / "java", no_display)
+    with_scales = sys.platform.startswith("linux") and not no_display
     total, problems = check(target, expected, scaled, with_scales)
     for p in problems:
         print("REPORT CHECK:", p, file=sys.stderr)
     if problems:
         print(f"REPORT CHECK FAILED: {len(problems)} problem(s)", file=sys.stderr)
         return 1
-    extra = f", plus display scales {', '.join(SCALES)}" if with_scales else ""
+    extra = ", without the display suites" if no_display else f", plus display scales {', '.join(SCALES)}" if with_scales else ""
     print(f"REPORT CHECK PASS: {total} tests in {len(expected)} suites, 0 failed, 0 skipped{extra}")
     return 0
 

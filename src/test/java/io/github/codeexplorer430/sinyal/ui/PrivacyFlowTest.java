@@ -29,10 +29,12 @@ import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** UI-01, CODE-10, REQ-09: what the Privacy tab deletes, shows and says. Display lane. */
+@Tag("display")
 class PrivacyFlowTest {
 
     @TempDir Path data;

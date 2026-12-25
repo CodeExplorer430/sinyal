@@ -27,10 +27,12 @@ import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Real JavaFX dialogs, keyboard behaviour, template insertion and overflow, with a fake gateway behind everything. */
+@Tag("display")
 class InteractionFlowTest {
 
     private static final String E164 = "+639171234567";
