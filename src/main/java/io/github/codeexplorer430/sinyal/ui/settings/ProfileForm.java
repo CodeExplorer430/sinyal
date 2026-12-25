@@ -77,9 +77,15 @@ final class ProfileForm extends VBox {
         getChildren().addAll(fields, feedback, primary, new javafx.scene.layout.Region() {{
             getStyleClass().add("divider");
         }}, secondary, checks);
-        context.liveMode().armedProfileIdProperty().addListener((o, a, b) -> refreshButtons());
-        context.sendingProperty().addListener((o, a, b) -> refreshButtons());
-        context.profiles().selectedProperty().addListener((o, a, b) -> refreshButtons());
+        context.liveMode().armedProfileIdProperty().addListener((o, a, b) -> lookAgain());
+        context.sendingProperty().addListener((o, a, sending) -> {
+            if (sending) {
+                refreshButtons(); // the send reads the same files now
+            } else {
+                lookAgain();
+            }
+        });
+        context.profiles().selectedProperty().addListener((o, a, b) -> lookAgain());
     }
 
     ProfileSummary summary() {
@@ -257,6 +263,14 @@ final class ProfileForm extends VBox {
             addTrustNotices(draft.base()); // trust was forgotten too
             testRow.forget();
         }
+        lookAgain();
+    }
+
+    /** Everything a key press may ask, plus the files of a Gammu command. */
+    private void lookAgain() {
+        if (approvalRow != null) {
+            approvalRow.lookAgain();
+        }
         refreshButtons();
     }
 
@@ -271,7 +285,7 @@ final class ProfileForm extends VBox {
             testRow.refresh(dirty);
         }
         if (base != null) {
-            summary.show(base, dirty);
+            summary.show(base, dirty, approvalRow != null && approvalRow.isApproved());
         }
         secretRows.forEach(SecretRow::refresh);
         refreshChecks();
@@ -283,14 +297,13 @@ final class ProfileForm extends VBox {
         save.setVisible(!sim);
         discard.setVisible(!sim);
         validate.setVisible(!sim);
-        boolean selected = base != null && base.equals(context.profiles().selected());
-        use.setDisable(base == null || selected || sending || dirty);
-        use.setText(selected ? "In use" : "Use this provider");
+        use.setDisable(base == null || inUse || sending || dirty);
+        use.setText(inUse ? "In use" : "Use this provider");
         live.setVisible(base != null && !sim);
         live.setManaged(live.isVisible());
         boolean armed = base != null && context.liveMode().isArmedFor(base);
         live.setText(armed ? "Turn live sending off" : "Enable live sending…");
-        live.setDisable(!armed && (!selected || dirty)); // turning it off always works
+        live.setDisable(!armed && (!inUse || dirty)); // turning it off always works
         live.getStyleClass().remove("live");
         if (!armed && base != null && !sim) {
             live.getStyleClass().add("live");
@@ -301,6 +314,7 @@ final class ProfileForm extends VBox {
     }
 
     private void validate() {
+        lookAgain();
         List<String> problems = draft.validate(context.profiles(), context.secrets());
         feedback.getChildren().clear();
         addTrustNotices(draft.base()); // the list may ask for the button in there
@@ -399,6 +413,6 @@ final class ProfileForm extends VBox {
         } else {
             LiveGate.arm(context, live);
         }
-        refreshButtons();
+        lookAgain();
     }
 }
