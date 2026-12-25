@@ -225,6 +225,65 @@ The items the audit of `classic-b2` found necessary, plus seven small ones in th
 | BUILD-17 | P1 | The hosted checks name their system versions | PASS as text; never run | `.github/workflows/verify.yml` |
 | BUILD-01, BUILD-03, REQ-12, PROV-02 | P1 | No document contradicts another; `PRODUCT.md` is gone; each PASS row names a test that proves it; the live check starts with Twilio's test credentials, not a trial account | PASS, by reading and link check | Commits `5ccb729` and the review after it |
 
+## Optional round (approved 2026-12-26)
+
+The remaining optional items of the audit, and two changes the owner asked for when reviewing the repair round. IDs are those of the audit; OWN-1 and OWN-2 are the owner's. Where a row here says more than an older row, this one holds. OPEN = not built yet.
+
+### The owner's two changes
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| OWN-1 | P0 | Closing during a live send offers three choices: wait for the answer and then close, close now, keep Sinyal open. Waiting closes the window by itself when the provider took the message, and keeps it open with the result when not. No screen says "unknown": the result is called "Not confirmed", says why in plain words, says where to look it up for this provider, and carries a short fixed reason code for developers | OPEN | |
+| OWN-2 | P0 | "Test connection" for Jasmin. With the optional address of Jasmin's REST API: one `GET /secure/balance`, password in the sign-in header, never in an address. Without it: one `GET /ping` without credentials, and the answer says that username and password were not checked. Trust covers both addresses. Proven against a real Jasmin server in a throwaway container without a route to any phone network | OPEN | |
+
+### Data and providers
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| CODE-16 | P1 | Sinyal restricts the rights only of a data folder it created itself. The files are always owner-only | OPEN | |
+| CODE-18 | P1 | Loading an old history file adds all entries at once; Overview and History refresh once | OPEN | |
+| REQ-08 | P1 | Local files and provider replies are read as strict JSON: no comments, no single quotes, no unquoted names, no repeated key | OPEN | |
+| REQ-10 | P2 | The documents state the real rule for refused addresses and what a server version would need | OPEN | |
+| PROV-05, PROV-06 | P2 | Jasmin: a 403 names credentials, rate limit and balance as possible reasons; the form says that Jasmin takes 1 to 16 characters for username and password | OPEN | |
+| PROV-19 | P2 | Twilio: a refusal shows Twilio's own numeric code, never its text; the sender for test credentials is called a test sender | OPEN | |
+| REQ-14, TEST-13 | P1 | One table tests every provider with every class of failure reply; time limits and malformed answers have tests that fail when the rule is removed | OPEN | |
+| TEST-16 | P2 | No test depends on the speed of the machine: waits are for conditions, limits are generous | OPEN | |
+
+### Compose, templates and window
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| CODE-09 | P1 | A very long pasted text does not block the window: the ruler draws a limited number of parts and says how many more there are | OPEN | |
+| CODE-15, UI-23 | P1 | Deleting a single template or history entry asks nothing and offers Undo. With unsaved edits in the template editor there is exactly one question | OPEN | |
+| CODE-21 | P2 | Unused icons, methods and style rules are gone; the template picker follows a theme change | OPEN | |
+| REQ-13 | P1 | Tests for the Compose promises: Enter does not send, the draft survives a provider change, "No" to clearing keeps the draft, the example asks before it replaces a text | OPEN | |
+| UI-15 (Compose, Templates) | P1 | The error text is part of what a screen reader gets for the field | OPEN | |
+| UI-20 | P2 | Compose starts with the recipient focused; "Insert template" opens a list that offers to create a template when there is none; one click inserts | OPEN | |
+| UI-21 | P2 | Window size, position and collapsed menu are kept with the settings and are checked against the screens at the start | OPEN | |
+
+### History and settings
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| CODE-13 | P1 | Choosing a simulated outcome keeps the simulator shown as the provider in use | OPEN | |
+| CODE-19 | P2 | Typing in the Gammu form does not read and hash the program again; every send still does | OPEN | |
+| TEST-12 | P1 | The answer "No" of every confirmation has a test that fails when the question is skipped | OPEN | |
+| UI-11 | P1 | History sorts by every column, "When" by time | OPEN | |
+| UI-15 (provider form) | P1 | A check or save that fails marks every wrong field, ties the reason to it and focuses the first | OPEN | |
+| UI-17 | P2 | Settings can open the data folder, copy its path, and delete leftover files after a question | OPEN | |
+| UI-22 | P2 | A result and selected history rows can be copied; history can be exported as CSV with masked numbers. "Write again" waits for contacts (phase 1) | OPEN | |
+| UI-24 | P2 | The motion choice says what it really follows. Following the system theme needs a newer JavaFX and stays open | OPEN | |
+
+### Scripts, documents and GitHub
+| ID | Pri | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| BUILD-02, REQ-16 | P2 | References to private evidence are marked as such; older decisions carry a line that names what replaced them | OPEN | |
+| BUILD-05 | P2 | The README starts with a picture, what Sinyal does, and one command per system | OPEN | |
+| BUILD-07 | P1 | Private vulnerability reporting is on | OPEN | |
+| BUILD-08 | P1 | The bug form warns before a number, a text or a credential is posted | OPEN | |
+| BUILD-12, BUILD-16 | P2 | Scripts that cannot work on a system say so at the start and name the right one | OPEN | |
+| BUILD-14 | P2 | The PowerShell scripts check Maven's version; the MSI carries license, description and a fixed upgrade code | OPEN | |
+| BUILD-15 | P2 | Packaging on Linux for ARM takes the ARM libraries | OPEN | |
+| BUILD-18, BUILD-19, BUILD-21 | P2 | A failed hosted run keeps its reports; packaging jobs for the three systems can be started by hand; Dependabot watches the pinned actions only | OPEN | |
+| BUILD-22, BUILD-23 | P2 | Build tools without known advisories where fixes exist; one written release step compares the JDK and JavaFX with the newest patch | OPEN | |
+| TEST-10, TEST-17 | P2 | Tests that asserted almost nothing assert the promise; coverage can be measured on request; the trace table names the right tests | OPEN | |
+
 ## Cross-artifact analysis (Gate A)
 
 Conflicts and gaps found while reading the brief against the framework, the machine and Maven Central:
