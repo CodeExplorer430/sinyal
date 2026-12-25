@@ -5,7 +5,7 @@ The setup guide is inside Sinyal: open **Help**, press **F1**, or press "How to 
 This page keeps the background that the short text leaves out. What is and is not verified is in [providers.md](../providers.md): live use of every external provider is NOT VERIFIED.
 
 ## Live sending
-The switch refuses while something is missing (a setting, a credential, the trusted server, the approved Gammu command) and names it. **Test connection…** (Twilio, Vonage) asks the provider once whether it accepts the saved credentials; it sends no message and does not turn anything on. **Check settings** shows the same list, and Overview counts it. With an empty list of allowed destinations live sending stays blocked. Theme, text size and history settings do not touch the list or the switch. The question before each send shows every option that changes where the message goes. The number is masked there; tick **Show full number** to check it.
+The switch refuses while something is missing (a setting, a credential, the trusted server, the approved Gammu command) and names it. **Test connection…** (Twilio, Vonage, Jasmin) asks the provider once whether it accepts the saved credentials; it sends no message and does not turn anything on. **Check settings** shows the same list, and Overview counts it. With an empty list of allowed destinations live sending stays blocked. Theme, text size and history settings do not touch the list or the switch. The question before each send shows every option that changes where the message goes. The number is masked there; tick **Show full number** to check it.
 
 ## Credentials
 - A password field or the environment variable, **one or the other**: saving with "Read it from an environment variable instead" ticked wipes the typed value, and if the variable is missing nothing is sent. The line "In use:" under the field says which source counts now and what Save will change.
@@ -23,6 +23,8 @@ Sinyal runs `gammu-smsd-inject` without a shell and passes the message on stdin.
 
 ## Jasmin
 The HTTP API takes the username and password in the request body. Priority is 0 to 3; tags are numbers separated by commas. If your deployment accepts only some tags, list them under "Approved tags" and Sinyal refuses any other.
+
+**Test connection** checks the username and password only with the address of Jasmin's REST API, a second server of the same installation (service `jasmin-restapi`, normally port 8080). Without it, Sinyal only asks whether a Jasmin answers. Good to know: when its REST API is used, Jasmin writes the password to its own access log on the server. Messages never go to the REST API.
 
 ## Twilio and Vonage
 The steps with Twilio's test credentials, and what each test number answers, are in [uat-plan.md](../uat-plan.md). `ACCEPTED` means that Twilio created the message resource; it is not delivery. Vonage can report an error inside an HTTP 200 reply; Sinyal reads the status of each message.

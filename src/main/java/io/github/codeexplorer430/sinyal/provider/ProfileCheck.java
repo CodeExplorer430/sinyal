@@ -1,6 +1,5 @@
 package io.github.codeexplorer430.sinyal.provider;
 
-import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +14,7 @@ public final class ProfileCheck {
     /** A saved profile: its settings, its credentials, and the approvals of this session. */
     public static List<String> problems(ProviderProfile saved, SecretStore store) {
         List<String> problems = incomplete(saved, saved.settings(), store, key -> false);
-        if (!store.isOriginTrusted(saved) && EndpointPolicy.problem(saved.settings().get("baseUrl")) == null) {
+        if (!store.isOriginTrusted(saved) && ProviderSchema.addressProblem(saved.settings()) == null) {
             problems.add("This server is not trusted for this session. Press \"Trust this server\" in the provider form.");
         }
         if (saved.type() == ProviderType.GAMMU && !store.processTrust().isApproved(saved.id(),

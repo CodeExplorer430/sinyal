@@ -1,7 +1,7 @@
 package io.github.codeexplorer430.sinyal.ui.settings;
 
-import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
+import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
 import io.github.codeexplorer430.sinyal.provider.SendSummary;
 import io.github.codeexplorer430.sinyal.ui.AppContext;
 import javafx.scene.control.Label;
@@ -50,7 +50,7 @@ final class ProfileSummary extends VBox {
             case ANDROID_GATEWAY, JASMIN -> {
                 String base = profile.settings().getOrDefault("baseUrl", "");
                 yield base.isEmpty() ? "no server address yet"
-                        : SendSummary.origin(base) + (EndpointPolicy.problem(base) != null ? ", not allowed"
+                        : SendSummary.origins(profile.settings()) + (ProviderSchema.addressProblem(profile.settings()) != null ? ", not allowed"
                                 : context.secrets().isOriginTrusted(profile) ? ", trusted for this session" : ", not trusted yet");
             }
         };

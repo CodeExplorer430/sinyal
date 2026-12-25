@@ -4,7 +4,7 @@
 Sinyal starts with the local simulator. Nothing leaves this device until you set up a provider and turn live sending on.
 1. Open Compose, enter a number and a message, and press "Simulate SMS". This costs nothing.
 2. For real messages open Settings, "SMS providers", press "Add provider" and fill in the form. The parts below say what each provider needs.
-3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works. For Twilio and Vonage, "Test connection…" asks the provider once whether it accepts the saved credentials. It sends no message, and it does not prove that messages can be sent.
+3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works. For Twilio, Vonage and Jasmin (with the address of its REST API), "Test connection…" asks the provider once whether it accepts the saved credentials. It sends no message, and it does not prove that messages can be sent.
 4. Press "Use this provider". Under "Allowed destinations" add each number you may send to.
 5. Press "Enable live sending…". If something is missing, Sinyal names it. You are asked again before every message, because live sending can cost money.
 After a restart Sinyal is in the simulator again. Compose then offers the provider you last sent with; accepting only selects it.

@@ -4,6 +4,8 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** The non-secret facts that decide where and how a live send goes, for the confirmation dialog. */
 public final class SendSummary {
@@ -37,6 +39,12 @@ public final class SendSummary {
             }
         }
         return out;
+    }
+
+    /** Every server of its own that these settings send credentials to, or "" for a vendor with fixed addresses. */
+    public static String origins(Map<String, String> settings) {
+        return Stream.of("baseUrl", ProviderSchema.REST_URL).map(key -> settings.getOrDefault(key, "").strip())
+                .filter(url -> !url.isEmpty()).map(SendSummary::origin).distinct().collect(Collectors.joining(" and "));
     }
 
     /** Scheme, host and port only: the part a credential is bound to. */

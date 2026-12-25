@@ -28,7 +28,7 @@ Capability and verification detail: [providers.md](providers.md). Every provider
 | PRV-01 | Local Simulator | PASS: four deterministic scenarios, no I/O, "Simulated • Nothing sent" |
 | PRV-02 | Gammu SMSD | Adapter PASS against a fake process runner; real `gammu-smsd-inject` NOT VERIFIED (not installed, no modem) |
 | PRV-03 | SMS Gateway for Android | Adapter PASS against a loopback fixture; real phone/app NOT VERIFIED |
-| PRV-04 | Jasmin | Adapter PASS against a loopback fixture; real Jasmin NOT VERIFIED |
+| PRV-04 | Jasmin | Adapter PASS against a loopback fixture; with a real Jasmin 0.11.0 PASS up to its queue (`scripts/test-jasmin-container.sh`); beyond it NOT VERIFIED |
 | PRV-05 | Twilio Messages | Adapter PASS against a loopback fixture (origin override is test-only); real Twilio NOT VERIFIED |
 | PRV-06 | Vonage SMS | Adapter PASS against a loopback fixture incl. error inside HTTP 200; real Vonage NOT VERIFIED |
 
@@ -233,7 +233,7 @@ The remaining optional items of the audit, and two changes the owner asked for w
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
 | OWN-1 | P0 | Closing during a live send offers three choices: wait for the answer and then close, close now, keep Sinyal open. Waiting closes the window by itself when the provider took the message, and keeps it open with the result when not. No screen says "unknown": the result is called "Not confirmed", says why in plain words, says where to look it up for this provider, and carries a short fixed reason code for developers | OPEN | |
-| OWN-2 | P0 | "Test connection" for Jasmin. With the optional address of Jasmin's REST API: one `GET /secure/balance`, password in the sign-in header, never in an address. Without it: one `GET /ping` without credentials, and the answer says that username and password were not checked. Trust covers both addresses. Proven against a real Jasmin server in a throwaway container without a route to any phone network | OPEN | |
+| OWN-2 | P0 | "Test connection" for Jasmin. With the optional address of Jasmin's REST API: one `GET /secure/balance`, password in the sign-in header, never in an address. Without it: one `GET /ping` without credentials, and the answer says that username and password were not checked. Trust covers both addresses. Proven against a real Jasmin server in a throwaway container without a route to any phone network | PASS | `ConnectionTestTest`, `ConnectionTestFlowTest`, `scripts/test-jasmin-container.sh` ([ADR 0021](adr/0021-connection-test.md)) |
 
 ### Data and providers
 | ID | Pri | Requirement | Status | Evidence |

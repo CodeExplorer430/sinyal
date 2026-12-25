@@ -2,7 +2,6 @@ package io.github.codeexplorer430.sinyal.ui.settings;
 
 import io.github.codeexplorer430.sinyal.config.ProfileDraft;
 import io.github.codeexplorer430.sinyal.config.StaleDraftException;
-import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import io.github.codeexplorer430.sinyal.provider.ConnectionTest;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
@@ -171,8 +170,8 @@ final class ProfileForm extends VBox {
                     "An older version saved a custom environment variable name for this provider. Sinyal dropped it "
                             + "and never read it. Enter the credentials, or choose the environment option, then save."));
         }
-        String address = profile.settings().getOrDefault("baseUrl", "");
-        String problem = address.isEmpty() ? null : EndpointPolicy.problem(address);
+        String servers = SendSummary.origins(profile.settings());
+        String problem = servers.isEmpty() ? null : ProviderSchema.addressProblem(profile.settings());
         if (problem != null) {
             feedback.getChildren().add(new Banner(Banner.Tone.DANGER, "This server address cannot be used",
                     problem + " Change it below and save. Help (F1) shows how."));
@@ -183,7 +182,7 @@ final class ProfileForm extends VBox {
             trust.setOnAction(e -> {
                 if (context.dialogs().confirm(trust, "Send credentials to this server?",
                         "Sinyal will send this provider's credentials to "
-                                + SendSummary.origin(profile.settings().get("baseUrl"))
+                                + servers
                                 + ". Only trust a server you control. Trust lasts until Sinyal closes.", "Trust server")) {
                     context.secrets().trustOrigin(profile);
                     feedback.getChildren().remove(notice); // not a reload: that would drop unsaved edits
@@ -351,11 +350,12 @@ final class ProfileForm extends VBox {
     }
 
     private void save() {
-        String url = draft.get("baseUrl").strip();
-        if (!url.isEmpty() && EndpointPolicy.problem(url) == null && !context.secrets().isOriginTrusted(
-                new ProviderProfile(draft.base().id(), "origin", draft.base().type(), Map.of("baseUrl", url)))
+        Map<String, String> typed = asSettings();
+        String servers = SendSummary.origins(typed);
+        if (!servers.isEmpty() && ProviderSchema.addressProblem(typed) == null && !context.secrets().isOriginTrusted(
+                new ProviderProfile(draft.base().id(), "origin", draft.base().type(), typed))
                 && !context.dialogs().confirm(save, "Send credentials to this server?",
-                        "Sinyal will send this provider's username and password to " + SendSummary.origin(url)
+                        "Sinyal will send this provider's username and password to " + servers
                                 + ". Only trust a server you control. Trust lasts until Sinyal closes.",
                         "Trust and save")) {
             return;

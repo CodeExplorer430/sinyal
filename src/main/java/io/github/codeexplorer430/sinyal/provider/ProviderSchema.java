@@ -20,6 +20,9 @@ public final class ProviderSchema {
     static final Pattern SERVICE_SID = Pattern.compile("MG[0-9a-fA-F]{32}");
     private static final String URL_MSG = "Use https, or http://127.0.0.1 with a port for this computer.";
 
+    /** Jasmin's second interface. Used by the connection test only (ADR 0021). */
+    static final String REST_URL = "restUrl";
+
     private ProviderSchema() {
     }
 
@@ -50,6 +53,9 @@ public final class ProviderSchema {
                     ProviderField.text("username", "Username", "A Jasmin user with an MT route.", "", true),
                     ProviderField.secret("password", "Password", "Kept in memory for this session only."),
                     ProviderField.text("from", "Sender (optional)", "Sender address if your route allows one.", "", false),
+                    ProviderField.checked(REST_URL, "REST API address (optional)",
+                            "Only for \"Test connection\": Jasmin's REST API, normally port 8080, can check the username and "
+                                    + "password. Messages never go there.", "http://127.0.0.1:8080", false, "https?://\\S+", URL_MSG),
                     ProviderField.checked("priority", "Priority (optional)",
                             "0 (lowest) to 3. Empty leaves it out. Your server's policy decides what it means.", "", false,
                             "[0-3]", "Use 0, 1, 2 or 3, or leave it empty.").asAdvanced(),
@@ -109,11 +115,21 @@ public final class ProviderSchema {
             }
         }
         if (type == ProviderType.ANDROID_GATEWAY || type == ProviderType.JASMIN) {
-            String problem = EndpointPolicy.problem(settings.getOrDefault("baseUrl", ""));
+            String problem = addressProblem(settings);
             if (problem != null) {
                 problems.add(problem);
             }
         }
         return problems;
+    }
+
+    /** Why one of the addresses in these settings must not get a credential, or null. For types with addresses of their own. */
+    public static String addressProblem(Map<String, String> settings) {
+        String problem = EndpointPolicy.problem(settings.getOrDefault("baseUrl", ""));
+        String rest = settings.getOrDefault(REST_URL, "");
+        if (problem == null && !rest.isBlank() && EndpointPolicy.problem(rest) != null) {
+            return "REST API address: " + EndpointPolicy.problem(rest);
+        }
+        return problem;
     }
 }
