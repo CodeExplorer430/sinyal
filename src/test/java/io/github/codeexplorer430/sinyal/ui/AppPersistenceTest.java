@@ -92,6 +92,32 @@ class AppPersistenceTest {
         assertEquals(newer, Files.readString(data.resolve("templates.json")));
     }
 
+    /** CODE-11: starting saves no settings, so the file stays as it is until the first change; then it is copied. */
+    @Test
+    void settingsWithAnUnusableProviderAreCopiedAtTheFirstChangeNotAtTheStart() throws Exception {
+        String text = "{\"schema\":1, \"theme\":\"DARK\", \"profiles\":[{\"type\":\"BOGUS\"}]}";
+        Files.writeString(data.resolve("settings.json"), text);
+        try (UiFixture ui = new UiFixture(data)) {
+            FxSupport.runFx(() -> assertTrue(ui.context.readyToClose(new javafx.scene.control.Label())));
+            assertEquals(java.util.List.of(), settingsCopies());
+            assertEquals(text, Files.readString(data.resolve("settings.json")));
+            FxSupport.runFx(() -> {
+                assertEquals(1, ui.context.notices().size(), ui.context.notices().toString());
+                ui.context.prefs().themeProperty().set(Theme.CLASSIC);
+                assertTrue(ui.context.readyToClose(new javafx.scene.control.Label()));
+            });
+        }
+        assertEquals(1, settingsCopies().size());
+        assertEquals(text, Files.readString(settingsCopies().get(0)));
+        assertTrue(Files.readString(data.resolve("settings.json")).contains("CLASSIC"));
+    }
+
+    private java.util.List<Path> settingsCopies() throws java.io.IOException {
+        try (var files = Files.list(data)) {
+            return files.filter(p -> p.getFileName().toString().startsWith("settings.json.corrupt-")).toList();
+        }
+    }
+
     @Test
     void aDamagedHistoryFileIsAnnouncedAtStartup() throws Exception {
         try (UiFixture first = new UiFixture(data)) {

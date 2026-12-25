@@ -66,6 +66,8 @@ public final class SettingsRepository {
                     skipped++;
                 }
             }
+        } else if (list != null) {
+            skipped = 1;
         }
         if (book.profiles().stream().anyMatch(p -> book.needsReconfiguration(p.id()))) {
             text.append("Some providers used a credential setting from an older version. It was dropped and never "
@@ -77,7 +79,7 @@ public final class SettingsRepository {
                     + "They are kept but cannot be used. Open Settings, SMS providers, and switch them to https. ");
         }
         if (skipped > 0) {
-            text.append(skipped).append(" saved provider(s) were not valid and were skipped. ");
+            text.append("Some saved providers are not valid. ").append(file.leftOut(skipped));
         }
         notice = text.toString().strip();
     }

@@ -7,8 +7,12 @@ import static io.github.codeexplorer430.sinyal.data.BooksTest.ids;
 import static io.github.codeexplorer430.sinyal.data.BooksTest.saved;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.codeexplorer430.sinyal.config.Preferences;
+import io.github.codeexplorer430.sinyal.config.ProfileBook;
+import io.github.codeexplorer430.sinyal.config.SettingsRepository;
 import io.github.codeexplorer430.sinyal.data.BooksTest.MutableClock;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
@@ -154,5 +158,29 @@ class ProtectedFilesTest {
         assertEquals(1, h.entries().size());
         h.configure(false, 7);
         assertFalse(Files.exists(dir.resolve("h.json")));
+    }
+
+    /** The same for providers in settings.json. */
+    @Test
+    void providersThatCannotBeUsedAreCopiedBeforeTheFirstSaveOrNothingIsSaved(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("settings.json");
+        for (String[] c : new String[][] {{"[{\"type\":\"BOGUS\", \"alias\":\"Mine\"},5]", "2 entries in settings.json"},
+                {"{\"id\":\"p\"}", "1 entry in settings.json"}}) {
+            String text = "{\"schema\":1, \"profiles\":" + c[0] + "}";
+            Files.writeString(file, text);
+            SettingsRepository noCopy = new SettingsRepository(new JsonFileStore(file, noCopies(), new MutableClock(), 1));
+            noCopy.load(new Preferences(), new ProfileBook());
+            assertTrue(noCopy.notice().contains("saved providers") && noCopy.notice().contains(c[1]), noCopy.notice());
+            assertThrows(IOException.class, () -> noCopy.save(new Preferences(), new ProfileBook()));
+            assertEquals(text, Files.readString(file), "no copy, no save");
+
+            SettingsRepository settings = new SettingsRepository(file(dir, "settings.json", new MutableClock()));
+            settings.load(new Preferences(), new ProfileBook());
+            assertEquals(List.of(), copies(dir));
+            settings.save(new Preferences(), new ProfileBook());
+            assertEquals(text, Files.readString(copies(dir).get(0)), "byte for byte");
+            assertFalse(Files.readString(file).equals(text));
+            Files.delete(copies(dir).get(0));
+        }
     }
 }
