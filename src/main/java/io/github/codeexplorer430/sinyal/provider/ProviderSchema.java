@@ -47,8 +47,8 @@ public final class ProviderSchema {
             case JASMIN -> List.of(
                     ProviderField.checked("baseUrl", "HTTP API address", "Jasmin's HTTP API, normally port 1401.",
                             "http://127.0.0.1:1401", true, "https?://\\S+", URL_MSG),
-                    ProviderField.text("username", "Username", "A Jasmin user with an MT route.", "", true),
-                    ProviderField.secret("password", "Password", "Kept in memory for this session only."),
+                    ProviderField.text("username", "Username", "A Jasmin user with an MT route. Jasmin takes 1 to 16 characters.", "", true),
+                    ProviderField.secret("password", "Password", "Kept in memory for this session only. Jasmin takes 1 to 16 characters."),
                     ProviderField.text("from", "Sender (optional)", "Sender address if your route allows one.", "", false),
                     ProviderField.checked("priority", "Priority (optional)",
                             "0 (lowest) to 3. Empty leaves it out. Your server's policy decides what it means.", "", false,

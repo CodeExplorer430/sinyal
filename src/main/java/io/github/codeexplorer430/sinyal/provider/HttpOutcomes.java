@@ -39,13 +39,13 @@ final class HttpOutcomes {
 
     /** Sends and lets {@code onSuccess} judge 2xx replies; everything else is classified here. */
     static SendOutcome post(HttpTransport transport, HttpCall call, Function<HttpReply, SendOutcome> onSuccess) {
-        return post(transport, call, onSuccess, status -> null);
+        return post(transport, call, onSuccess, reply -> null);
     }
 
-    /** As above; {@code onStatus} may return a provider-specific outcome for a non-2xx status, or null for the default.
+    /** As above; {@code onOther} may return a provider-specific outcome for a non-2xx reply, or null for the default.
      * It is not asked about 408: a timeout proves nothing, whatever the provider or its options. */
     static SendOutcome post(HttpTransport transport, HttpCall call, Function<HttpReply, SendOutcome> onSuccess,
-                            java.util.function.IntFunction<SendOutcome> onStatus) {
+                            Function<HttpReply, SendOutcome> onOther) {
         HttpReply reply;
         try {
             reply = transport.post(call);
@@ -64,10 +64,12 @@ final class HttpOutcomes {
         if (status == 408) {
             return unknown("The provider reported a timeout (HTTP 408). The message may or may not be queued.");
         }
-        SendOutcome specific = onStatus.apply(status);
-        if (specific != null) {
-            return specific;
-        }
+        SendOutcome specific = onOther.apply(reply);
+        return specific != null ? specific : usual(status);
+    }
+
+    /** What a non-2xx status proves for every provider. */
+    static SendOutcome usual(int status) {
         return switch (status) {
             case 401, 403 -> new SendOutcome(DeliveryStatus.REJECTED, "The provider refused the credentials (HTTP "
                     + status + ").");

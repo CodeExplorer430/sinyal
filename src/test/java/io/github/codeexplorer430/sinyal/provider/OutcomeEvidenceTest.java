@@ -174,6 +174,45 @@ class OutcomeEvidenceTest {
         assertEquals(UNKNOWN, judge(TWILIO, 201, "{\"sid\":\"SM" + HEX32 + "\",\"status\":\"\"}").status());
     }
 
+    /** PROV-19: the number is Twilio's, the words are ours. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "400 | 21211 | Twilio code 21211: the recipient's number is not valid.",
+            "400 | 21408 | Twilio code 21408: your account may not send to this region, or Twilio does not serve it.",
+            "400 | 21606 | Twilio code 21606: your account cannot use this sender.",
+            "400 | 21610 | Twilio code 21610: the recipient has opted out or is blocked for your account.",
+            "400 | 21612 | Twilio code 21612: this sender cannot reach this number.",
+            "400 | 21614 | Twilio code 21614: this is not a mobile number.",
+            "401 | 20003 | Twilio code 20003.", "403 | 20008 | Twilio code 20008.", "400 | 1234 | Twilio code 1234.",
+            "422 | 123456 | Twilio code 123456."})
+    void twilioRefusalsNameTwiliosOwnCode(int status, String code, String shown) {
+        SendOutcome out = judge(TWILIO, status, "{\"status\":" + status + ",\"message\":\"raw-provider-text\",\"code\":" + code
+                + ",\"more_info\":\"raw-provider-text\"}");
+        assertEquals(REJECTED, out.status());
+        assertTrue(out.detail().contains("(HTTP " + status + ")") && out.detail().endsWith(" " + shown), out.detail());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"21211\"", "\"raw-provider-text\"", "123", "1234567", "-21211", "21211.0", "2121e1", "21211.5", "null", "true",
+            "[21211]", "{\"code\":21211}", "21211,\"code\":21211", "21211} trailing"})
+    void anythingButAPlainCodeIsLeftOut(String code) {
+        SendOutcome out = judge(TWILIO, 400, "{\"code\":" + code + "}");
+        assertEquals("The provider rejected the request (HTTP 400).", out.detail());
+        assertEquals(REJECTED, out.status());
+    }
+
+    @Test
+    void aTwilioCodeNeverChangesWhatAStatusProves() {
+        for (int status : new int[] {302, 408, 429, 500, 503}) {
+            SendOutcome with = judge(TWILIO, status, "{\"code\":21211}");
+            assertEquals(judge(TWILIO, status, ""), with, "HTTP " + status);
+        }
+        SendOutcome cut = send(TWILIO, new GatewayFixtures.FakeTransport(new HttpReply(400, "{\"code\":21211}", true)), GatewayFixtures.BODY);
+        assertFalse(cut.detail().contains("21211"), "a reply that was cut is not read");
+        SendOutcome failed = judge(TWILIO, 201, "{\"sid\":\"SM" + HEX32 + "\",\"status\":\"failed\",\"error_code\":30008}");
+        assertEquals("Twilio reported the message as failed. Twilio code 30008.", failed.detail());
+    }
+
     // ---------------------------------------------------------------- SIN-07 Jasmin
     @Test
     void jasminNeedsTheExactDocumentedSuccessLine() {
