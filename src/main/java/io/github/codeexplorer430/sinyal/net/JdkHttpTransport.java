@@ -22,7 +22,7 @@ import java.util.concurrent.TimeoutException;
 /** JDK HttpClient: no redirects, default TLS validation, one deadline for the whole exchange, bounded response body. */
 public final class JdkHttpTransport implements HttpTransport {
 
-    private final HttpClient client = HttpClient.newBuilder()
+    final HttpClient client = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(Duration.ofSeconds(10))
             .build();

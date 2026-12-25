@@ -161,7 +161,7 @@ class OutcomeEvidenceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"\"SM123\"", "\"AC0123456789abcdef0123456789abcdef\"", "\"SM0123456789abcdef0123456789abcdeg\"",
-            "\"sm0123456789abcdef0123456789abcdef\"", "\"\"", "7", "null", "true"})
+            "\"sm0123456789abcdef0123456789abcdef\"", "\"SM0123456789abcdef0123456789abcdef0\"", "\"SM0123456789abcdef0123456789abcde\"", "\"\"", "7", "null", "true"})
     void twilioNeedsAMessageSid(String sid) {
         assertEquals(UNKNOWN, judge(TWILIO, 201, "{\"sid\":" + sid + ",\"status\":\"queued\"}").status());
     }
@@ -245,6 +245,7 @@ class OutcomeEvidenceTest {
                 "state is a number", "{\"id\":\"a\",\"state\":1}",
                 "recipient failed", "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":[{\"phoneNumber\":\"x\",\"state\":\"Failed\"}]}",
                 "recipient went out", "{\"id\":\"a\",\"state\":\"Failed\",\"recipients\":[{\"phoneNumber\":\"x\",\"state\":\"Sent\"}]}",
+                "recipient is not an object", "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":[{\"state\":\"Pending\"},7]}",
                 "recipients is text", "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":\"x\"}");
         bad.forEach((name, body) -> assertEquals(UNKNOWN, judge(ANDROID, 202, body).status(), name));
         assertEquals(ACCEPTED, judge(ANDROID, 202,

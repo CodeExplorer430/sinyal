@@ -76,6 +76,7 @@ Sinyal shows a hint for a text with a link to a `+63` number. It never blocks th
 | Twilio | `provider/TwilioGateway` | `GatewayContractTest` |
 | Vonage | `provider/VonageGateway` | `GatewayContractTest` |
 | Connection test | `provider/ConnectionTest`, `provider/SendService` | `ConnectionTestTest`, `ConnectionTestFlowTest` |
+| The four HTTP providers against every failed answer | as above | `FailureTableTest`, `OutcomeEvidenceTest` |
 | HTTP seam, endpoint rules | `net/JdkHttpTransport`, `net/EndpointPolicy` | `JdkHttpTransportTest`, `EndpointPolicyTest` |
 | Live arming, allowed destinations, bound authorization | `provider/LiveMode`, `provider/DestinationAllowList`, `provider/SendService` | `LiveModeTest`, `SendServiceTest`, `LiveSafetyFlowTest` |
 | Credential references, origin trust | `provider/SecretStore`, `provider/ProviderField`, `config/ProfileBook` | `ConfigTest`, `LiveSafetyFlowTest` |

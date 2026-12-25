@@ -46,6 +46,12 @@ class JdkHttpTransportTest {
         }
     }
 
+    /** TEST-13. The limit itself is read, not waited for: a host that never answers cannot be faked on loopback everywhere. */
+    @Test
+    void connectingHasALimitOfItsOwnBelowEveryProvidersDeadline() {
+        assertEquals(Duration.ofSeconds(10), new JdkHttpTransport().client.connectTimeout().orElseThrow());
+    }
+
     @Test
     void redirectsAreNotFollowed() throws IOException {
         try (LoopbackServer server = new LoopbackServer(Reply.text(302, ""))) {
