@@ -167,6 +167,102 @@ class ErrorLogTest {
         log.close();
     }
 
+    private static void fill(ErrorLog log) {
+        Exception deep = new Exception();
+        StackTraceElement[] frames = new StackTraceElement[40];
+        java.util.Arrays.fill(frames, new StackTraceElement("some.example.Klass", "method", "Klass.java", 1));
+        deep.setStackTrace(frames);
+        for (int i = 0; i < 1000; i++) { // about 2 MB
+            log.record(Event.UNEXPECTED, deep);
+        }
+    }
+
+    @Test
+    void itStopsWhenItCannotStartANewFile() throws Exception {
+        Path blocked = Files.createDirectory(dir.resolve("blocked"));
+        Files.createDirectory(blocked.resolve("error.2.log"));
+        Files.writeString(blocked.resolve("error.2.log").resolve("in the way"), "");
+        try (ErrorLog log = ErrorLog.open(blocked).orElseThrow()) {
+            fill(log);
+        }
+        assertTrue(Files.size(blocked.resolve("error.log")) < 300 * 1024, "error.log: " + Files.size(blocked.resolve("error.log")));
+        if (TestPermissions.POSIX) {
+            Path locked = Files.createDirectory(dir.resolve("locked"));
+            try (ErrorLog log = ErrorLog.open(locked).orElseThrow()) {
+                TestPermissions.set(locked, "r-x------");
+                fill(log);
+            } finally {
+                TestPermissions.set(locked, "rwx------");
+            }
+            assertTrue(Files.size(locked.resolve("error.log")) < 300 * 1024, "error.log: " + Files.size(locked.resolve("error.log")));
+        }
+    }
+
+    @Test
+    void anExceptionThatCannotDescribeItselfKeepsWhatWasCollected() throws Exception {
+        final class NoCause extends RuntimeException {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public synchronized Throwable getCause() {
+                throw new IllegalStateException(SENSITIVE.get(0));
+            }
+        }
+        final class NoFrames extends RuntimeException {
+            private static final long serialVersionUID = 1L;
+
+            NoFrames(Throwable cause) {
+                super(cause);
+            }
+
+            @Override
+            public StackTraceElement[] getStackTrace() {
+                return null;
+            }
+        }
+        Exception noCause = new NoCause();
+        noCause.addSuppressed(new java.io.EOFException());
+        Exception outer = new IOException("x", new NoFrames(noCause));
+        outer.addSuppressed(new InterruptedException());
+        try (ErrorLog log = ErrorLog.open(dir).orElseThrow()) {
+            log.record(Event.UNEXPECTED, outer);
+        }
+        String text = all(dir);
+        for (String part : List.of("unexpected error\njava.io.IOException\n\tat ", "Caused by: " + NoFrames.class.getName(),
+                "Caused by: " + NoCause.class.getName() + "\n\tat ", "Suppressed: java.io.EOFException", "Suppressed: java.lang.InterruptedException")) {
+            assertTrue(text.contains(part), part + " in\n" + text);
+        }
+        assertFalse(text.contains(SENSITIVE.get(0)), text);
+    }
+
+    @Test
+    void aSymbolicLinkIsNeverFollowed() throws Exception {
+        if (!TestPermissions.POSIX) {
+            return; // Windows lets only administrators make one
+        }
+        for (String name : List.of("error.log", "error.1.log", "error.2.log")) {
+            Path data = Files.createDirectory(dir.resolve("data of " + name));
+            Path target = Files.writeString(dir.resolve("target of " + name), "mine");
+            TestPermissions.set(target, "rw-r--r--");
+            Files.createSymbolicLink(data.resolve(name), target);
+            var log = ErrorLog.open(data);
+            log.ifPresent(open -> {
+                open.record(Event.UNEXPECTED, new Error());
+                open.close();
+            });
+            assertEquals("mine", Files.readString(target), name);
+            assertEquals("rw-r--r--", PosixFilePermissions.toString(Files.getPosixFilePermissions(target)), name);
+            assertTrue(log.isEmpty(), name);
+        }
+        Path data = Files.createDirectory(dir.resolve("linked later"));
+        Path target = Files.writeString(dir.resolve("target"), "mine");
+        try (ErrorLog log = ErrorLog.open(data).orElseThrow()) {
+            Files.createSymbolicLink(data.resolve("error.1.log"), target);
+            fill(log);
+        }
+        assertEquals("mine", Files.readString(target));
+    }
+
     /** One class writes, so one test can look at everything that is written. */
     @Test
     void noOtherClassLogsOrPrints() throws Exception {

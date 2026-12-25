@@ -100,6 +100,36 @@ class UnexpectedErrorsTest {
         settle();
     }
 
+    /** What {@code action} wrote to standard error. */
+    private static String console(java.util.concurrent.Callable<Void> action) throws Exception {
+        java.io.PrintStream real = System.err;
+        var text = new java.io.ByteArrayOutputStream();
+        try (var captured = new java.io.PrintStream(text)) {
+            System.setErr(captured);
+            action.call();
+        } finally {
+            System.setErr(real);
+        }
+        return text.toString();
+    }
+
+    /** Linux only: whether this process still has the log open. */
+    private boolean logIsOpen() throws Exception {
+        Path descriptors = Path.of("/proc/self/fd");
+        if (!Files.isDirectory(descriptors)) {
+            return false;
+        }
+        try (var all = Files.list(descriptors)) {
+            return all.anyMatch(fd -> {
+                try {
+                    return Files.readSymbolicLink(fd).equals(data.toRealPath().resolve("error.log"));
+                } catch (java.io.IOException e) {
+                    return false; // closed meanwhile
+                }
+            });
+        }
+    }
+
     private String log() throws Exception {
         return Files.readString(data.resolve("error.log"));
     }
@@ -120,6 +150,7 @@ class UnexpectedErrorsTest {
             assertFalse(log().contains("6391") || log().contains("synthetic"), log());
             FxSupport.runFx(() -> context.recipientProperty().set("still working"));
         }
+        assertFalse(logIsOpen(), "the file is given back");
         String closed = log();
         throwOnFx();
         assertEquals(closed, log(), "nothing is written once the folder is handed over");
@@ -168,11 +199,35 @@ class UnexpectedErrorsTest {
             assertEquals(data.toString(), first.dataLocation());
             try (AppContext second = context(install(dialogs, Duration.ZERO))) {
                 assertTrue(second.dataLocation().startsWith("none"));
-                throwOnFx();
+                String console = console(() -> {
+                    throwOnFx();
+                    throwOnAnotherThread();
+                    return null;
+                });
                 assertTrue(dialogs.asked.get(0).contains("No details were saved"), dialogs.asked.toString());
                 assertEquals("", log());
+                assertTrue(console.contains("java.lang.IllegalStateException") && console.contains("java.lang.IllegalArgumentException"), console);
+                assertFalse(console.contains("6391") || console.contains("synthetic"), console);
             }
         }
+    }
+
+    @Test
+    void aLogThatStoppedIsNotPromisedAndLeavesTheClassNameOnTheConsole() throws Exception {
+        Files.createDirectory(data.resolve("error.2.log"));
+        Files.writeString(data.resolve("error.2.log").resolve("in the way"), "");
+        Files.writeString(data.resolve("error.1.log"), "older");
+        Files.writeString(data.resolve("error.log"), "x".repeat(256 * 1024));
+        try (AppContext context = context(install(dialogs, Duration.ZERO))) {
+            assertEquals(data.toString(), context.dataLocation());
+            String console = console(() -> {
+                throwOnFx();
+                return null;
+            });
+            assertTrue(console.contains("java.lang.IllegalStateException"), console);
+            assertTrue(dialogs.asked.get(0).contains("No details were saved"), dialogs.asked.toString());
+        }
+        assertEquals(256 * 1024, Files.size(data.resolve("error.log")));
     }
 
     @Test

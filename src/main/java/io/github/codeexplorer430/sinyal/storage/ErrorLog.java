@@ -20,6 +20,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 
 /**
@@ -28,7 +29,8 @@ import org.slf4j.Logger;
  * that can hold a number, a message, an address or a credential.
  *
  * <p>Set up here and nowhere else. The logger comes from a context of its own, so Logback never looks for a configuration
- * file, a system property or a service. Every failure of the log itself is swallowed.
+ * file, a system property or a service. Every failure of the log itself is swallowed. When it cannot start a new file it
+ * stops for good, so that the last one cannot grow without limit.
  */
 public final class ErrorLog implements AutoCloseable {
 
@@ -52,8 +54,11 @@ public final class ErrorLog implements AutoCloseable {
 
     private final LoggerContext context = new LoggerContext();
     private final Logger logger = context.getLogger("sinyal");
+    private final Path file;
+    private volatile boolean stopped;
 
     private ErrorLog(Path file) {
+        this.file = file;
         context.setMDCAdapter(new LogbackMDCAdapter()); // a context without the usual start-up has none, and then writes nothing
         SizeBasedTriggeringPolicy<ILoggingEvent> size = new SizeBasedTriggeringPolicy<>();
         size.setContext(context);
@@ -65,7 +70,7 @@ public final class ErrorLog implements AutoCloseable {
         PrivateFiles appender = new PrivateFiles();
         appender.setContext(context);
         appender.setFile(file.toString());
-        Shift shift = new Shift(file);
+        Shift shift = new Shift();
         shift.setContext(context);
         shift.setParent(appender);
         appender.setRollingPolicy(shift);
@@ -91,8 +96,21 @@ public final class ErrorLog implements AutoCloseable {
         }
     }
 
-    /** Never throws. */
+    /** Where the newest entries are. */
+    public Path file() {
+        return file;
+    }
+
+    /** True once the log has given up. */
+    public boolean isStopped() {
+        return stopped;
+    }
+
+    /** Never throws. Writes nothing when it has stopped. */
     public void record(Event event, Throwable error) {
+        if (stopped) {
+            return;
+        }
         try {
             List<String> lines = new ArrayList<>(List.of(event.words));
             describe("", error, lines, Collections.newSetFromMap(new IdentityHashMap<>()));
@@ -107,17 +125,31 @@ public final class ErrorLog implements AutoCloseable {
             return;
         }
         lines.add(role + error.getClass().getName());
-        StackTraceElement[] frames = error.getStackTrace();
+        StackTraceElement[] frames = ask(error::getStackTrace, new StackTraceElement[0]);
         for (int i = 0; i < Math.min(frames.length, MAX_FRAMES); i++) {
             lines.add("\tat " + frames[i]);
         }
         if (frames.length > MAX_FRAMES) {
             lines.add("\t...");
         }
-        describe("Caused by: ", error.getCause(), lines, seen);
+        describe("Caused by: ", ask(error::getCause, null), lines, seen);
         for (Throwable suppressed : error.getSuppressed()) {
             describe("Suppressed: ", suppressed, lines, seen);
         }
+    }
+
+    /** An exception may have methods of its own that fail. The rest of the entry is still worth writing. */
+    private static <T> T ask(Supplier<T> question, T otherwise) {
+        try {
+            T answer = question.get();
+            return answer == null ? otherwise : answer;
+        } catch (RuntimeException | Error e) {
+            return otherwise;
+        }
+    }
+
+    private Path older(int n) {
+        return n == 0 ? file : file.resolveSibling("error." + n + ".log");
     }
 
     @Override
@@ -125,12 +157,20 @@ public final class ErrorLog implements AutoCloseable {
         context.stop();
     }
 
-    /** Every file is made with owner-only permissions before anything is written to it. */
-    private static final class PrivateFiles extends RollingFileAppender<ILoggingEvent> {
+    /**
+     * Every file is made with owner-only permissions before anything is written to it. Runs at the start and after each
+     * change of files; when it fails, Logback has no file to write to.
+     */
+    private final class PrivateFiles extends RollingFileAppender<ILoggingEvent> {
 
         @Override
         public void openFile(String name) throws IOException {
-            Path file = Path.of(name);
+            for (int n = 0; n <= OLDER_FILES; n++) {
+                stopped |= Files.isSymbolicLink(older(n)); // it would lead to a file that is not ours
+            }
+            if (stopped) {
+                throw new IOException("The error log has stopped.");
+            }
             if (Files.notExists(file)) {
                 Files.createFile(file);
             }
@@ -140,17 +180,7 @@ public final class ErrorLog implements AutoCloseable {
     }
 
     /** error.log becomes error.1.log, and so on. Logback's own policy would read a "%" in the folder's name as a pattern. */
-    private static final class Shift extends RollingPolicyBase {
-
-        private final Path file;
-
-        Shift(Path file) {
-            this.file = file;
-        }
-
-        private Path older(int n) {
-            return n == 0 ? file : file.resolveSibling("error." + n + ".log");
-        }
+    private final class Shift extends RollingPolicyBase {
 
         @Override
         public void rollover() {
@@ -161,6 +191,7 @@ public final class ErrorLog implements AutoCloseable {
                     }
                 }
             } catch (IOException e) {
+                stopped = true;
                 throw new RolloverFailure("The error log could not start a new file.");
             }
         }

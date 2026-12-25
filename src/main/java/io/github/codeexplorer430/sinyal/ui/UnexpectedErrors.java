@@ -19,7 +19,6 @@ public final class UnexpectedErrors implements Thread.UncaughtExceptionHandler {
     private final long quietNanos;
     private final AtomicBoolean busy = new AtomicBoolean();
     private volatile ErrorLog log;
-    private volatile Path logFile;
     private Node anchor;
     /** FX thread only: no message before this moment of {@link System#nanoTime}. */
     private long quietUntil = System.nanoTime();
@@ -41,13 +40,11 @@ public final class UnexpectedErrors implements Thread.UncaughtExceptionHandler {
     /** Call only while this process holds the lock of the folder. */
     void openLog(Path dir) {
         log = ErrorLog.open(dir).orElse(null);
-        logFile = log == null ? null : dir.toAbsolutePath().resolve(ErrorLog.NAME);
     }
 
     void closeLog() {
         ErrorLog open = log;
         log = null;
-        logFile = null;
         if (open != null) {
             open.close();
         }
@@ -57,6 +54,9 @@ public final class UnexpectedErrors implements Thread.UncaughtExceptionHandler {
         ErrorLog open = log;
         if (open != null) {
             open.record(event, error);
+        }
+        if (open == null || open.isStopped()) { // the class name only: a message can hold a number or a credential
+            System.err.println("Sinyal ran into an unexpected error: " + error.getClass().getName());
         }
     }
 
@@ -68,9 +68,8 @@ public final class UnexpectedErrors implements Thread.UncaughtExceptionHandler {
         }
         try {
             Platform.runLater(this::show);
-        } catch (IllegalStateException e) { // no window yet, or not possible: the console is all there is
+        } catch (IllegalStateException e) { // no window yet, or no longer
             busy.set(false);
-            System.err.println("Sinyal stopped because of an unexpected error: " + error.getClass().getName());
         }
     }
 
@@ -107,8 +106,8 @@ public final class UnexpectedErrors implements Thread.UncaughtExceptionHandler {
     }
 
     private String details() {
-        Path file = logFile;
-        return file == null ? "No details were saved."
-                : "The place in the program is noted in " + file + ", without numbers, texts or credentials.";
+        ErrorLog open = log;
+        return open == null || open.isStopped() ? "No details were saved."
+                : "The place in the program is noted in " + open.file() + ", without numbers, texts or credentials.";
     }
 }

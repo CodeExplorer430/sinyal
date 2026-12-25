@@ -11,7 +11,7 @@ Nothing handled an error that nobody caught. It went to standard error, which a 
 - **One writer.** Only `ErrorLog` may use a logger; a test forbids it elsewhere.
 - **Libraries.** The interface is SLF4J 2.0.20, the writer Logback 1.6.10. `ErrorLog` makes a Logback context of its own in code. It never asks SLF4J for one, because that start-up would look for configuration files, a system property and services. No status output, no JMX, no network.
 - **Files.** `error.log`, `error.1.log` and `error.2.log`, 256 KB each, in the data folder, with owner-only permissions set before the first byte. An entry has at most 40 frames per exception and 30 exceptions. The log is open only while this process holds the lock of the folder. Rotation is a few lines of ours: Logback's own policy reads a `%` in the name of the folder as a pattern.
-- **Failures of the log** are swallowed. Without a log Sinyal works the same, and the message then says that no details were saved.
+- **Failures of the log** are swallowed. If a new file cannot be started, the log stops for good, so that no file grows without limit. A symbolic link under one of the three names is never followed: there is no log then. Without a log Sinyal works the same, the message says that no details were saved, and only the class name of the error goes to standard error.
 
 ## Limits
 - Errors that Sinyal does catch, such as a failing provider call or a failing write, have their own words on screen and are not in the log.
