@@ -8,7 +8,9 @@ import java.util.regex.Pattern;
 /**
  * Lexical checks on a user-entered provider address. No DNS lookups happen here.
  * https is always fine; plain http only for loopback, because every provider call carries
- * credentials (ADR 0013). User info, query strings, fragments and metadata addresses are refused.
+ * credentials (ADR 0013). User info, query strings, fragments and link-local addresses are refused, and with those the
+ * usual metadata address 169.254.169.254. Other metadata addresses, private ranges and names that lead there pass over
+ * https: enough on a desktop, not on a server that takes addresses from others (docs/risk.md).
  */
 public final class EndpointPolicy {
 
