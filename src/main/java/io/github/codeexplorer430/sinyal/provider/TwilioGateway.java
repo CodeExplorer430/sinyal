@@ -21,10 +21,10 @@ import java.util.regex.Pattern;
 public final class TwilioGateway implements SmsGateway {
 
     static final URI ORIGIN = URI.create("https://api.twilio.com");
-    /** The sender for Twilio's test credentials: https://www.twilio.com/docs/iam/test-credentials */
+    /** The sender that belongs to Twilio's test credentials. */
     static final String TEST_SENDER = "+15005550006";
     private static final Pattern CODE = Pattern.compile("[1-9][0-9]{3,5}");
-    /** Our words for a few codes of Twilio's error dictionary, https://www.twilio.com/docs/api/errors (read 2026-12-26). */
+    /** Our words for a few codes of Twilio's error dictionary, read 2026-12-26 (ADR 0015). */
     private static final Map<String, String> MEANINGS = Map.of(
             "21211", "the recipient's number is not valid",
             "21408", "your account may not send to this region, or Twilio does not serve it",
