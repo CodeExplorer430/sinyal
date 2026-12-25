@@ -85,6 +85,11 @@ public final class AppContext implements AutoCloseable {
      * @param dataDir folder for settings, templates and history; null keeps everything in memory only
      */
     public AppContext(Path dataDir, Clock clock, ProviderRegistry registry, SecretStore secrets, Dialogs dialogs) {
+        this(dataDir, clock, registry, secrets, dialogs, new UnexpectedErrors());
+    }
+
+    /** @param errors gets its log as long as this window holds the data folder */
+    AppContext(Path dataDir, Clock clock, ProviderRegistry registry, SecretStore secrets, Dialogs dialogs, UnexpectedErrors errors) {
         this.clock = clock;
         this.registry = registry;
         this.secrets = secrets;
@@ -101,8 +106,12 @@ public final class AppContext implements AutoCloseable {
                 Optional<DataDirLock> maybe = DataDirLock.tryAcquire(dataDir);
                 if (maybe.isPresent()) {
                     DataDirLock lock = maybe.get();
+                    errors.openLog(dataDir);
                     NioFileOps ops = new NioFileOps();
-                    writer = new OrderedWriter(AppContext::onFxThread, () -> release(lock));
+                    writer = new OrderedWriter(AppContext::onFxThread, () -> {
+                        errors.closeLog();
+                        release(lock);
+                    });
                     settingsFile = new JsonFileStore(dataDir.resolve("settings.json"), ops, clock, SCHEMA, writer);
                     templatesFile = new JsonFileStore(dataDir.resolve("templates.json"), ops, clock, SCHEMA, writer);
                     historyFile = new JsonFileStore(dataDir.resolve("history.json"), ops, clock, SCHEMA, writer);
@@ -129,20 +138,20 @@ public final class AppContext implements AutoCloseable {
     }
 
     /** Production wiring, limited to what this build may do. Live capable builds still start disarmed. */
-    public static AppContext createDefault() {
+    public static AppContext createDefault(UnexpectedErrors errors) {
         BuildInfo build = BuildInfo.load();
-        return create(build, AppDataDir.defaultDir(build.live()), System::getenv, new FxDialogs());
+        return create(build, AppDataDir.defaultDir(build.live()), System::getenv, new FxDialogs(), errors);
     }
 
     /** ADR 0014: without the live capability no transport is created and the environment is never read for secrets. */
-    static AppContext create(BuildInfo build, Path dataDir, UnaryOperator<String> environment, Dialogs dialogs) {
+    static AppContext create(BuildInfo build, Path dataDir, UnaryOperator<String> environment, Dialogs dialogs, UnexpectedErrors errors) {
         if (build.live()) {
             SecretStore secrets = new SecretStore(environment);
             return new AppContext(dataDir, Clock.systemDefaultZone(), ProviderRegistry.withAllProviders(
-                    new JdkHttpTransport(), new SystemProcessRunner(), secrets), secrets, dialogs);
+                    new JdkHttpTransport(), new SystemProcessRunner(), secrets), secrets, dialogs, errors);
         }
         AppContext context = new AppContext(dataDir, Clock.systemDefaultZone(), ProviderRegistry.withSimulatorOnly(),
-                new SecretStore(name -> null), dialogs);
+                new SecretStore(name -> null), dialogs, errors);
         context.notices.set("Simulation-only build", "Made with " + build.lane() + " dependencies. It cannot send real messages, and it "
                 + "keeps its own data folder.");
         return context;

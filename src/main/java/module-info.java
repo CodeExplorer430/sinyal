@@ -4,6 +4,9 @@ module sinyal {
     requires javafx.fxml;
     requires java.net.http;
     requires com.google.gson;
+    requires org.slf4j;
+    requires ch.qos.logback.classic;
+    requires ch.qos.logback.core;
 
     exports io.github.codeexplorer430.sinyal.app to javafx.graphics;
 
