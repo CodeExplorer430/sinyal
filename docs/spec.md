@@ -178,18 +178,18 @@ The items the audit of `classic-b2` found necessary, plus seven small ones in th
 ### Sending
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| PROV-01 | P0 | Gammu always gets `-len 400`, so versions before 1.45.0 send the whole text | OPEN | |
-| UI-02 | P0 | Closing during a live send asks first ("may already be on its way"). Whoever quits anyway leaves an entry "Unknown outcome" in history, saved if saving is on | OPEN | |
-| REQ-03 | P0 | The live question and the progress area say that a submitted message cannot be recalled | OPEN | |
-| UI-03 | P1 | A simulated failure says that it is simulated and that nothing left the device, and gives no advice about the provider | OPEN | |
-| UI-07 | P0 | The end of a send takes the keyboard focus only if nothing else took it since the send began | OPEN | |
-| UI-08 | P1 | A result names masked number and time. A field marked with an error is checked again while it is edited | OPEN | |
-| UI-09 | P1 | The result comes into sight on Compose, and another open page gets a short message | OPEN | |
-| UI-12 | P1 | Live sending cannot be turned on while the profile is incomplete; the reason names what is missing | OPEN | |
-| PROV-03 | P1 | Twilio senders may also be names (up to 11 letters, digits, spaces and the signs Twilio lists, at least one letter) and short codes | OPEN | |
-| PROV-04 | P1 | The Vonage sender starts empty. A text with a link to a Philippine number gets a hint that networks may block it. The guide has a section on Philippine sender names | OPEN | |
-| PROV-07 | P1 | The Android adapter uses the documented path `/messages`, once, with no second try elsewhere | OPEN | |
-| TEST-04 to 07, 09, 11 | P0 | Every rule that protects live sending has a test that fails when the rule is taken out: allowed list, open confirmations, trust and approval after "Forget credentials", Gammu input and approval, wording and colour of all six outcomes | OPEN | |
+| PROV-01 | P0 | Gammu always gets `-len 400`, so versions before 1.45.0 send the whole text | PASS as command line; no modem was used | `GammuGatewayTest` |
+| UI-02 | P0 | Closing during a live send asks first ("may already be on its way"). Whoever quits anyway leaves an entry "Unknown outcome" in history, saved if saving is on and works ([ADR 0020](adr/0020-quitting-during-a-live-send.md)) | PASS | `ClosingFlowTest` |
+| REQ-03 | P0 | The live question and the progress area say that a submitted message cannot be recalled | PASS | `OutcomeFlowTest` |
+| UI-03 | P1 | A simulated failure says that it is simulated and that nothing left the device, and gives no advice about the provider | PASS | `OutcomeFlowTest` |
+| UI-07 | P0 | The end of a send takes the keyboard focus only if nothing else took it since the send began | PASS | `OutcomeFlowTest` |
+| UI-08 | P1 | A result names masked number and time. A field marked with an error is checked again while it is edited | PASS | `OutcomeFlowTest` |
+| UI-09 | P1 | The result comes into sight on Compose, and another open page gets a short message | PASS | `OutcomeFlowTest` |
+| UI-12 | P1 | Live sending cannot be turned on while the profile is incomplete; the reason names what is missing, session trust and approval too | PASS | `ProvidersFlowTest`, `ConfigTest`, `GammuApprovalFlowTest`, `LiveSafetyFlowTest` |
+| PROV-03 | P1 | Twilio senders may also be names (up to 11 letters, digits, spaces and the signs Twilio lists, at least one letter) and short codes of 3 to 7 digits | PASS as format; no account was used | `ConfigTest`, `GatewayContractTest` |
+| PROV-04 | P1 | The Vonage sender starts empty. A text with a link to a Philippine number gets a hint that networks may block it. The guide has a section on Philippine sender names | PASS. The hint knows common endings only | `MessageBodyTest`, `OutcomeFlowTest`, `ConfigTest` |
+| PROV-07 | P1 | The Android adapter uses the documented path `/messages`, once, with no second try elsewhere | PASS against a fixture | `GatewayContractTest` |
+| TEST-04 to 07, 09, 11 | P0 | Every rule that protects live sending has a test that fails when the rule is taken out: allowed list, open confirmations, trust and approval after "Forget credentials", Gammu input and approval, wording and colour of all six outcomes | PASS; every named fault was put in and noticed | `LiveModeTest`, `TransportPolicyTest`, `ProcessTrustTest`, `GammuGatewayTest`, `GammuApprovalFlowTest`, `LiveSafetyFlowTest`, `OutcomeFlowTest`, `AppFlowTest` |
 
 ### Screens
 | ID | Pri | Requirement | Status | Evidence |

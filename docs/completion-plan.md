@@ -26,7 +26,7 @@ Steps: [uat-plan.md](uat-plan.md). Common conditions: the owner's own account, o
 | Twilio, delivery | A paid account and a registered sender. A trial account does not work: only Twilio's own texts, and the Philippines is not listed | Accepted against delivered, parts billed against the estimate | NOT VERIFIED |
 | Vonage | An account; its limits before the first payment were not checked | A reply for several parts where one fails | NOT VERIFIED |
 
-Moving Android from `/message` to `/messages` belongs to the repair round ([spec.md](spec.md), PROV-07).
+Moving Android from `/message` to `/messages` was done in the repair round ([spec.md](spec.md), PROV-07).
 
 ## 3. Native packages (R11)
 Decided: **no public DMG before Sinyal 1.0.0** (ADR 0016). The version is not raised for the sake of a package.
