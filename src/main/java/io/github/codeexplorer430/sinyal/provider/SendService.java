@@ -82,11 +82,11 @@ public final class SendService implements AutoCloseable {
         var type = request.profile().type();
         String refusal = liveMode.admit(request);
         if (refusal != null) {
-            return new SendOutcome(DeliveryStatus.UNAVAILABLE, refusal);
+            return SendOutcome.refused(refusal);
         }
         var gateway = registry.gateway(type);
         if (gateway.isEmpty()) {
-            return new SendOutcome(DeliveryStatus.UNAVAILABLE, registry.availability(type).reason());
+            return SendOutcome.refused(registry.availability(type).reason());
         }
         try {
             SendOutcome outcome = gateway.get().send(request);

@@ -139,6 +139,25 @@ class LiveSafetyFlowTest {
         });
     }
 
+    /** The screens turn live off themselves as well. The book must be enough, for a caller that forgets it. */
+    @Test
+    void anyOtherProviderInUseTurnsLiveOffWithoutHelpFromTheScreen() throws Exception {
+        for (java.util.function.Consumer<ProviderProfile> change : List.<java.util.function.Consumer<ProviderProfile>>of(
+                p -> ui.context.profiles().select(ProviderProfile.SIMULATOR_ID),
+                p -> ui.context.profiles().remove(p.id()),
+                p -> ui.context.profiles().reset())) {
+            FxSupport.runFx(() -> {
+                var p = ui.twilio("Another " + System.nanoTime());
+                ui.context.selectProfile(p.id());
+                ui.arm(p);
+                ui.context.liveMode().allowDestination(p, E164);
+                change.accept(p);
+                assertEquals("", ui.context.liveMode().armedProfileIdProperty().get());
+                assertEquals(List.of(), ui.context.liveMode().allowedDestinations(p));
+            });
+        }
+    }
+
     @Test
     void theServiceStillRefusesABlockedNumberWhateverTheScreenShows() throws Exception {
         ui.allowLive = true;

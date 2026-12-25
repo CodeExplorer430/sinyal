@@ -194,8 +194,8 @@ public final class AppContext implements AutoCloseable {
     private boolean mayLeaveSend(Node anchor) {
         return !currentSend.isLive() || dialogs.confirm(anchor, "A message is being sent",
                 "It may already be on its way and cannot be recalled. If you quit now, Sinyal does not wait for the result. "
-                        + (history.isSaving() ? "History keeps this send as \"Unknown outcome\"."
-                                : "History is not saved, so after a restart Sinyal knows nothing about this send.")
+                        + (history.isSaving() ? "History tries to keep it as \"Unknown outcome\"."
+                                : "History is not saved right now, so after a restart Sinyal may know nothing about this send.")
                         + " Check your provider before you send it again. Cancel keeps Sinyal open.", "Quit anyway");
     }
 

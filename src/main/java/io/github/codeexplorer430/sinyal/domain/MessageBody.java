@@ -8,14 +8,14 @@ public final class MessageBody {
     /** Sinyal's own limit, in Unicode code points. */
     public static final int MAX_CODE_POINTS = 160;
 
-    /** Endings that are also ordinary words ("me", "online") count only with a path behind them, as in t.me/abc. */
-    private static final Pattern LINK = Pattern.compile("https?://|\\bwww\\.\\w|[a-z0-9]\\.(?:(?:com|net|org|edu|gov|ph|io|biz|xyz)\\b"
-            + "|(?:[a-z]{2}|app|link|info|shop|site|online|store|top|club|page|dev)/\\w)", Pattern.CASE_INSENSITIVE);
+    /** Only endings that are rarely words after a full stop. Others, such as shop.online, are missed on purpose. */
+    private static final Pattern LINK = Pattern.compile("https?://|\\bwww\\.\\w|\\b(?:t|m|wa)\\.me/"
+            + "|[a-z0-9]\\.(?:com|net|org|edu|gov|ph|io|biz|xyz|app|ly)\\b", Pattern.CASE_INSENSITIVE);
 
     private MessageBody() {
     }
 
-    /** For a hint, never to refuse a text: a web address, or a clear domain name. */
+    /** For a hint, never to refuse a text: a web address, or a common domain name. */
     public static boolean hasLink(String text) {
         return LINK.matcher(text).find();
     }
