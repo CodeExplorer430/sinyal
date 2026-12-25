@@ -111,19 +111,88 @@ class TemplatesFlowTest {
         assertEquals("|", shown());
     }
 
+    /** What the short message at the bottom offers; waits, because it comes after the write. */
+    private void undo(String message) throws Exception {
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastAction") != null
+                && ui.node0("toastAction").getParent().getAccessibleText().equals(message)), "no button with: " + message);
+        ui.click("toastAction");
+    }
+
     @Test
-    void deletingAsksAndBothAnswersAreKept() throws Exception {
+    void deletingAsksNothingAndUndoPutsTheSameTemplateBackInItsPlace() throws Exception {
         add("Late", "Running late.");
-        answer.click("deleteButton", false);
-        assertEquals(1, templates().size());
-        type("Late", "an edit that goes with it");
-        answer.click("deleteButton", true);
-        assertEquals(List.of(), templates());
+        add("Home", "I am home.");
+        add("Lunch", "Lunch?");
+        List<Template> before = templates();
+        select(1);
+        ui.click("deleteButton");
+        assertEquals(List.of(before.get(0), before.get(2)), templates());
         assertEquals("|", shown());
         assertTrue(FxSupport.onFx(() -> ui.node0("deleteButton").isDisabled() && ui.node0("useButton").isDisabled()));
+        undo("Template deleted");
+        assertEquals(before, templates(), "same id, same place");
+        assertEquals("Home|I am home.", shown());
+        assertFalse(ui.has("toastAction"));
         try (UiFixture later = reopened()) {
-            assertEquals(List.of(), FxSupport.onFx(() -> List.copyOf(later.context.templates().items())), "gone on disk too");
+            assertEquals(before, FxSupport.onFx(() -> List.copyOf(later.context.templates().items())), "on disk too");
         }
+    }
+
+    @Test
+    void aDeletedTemplateIsGoneOnDiskAndOnlyTheLastDeletionCanBeUndone() throws Exception {
+        add("Late", "Running late.");
+        add("Home", "I am home.");
+        Template home = templates().get(1);
+        select(0);
+        ui.click("deleteButton");
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastAction") != null));
+        var first = ui.node("toastAction");
+        select(0);
+        ui.click("deleteButton");
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastAction") != null && ui.node0("toastAction") != first));
+        assertEquals(1, FxSupport.onFx(() -> ui.scene.getRoot().lookupAll("#toastAction").size()));
+        undo("Template deleted");
+        assertEquals(List.of(home), templates());
+        try (UiFixture later = reopened()) {
+            assertEquals(List.of(home), FxSupport.onFx(() -> List.copyOf(later.context.templates().items())));
+        }
+    }
+
+    @Test
+    void deletingATemplateWithUnsavedEditsAsksOneQuestionThatNamesBoth() throws Exception {
+        add("Home", "I am home.");
+        add("Late", "Running late.");
+        type("Late", "an edit that goes with it");
+        String question = answer.click("deleteButton", false);
+        assertTrue(question.contains("Delete \"Late\"") && question.contains("not saved"), question);
+        assertEquals(2, templates().size());
+        assertEquals("Late|an edit that goes with it", shown());
+        Template late = templates().get(1);
+        answer.click("deleteButton", true);
+        assertTrue(FxSupport.onFx(() -> InteractionFlowTest.showingDialog() == null), "one question");
+        assertEquals(1, templates().size());
+        assertEquals("|", shown());
+        undo("Template deleted");
+        assertEquals(late, templates().get(1), "the saved text, not the edit");
+    }
+
+    @Test
+    void undoLeavesANewEditAloneAndKeepsTheTextWhenTheNameWasTaken() throws Exception {
+        add("Late", "Running late.");
+        Template late = templates().get(0);
+        ui.click("deleteButton");
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastAction") != null));
+        type("Late", "Another text.");
+        ui.click("saveButton");
+        type("Late", "Half a sen");
+        undo("Template deleted");
+        assertEquals(1, templates().size());
+        assertEquals("Late|Half a sen", shown());
+        type("Later", "Half a sen");
+        ui.click("saveButton");
+        undo("Not restored. A template named \"Late\" already exists.");
+        assertEquals(late, templates().get(0));
+        assertEquals("Later|Half a sen", shown());
     }
 
     private UiFixture reopened() throws Exception {

@@ -78,4 +78,5 @@ On a Mac use Cmd instead of Ctrl.
 - Space: press the button that has the focus.
 - Arrow keys: move in lists, filters, tabs and between the parts of this page.
 - Enter or Esc in a question: Cancel. Nothing is sent or deleted by Enter alone.
+- "Undo" after a deletion: Tab leads to it from the last button of the page. It stays for ten seconds, and longer while it has the focus.
 - In the template list of Compose: type to search, Down to choose, Enter to insert, Esc to close.

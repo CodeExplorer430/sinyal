@@ -15,6 +15,8 @@ No accounts, no usage tracking, no sync. The Overview page counts your own histo
 
 Each saved entry holds exactly those seven facts. The internal id is random and only tells entries apart; the type says which kind of provider it was, for example Twilio or the simulator.
 
+A template is deleted without a question, also in the file. "Undo" in the message about it writes the same template again; after that message only a copy of the file helps.
+
 You can delete one history entry, clear all (with confirmation), or switch persistence off (which deletes the file; this session's entries stay on screen until you close Sinyal and are not saved if you turn it on again). If a `history.json` is found while saving is off, Sinyal says so and leaves it alone. Turning saving on uses it again and deletes entries older than the limit in use; the notice names that limit. Clearing with saving off names such a file too. Choosing a shorter age limit first says how many saved entries that deletes and asks; later, entries that reach the limit go without a question. "Deleted" appears once the file on disk is changed; if that fails, a notice says so and Sinyal tries again.
 
 The id of the provider last used is there so that Compose can offer that provider after a start. Sinyal still starts in the simulator, and accepting the offer only selects the provider. Choosing a provider without sending saves nothing about it. Removing the provider or "Reset appearance and providers" deletes the id.

@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,31 @@ class BooksTest {
         assertTrue(book.delete(a.id(), () -> { }).isValid());
         assertFalse(book.delete(a.id(), () -> { }).isValid());
         assertEquals(1, book.items().size());
+    }
+
+    /** UI-23: undo is refused where the template would break a rule of the book, and nothing is changed then. */
+    @Test
+    void aDeletedTemplateGoesBackToItsPlaceUnlessItsNameOrTheRoomIsTaken() {
+        TemplateBook book = new TemplateBook(null, ids());
+        Template a = book.add("A", "a").value();
+        Template b = book.add("B", "b").value();
+        Template c = book.add("C", "c").value();
+        book.delete(b.id(), () -> { });
+        assertTrue(book.putBack(b, 1, () -> { }).isValid());
+        assertEquals(List.of(a, b, c), book.items());
+        assertFalse(book.putBack(b, 1, () -> { }).isValid(), "it is there already");
+        book.delete(c.id(), () -> { });
+        book.delete(b.id(), () -> { });
+        assertTrue(book.putBack(c, 2, () -> { }).isValid(), "its old place is past the end now");
+        assertEquals(List.of(a, c), book.items());
+        book.add("b", "other");
+        assertFalse(book.putBack(b, 1, () -> { }).isValid());
+        assertEquals(3, book.items().size());
+        for (int i = 3; i < TemplateBook.MAX_TEMPLATES; i++) {
+            book.add("n" + i, "x");
+        }
+        assertFalse(book.putBack(new Template("t-old", "Old", "x"), 0, () -> { }).isValid());
+        assertEquals(TemplateBook.MAX_TEMPLATES, book.items().size());
     }
 
     @Test

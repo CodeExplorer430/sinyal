@@ -268,7 +268,16 @@ public final class AppContext implements AutoCloseable {
 
     /** For a change that was written, or that this window can only keep in memory. */
     void toastSaved(String message) {
-        toast(writer == null ? message + " for this session only" : message);
+        toast(sessionNote(message));
+    }
+
+    /** The same with a button, see {@link #toast(String, String, Runnable)}. */
+    void toastSaved(String message, String actionLabel, Runnable action) {
+        toast(sessionNote(message), actionLabel, action);
+    }
+
+    private String sessionNote(String message) {
+        return writer == null ? message + " for this session only" : message;
     }
 
     private void persistSettings() {

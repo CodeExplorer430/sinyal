@@ -20,6 +20,7 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
@@ -31,7 +32,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** R7: deleting asks in a real dialog, and "deleted" is said when the disk confirms it, not before. Display lane. */
+/** R7: what asks before it deletes asks in a real dialog, and "deleted" is said when the disk confirms it, not before. Display lane. */
 @Tag("display")
 class DeleteFlowTest {
 
@@ -136,8 +137,10 @@ class DeleteFlowTest {
     }
 
     @Test
-    void aTemplateIsDeletedOnlyByTheActionButton() throws Exception {
+    void anEditedTemplateIsDeletedOnlyByTheActionButton() throws Exception {
         openTemplate(0);
+        TextInputControl body = ui.node("bodyArea");
+        FxSupport.runFx(() -> body.setText("not saved"));
         for (Consumer<DialogPane> no : List.of(CANCEL, ESCAPE, CLOSE)) {
             press("deleteButton", no);
             assertEquals(List.of("Late", "Pickup"), templates());
@@ -149,11 +152,42 @@ class DeleteFlowTest {
         assertEquals(List.of("Pickup"), templates());
     }
 
+    /** UI-23: Tab leads from the editor to "Undo", Space presses it, and the focus lands on the list. */
+    @Test
+    void undoIsReachedWithTheKeyboard() throws Exception {
+        openTemplate(0);
+        FxSupport.runFx(() -> ui.node0("deleteButton").requestFocus());
+        key(KeyCode.SPACE);
+        assertTrue(FxSupport.waitFor(() -> said("Template deleted")));
+        List<String> way = new java.util.ArrayList<>();
+        for (int i = 0; i < 4 && !"toastAction".equals(focus()); i++) {
+            way.add(focus());
+            key(KeyCode.TAB);
+        }
+        assertEquals("toastAction", focus(), "from " + way);
+        key(KeyCode.SPACE);
+        assertEquals(List.of("Late", "Pickup"), templates());
+        assertEquals("list", focus());
+    }
+
+    private void key(KeyCode code) throws Exception {
+        FxSupport.runFx(() -> {
+            for (var type : List.of(KeyEvent.KEY_PRESSED, KeyEvent.KEY_RELEASED)) {
+                ui.scene.getFocusOwner().fireEvent(new KeyEvent(type, "", "", code, false, false, false, false));
+            }
+        });
+        FxSupport.runFx(() -> { }); // a control that went away hands the focus on
+    }
+
+    private String focus() throws Exception {
+        return FxSupport.onFx(() -> ui.scene.getFocusOwner() == null ? "(none)" : ui.scene.getFocusOwner().getId());
+    }
+
     @Test
     void aTemplateThatCouldNotBeDeletedOnDiskIsNotCalledDeleted() throws Exception {
         openTemplate(0);
         block("templates.json");
-        press("deleteButton", CONFIRM);
+        ui.click("deleteButton");
         assertTrue(FxSupport.waitFor(() -> notes("may come back")), "says what is not done and what follows");
         assertFalse(FxSupport.onFx(() -> said("Template deleted")));
         unblock("templates.json");

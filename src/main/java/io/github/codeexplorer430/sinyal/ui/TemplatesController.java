@@ -14,7 +14,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 
-/** Templates: list with search, an editor with inline validation, delete confirmation, use in Compose. */
+/** Templates: list with search, an editor with inline validation, delete with Undo, use in Compose. */
 public final class TemplatesController {
 
     private final AppContext context;
@@ -159,12 +159,27 @@ public final class TemplatesController {
             return;
         }
         Template t = context.templates().find(editingId).orElse(null);
-        if (t != null && context.dialogs().confirm(deleteButton, "Delete \"" + t.name() + "\"?",
-                "This template is removed from this device. This cannot be undone.", "Delete template")) {
-            context.templates().delete(editingId, () -> context.toastSaved("Template deleted"));
-            fill("", ""); // its unsaved edits go with it
-            newTemplate();
+        if (t == null || isDirty() && !context.dialogs().confirm(deleteButton, "Delete \"" + t.name() + "\"?",
+                "It has changes that are not saved. They are lost with it: Undo brings back only the saved template.", "Delete template")) {
+            return;
         }
+        int place = context.templates().items().indexOf(t);
+        fill("", ""); // before the list changes, which would ask about these edits again
+        newTemplate();
+        context.templates().delete(t.id(), () -> context.toastSaved("Template deleted", "Undo", () -> putBack(t, place)));
+    }
+
+    private void putBack(Template t, int place) {
+        var back = context.templates().putBack(t, place, () -> context.toastSaved("Template restored"));
+        if (!back.isValid()) {
+            context.toast("Not restored. " + back.error(), "Try again", () -> putBack(t, place)); // or its text would be gone
+            return;
+        }
+        if (editingId == null && !isDirty()) {
+            edit(t);
+            select(t.id());
+        }
+        list.requestFocus(); // the button that had it is gone
     }
 
     @FXML
