@@ -1,5 +1,8 @@
 package io.github.codeexplorer430.sinyal.domain;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Estimates SMS parts. GSM-7 costs one septet per basic character and two for the
  * extension table (^ { } \ [ ~ ] | €). Anything else switches the whole text to
@@ -33,27 +36,29 @@ public final class SegmentEstimator {
         for (int cp : points) {
             total += cost(encoding, cp);
         }
-        return new SegmentEstimate(encoding, points.length, total, segments(encoding, points, total));
+        return new SegmentEstimate(encoding, points.length, total, parts(encoding, points, total));
     }
 
-    private static int segments(Encoding encoding, int[] points, int total) {
+    /** Units per part. A character of two units is never cut in two, so a part may end with one unit free. */
+    private static List<Integer> parts(Encoding encoding, int[] points, int total) {
         if (total == 0) {
-            return 0;
+            return List.of();
         }
         if (total <= encoding.singleCapacity()) {
-            return 1;
+            return List.of(total);
         }
-        int segments = 1;
+        List<Integer> parts = new ArrayList<>();
         int used = 0;
         for (int cp : points) {
             int cost = cost(encoding, cp);
             if (used + cost > encoding.multipartCapacity()) {
-                segments++;
+                parts.add(used);
                 used = 0;
             }
             used += cost;
         }
-        return segments;
+        parts.add(used);
+        return parts;
     }
 
     private static int cost(Encoding encoding, int cp) {

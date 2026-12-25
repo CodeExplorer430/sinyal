@@ -99,6 +99,20 @@ Method: the Impeccable native audit, applied to JavaFX; 144 new captures (every 
 
 **Linux screen readers.** On a private accessibility bus, with a screen reader announced as running, a GTK control window showed its label and its button. Sinyal showed one entry, its window title, and no child. The JavaFX jars used here contain accessibility classes for Windows and macOS (`WinAccessible`, `MacAccessible`) and none for Linux, which fits the result. This describes one setup (Ubuntu 24.04, virtual display, lane C) on an earlier B2 candidate, not every JavaFX environment.
 
+## Repair round, screens (2026-12-25)
+Same direction, tokens and components. The numbers are the rows in [spec.md](../spec.md).
+
+| # | Finding | Outcome |
+|---|---|---|
+| UI-04 | Notices about saving stood on some pages only, and one could hide another | One area above every page, one line per subject, each with its own dismiss button |
+| UI-05, UI-19 | Long names ran out of their panel; button and check box texts were cut. The truncation check had never looked inside a scroll pane | Names wrap; the check now sees scrolled content and found five more cuts |
+| UI-14 | The narrow menu showed the sending mode as an icon only | LIVE, SIM or OFF under the icon |
+| UI-16 | Setup steps and keys were only in files that an installed Sinyal does not have | Sixth page, Help (F1), one part open at a time |
+| REQ-07 | The ruler divided the units evenly and could show an empty last part | It shows what each part really holds |
+| REQ-11 | A7 gave names to the controls but did not tie the visible labels to them | Every label beside a field is tied to it; a test walks all pages |
+
+Notices are not spoken by themselves (no live regions in JavaFX); the dismiss button carries the text for a screen reader.
+
 ## Not done / open
 - Typeface: system stack only (decision 7: kept). A bundled font would need TTF/OTF licence review.
 - Dialogs: only the live confirmation is captured, at its own size. The others use the same class.

@@ -60,10 +60,12 @@ public final class ComposeController {
     @FXML private Label modeText;
     @FXML private Hyperlink modeLink;
     @FXML private VBox errorBox;
+    @FXML private Label recipientLabel;
     @FXML private TextField recipientField;
     @FXML private Label recipientError;
     @FXML private Button templateButton;
     @FXML private Button exampleButton;
+    @FXML private Label bodyLabel;
     @FXML private TextArea bodyArea;
     @FXML private Label counterLabel;
     @FXML private Label bodyError;
@@ -89,6 +91,8 @@ public final class ComposeController {
     private void initialize() {
         recipientField.textProperty().bindBidirectional(context.recipientProperty());
         bodyArea.textProperty().bindBidirectional(context.bodyProperty());
+        recipientLabel.setLabelFor(recipientField);
+        bodyLabel.setLabelFor(bodyArea);
         TabKey.leaves(bodyArea);
         rulerHost.getChildren().add(ruler);
         ladderHost.getChildren().add(ladder);

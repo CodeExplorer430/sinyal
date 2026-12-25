@@ -100,8 +100,7 @@ public final class ProvidersPane extends VBox {
         list.getSelectionModel().selectedItemProperty().addListener((o, old, now) -> {
             if (now != null && !switching && !now.id().equals(form.profileId())) {
                 boolean stillThere = context.profiles().find(form.profileId()).isPresent();
-                if (stillThere && form.isDirty() && !context.dialogs().confirm(list, "Discard your changes?",
-                        "You have unsaved edits to \"" + oldAlias() + "\".", "Discard changes")) {
+                if (stillThere && !discardEdits()) {
                     reselectCurrent();
                     return;
                 }
@@ -151,9 +150,20 @@ public final class ProvidersPane extends VBox {
         remove.setDisable(sim || context.sendingProperty().get() && p.id().equals(context.profiles().selected().id()));
     }
 
+    /** Asks before unsaved edits are lost, once and before anything changes. @return false if the user keeps them */
+    private boolean discardEdits() {
+        if (form.isDirty()) {
+            if (!context.dialogs().confirm(list, "Discard your changes?",
+                    "You have unsaved edits to \"" + oldAlias() + "\".", "Discard changes")) {
+                return false;
+            }
+            context.profiles().find(form.profileId()).ifPresent(form::load);
+        }
+        return true;
+    }
+
     private void addProfile(ProviderType type) {
-        if (form.isDirty() && !context.dialogs().confirm(list, "Discard your changes?",
-                "You have unsaved edits to \"" + oldAlias() + "\".", "Discard changes")) {
+        if (!discardEdits()) {
             return;
         }
         String alias = type.displayName();
@@ -173,6 +183,9 @@ public final class ProvidersPane extends VBox {
 
     private void duplicateSelected() {
         ProviderProfile p = list.getSelectionModel().getSelectedItem();
+        if (!discardEdits()) {
+            return;
+        }
         var result = p == null ? null : context.profiles().duplicate(p.id());
         if (result != null && result.isValid()) {
             list.getSelectionModel().select(result.value());

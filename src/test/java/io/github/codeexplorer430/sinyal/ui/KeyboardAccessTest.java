@@ -14,6 +14,7 @@ import java.util.Map;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
@@ -22,6 +23,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
@@ -242,6 +244,61 @@ class KeyboardAccessTest {
             unnamed.addAll(unnamed(ui, "Settings, tab " + i));
         }
         assertEquals(List.of(), unnamed);
+    }
+
+    /** REQ-11: the visible label beside a field is tied to it, on every page, tab and form. */
+    @Test
+    void everyFieldHasALabelThatIsTiedToIt() throws Exception {
+        FxSupport.runFx(() -> {
+            for (ProviderType type : ProviderType.values()) {
+                if (!type.isSimulated()) {
+                    ui.context.profiles().add(type, "P" + type.ordinal());
+                }
+            }
+        });
+        List<String> loose = new ArrayList<>();
+        for (Destination d : Destination.values()) {
+            ui.go(d);
+            loose.addAll(loose(d.title()));
+        }
+        for (int profile = 0; profile < FxSupport.onFx(() -> ui.context.profiles().profiles().size()); profile++) {
+            openProviders(profile);
+            loose.addAll(loose("Settings, profile " + profile));
+        }
+        TabPane tabs = ui.node("tabs");
+        for (int i = 0; i < FxSupport.onFx(() -> tabs.getTabs().size()); i++) {
+            int tab = i;
+            FxSupport.runFx(() -> tabs.getSelectionModel().select(tab));
+            loose.addAll(loose("Settings, tab " + i));
+        }
+        assertEquals(List.of(), loose);
+    }
+
+    /** Fields without a label, and labels right before a field that do not point at it. */
+    private List<String> loose(String where) throws Exception {
+        return FxSupport.onFx(() -> {
+            Parent root = ui.scene.getRoot();
+            root.applyCss();
+            root.layout();
+            List<Node> labelled = root.lookupAll(".label").stream().filter(Label.class::isInstance)
+                    .map(n -> ((Label) n).getLabelFor()).filter(java.util.Objects::nonNull).toList();
+            List<String> out = new ArrayList<>();
+            for (Node n : root.lookupAll("*")) {
+                boolean field = (n instanceof TextInputControl || n instanceof ComboBoxBase<?>) && !(n.getParent() instanceof ComboBoxBase<?>);
+                if (!field) {
+                    continue;
+                }
+                if (!labelled.contains(n) && !"searchField".equals(n.getId())) { // Search has only its prompt and its name
+                    out.add(where + ": no label for " + n.getClass().getSimpleName() + "#" + n.getId());
+                }
+                List<Node> siblings = n.getParent().getChildrenUnmodifiable();
+                int before = siblings.indexOf(n) - 1;
+                if (before >= 0 && siblings.get(before) instanceof Label l && l.isVisible() && l.getLabelFor() != n) {
+                    out.add(where + ": \"" + l.getText() + "\" is not tied to #" + n.getId());
+                }
+            }
+            return out;
+        });
     }
 
     static List<String> unnamed(UiFixture ui, String where) throws Exception {

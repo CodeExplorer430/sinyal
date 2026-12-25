@@ -41,6 +41,7 @@ public final class AppearancePane extends VBox {
         motion.setConverter(new io.github.codeexplorer430.sinyal.ui.LabelConverter<>(MotionPreference::label));
         motion.valueProperty().bindBidirectional(context.prefs().motionProperty());
         motion.setAccessibleText("Motion");
+        motionTitle.setLabelFor(motion);
         Label motionHint = new Label("Reduced turns off page and menu animations. Follow system reads the SINYAL_REDUCED_MOTION=1 "
                 + "environment variable, because JavaFX 17 cannot read the operating-system setting.");
         motionHint.setWrapText(true);

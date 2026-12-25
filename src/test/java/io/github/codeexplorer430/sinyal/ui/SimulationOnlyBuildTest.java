@@ -30,7 +30,7 @@ class SimulationOnlyBuildTest {
 
     private AppContext create(boolean live) throws Exception {
         FxSupport.requireDisplay();
-        return FxSupport.onFx(() -> AppContext.create(new BuildInfo(live, live ? "maintained" : "simulation"), data, name -> {
+        return FxSupport.onFx(() -> AppContext.create(new BuildInfo(live, live ? "maintained" : "simulation", "test"), data, name -> {
             lookups.add(name);
             return "synthetic";
         }, new UiFixture.ScriptedDialogs()));
@@ -81,7 +81,7 @@ class SimulationOnlyBuildTest {
     void theEnableButtonExplainsInsteadOfArming() throws Exception {
         UiFixture.ScriptedDialogs dialogs = new UiFixture.ScriptedDialogs();
         FxSupport.requireDisplay();
-        AppContext context = FxSupport.onFx(() -> AppContext.create(new BuildInfo(false, "simulation"), data, n -> null, dialogs));
+        AppContext context = FxSupport.onFx(() -> AppContext.create(new BuildInfo(false, "simulation", "test"), data, n -> null, dialogs));
         try (context) {
             FxSupport.runFx(() -> {
                 var p = context.profiles().add(ProviderType.TWILIO, "Twilio test").value();

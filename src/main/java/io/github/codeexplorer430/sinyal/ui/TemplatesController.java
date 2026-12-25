@@ -28,8 +28,10 @@ public final class TemplatesController {
     @FXML private Button newButton;
     @FXML private ListView<Template> list;
     @FXML private Label editorTitle;
+    @FXML private Label nameLabel;
     @FXML private TextField nameField;
     @FXML private Label nameError;
+    @FXML private Label bodyLabel;
     @FXML private TextArea bodyArea;
     @FXML private Label counter;
     @FXML private Label bodyError;
@@ -44,6 +46,8 @@ public final class TemplatesController {
 
     @FXML
     private void initialize() {
+        nameLabel.setLabelFor(nameField); // here, because labelFor in FXML cannot point at a field further down
+        bodyLabel.setLabelFor(bodyArea);
         TabKey.leaves(bodyArea);
         bodyArea.setAccessibleHelp("Up to 160 characters. Press Tab to leave the field.");
         actionHint.visibleProperty().bind(useButton.disableProperty());
@@ -164,16 +168,18 @@ public final class TemplatesController {
 
     @FXML
     private void useInCompose() {
-        Template t = editingId == null ? null : context.templates().find(editingId).orElse(null);
-        if (t == null) {
+        clearErrors();
+        var body = MessageBody.validate(bodyArea.getText()); // what is on screen, saved or not
+        if (!body.isValid()) {
+            show(bodyArea, bodyError, body.error());
             return;
         }
         String draft = context.bodyProperty().get();
-        if (!draft.isEmpty() && !draft.equals(t.body()) && !context.dialogs().confirm(useButton, "Replace your draft?",
+        if (!draft.isEmpty() && !draft.equals(body.value()) && !context.dialogs().confirm(useButton, "Replace your draft?",
                 "The message in Compose will be replaced with this template.", "Replace draft")) {
             return;
         }
-        context.bodyProperty().set(t.body());
+        context.bodyProperty().set(body.value());
         context.destinationProperty().set(Destination.COMPOSE);
     }
 

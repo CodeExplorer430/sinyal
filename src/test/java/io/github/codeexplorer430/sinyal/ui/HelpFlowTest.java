@@ -211,6 +211,16 @@ class HelpFlowTest {
         assertEquals(text, FxSupport.onFx(area::getText));
     }
 
+    /** The page says so under Keys. */
+    @Test
+    void arrowKeysMoveBetweenThePartsAndSpaceOpensOne() throws Exception {
+        press(KeyCode.F1, false, false);
+        assertEquals("First steps", openPart());
+        press(KeyCode.DOWN, false, false);
+        press(KeyCode.SPACE, false, false);
+        assertEquals(ProviderType.GAMMU.displayName(), openPart());
+    }
+
     @Test
     void theHelpKeepsWhatIsBeingEdited() throws Exception {
         ui.settings("SMS providers");

@@ -20,12 +20,9 @@ public final class SegmentRuler extends FlowPane {
             return;
         }
         Encoding enc = estimate.encoding();
-        int remaining = estimate.units();
-        for (int i = 1; i <= estimate.segments(); i++) {
-            int capacity = estimate.segments() == 1 ? enc.singleCapacity() : enc.multipartCapacity();
-            int used = Math.min(capacity, remaining);
-            remaining -= used;
-            Label part = new Label("Part " + i + " • " + used + "/" + capacity);
+        int capacity = estimate.isMultipart() ? enc.multipartCapacity() : enc.singleCapacity();
+        for (int used : estimate.parts()) {
+            Label part = new Label("Part " + (getChildren().size() + 1) + " • " + used + "/" + capacity);
             part.getStyleClass().add("segment");
             part.getStyleClass().add("segment-text");
             getChildren().add(part);

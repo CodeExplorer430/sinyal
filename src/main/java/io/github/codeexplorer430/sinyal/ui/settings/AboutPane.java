@@ -13,10 +13,10 @@ public final class AboutPane extends VBox {
         Label name = new Label("Sinyal");
         name.getStyleClass().add("section-title");
         BuildInfo build = BuildInfo.load();
-        String version = AboutPane.class.getPackage().getImplementationVersion();
-        Label info = new Label("Version " + (version == null ? "0.1.0-SNAPSHOT (development build)" : version)
+        Label info = new Label("Version " + build.version() + (build.version().endsWith("-SNAPSHOT") ? " (development build)" : "")
                 + "\nBuild: " + (build.live() ? "can send through providers you set up" : "simulation only")
                 + " (" + build.lane() + " dependencies)\nA personal, educational JavaFX SMS client. Java 17 and OpenJFX.");
+        info.setId("aboutFacts");
         info.setWrapText(true);
         getChildren().addAll(name, info,
                 new Banner(Banner.Tone.WARN, "Not production software",

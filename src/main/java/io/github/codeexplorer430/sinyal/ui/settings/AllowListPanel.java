@@ -41,6 +41,9 @@ final class AllowListPanel extends VBox {
         title.getStyleClass().add("section-title");
         intro.setWrapText(true);
         intro.getStyleClass().add("hint");
+        Label name = new Label("Number to allow");
+        name.getStyleClass().add("field-label");
+        name.setLabelFor(field);
         field.setId("allowNumberField");
         field.setAccessibleText("Number to allow");
         field.setPromptText("09XXXXXXXXX or +639XXXXXXXXX");
@@ -66,7 +69,7 @@ final class AllowListPanel extends VBox {
         list.setAccessibleText("Allowed destinations");
         list.setPrefHeight(120);
         list.setMinHeight(80);
-        getChildren().addAll(title, intro, new HBox(8, field, add), error, list, new HBox(8, remove, clear));
+        getChildren().addAll(title, intro, name, new HBox(8, field, add), error, list, new HBox(8, remove, clear));
         list.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> buttons());
         context.profiles().selectedProperty().addListener((o, a, b) -> refresh());
         context.liveMode().allowListVersionProperty().addListener((o, a, b) -> refresh());

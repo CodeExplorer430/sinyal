@@ -2,6 +2,7 @@ package io.github.codeexplorer430.sinyal.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SegmentEstimatorTest {
@@ -62,6 +63,18 @@ class SegmentEstimatorTest {
         assertEquals(160, estimate.codePoints());
         assertEquals(320, estimate.units());
         assertEquals(5, estimate.segments());
+    }
+
+    /** REQ-07: what each part really holds. A character of two units moves to the next part when only one unit is left. */
+    @Test
+    void eachPartKnowsItsOwnFill() {
+        assertEquals(List.of(), of("").parts());
+        assertEquals(List.of(160), of("a".repeat(160)).parts());
+        assertEquals(List.of(153, 8), of("a".repeat(161)).parts());
+        assertEquals(List.of(152, 152, 2), of("€".repeat(153)).parts());
+        assertEquals(List.of(70), of("漢".repeat(70)).parts());
+        assertEquals(List.of(67, 4), of("漢".repeat(71)).parts());
+        assertEquals(List.of(66, 66, 2), of("😀".repeat(67)).parts());
     }
 
     @Test

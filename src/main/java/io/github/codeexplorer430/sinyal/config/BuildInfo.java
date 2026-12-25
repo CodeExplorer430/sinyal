@@ -8,7 +8,7 @@ import java.util.Properties;
  * What this build may do, decided when it was built (ADR 0014). Real transports need live=true and
  * lane=maintained in the jar; a missing, damaged, unfiltered or contradictory file means simulation only.
  */
-public record BuildInfo(boolean live, String lane) {
+public record BuildInfo(boolean live, String lane, String version) {
 
     private static final String RESOURCE = "/io/github/codeexplorer430/sinyal/build.properties";
 
@@ -26,6 +26,8 @@ public record BuildInfo(boolean live, String lane) {
             }
         }
         String lane = props.getProperty("lane", "unknown");
-        return new BuildInfo("true".equals(props.getProperty("live")) && "maintained".equals(lane), lane);
+        String version = props.getProperty("version", "");
+        return new BuildInfo("true".equals(props.getProperty("live")) && "maintained".equals(lane), lane,
+                version.isBlank() || version.startsWith("${") ? "unknown" : version);
     }
 }

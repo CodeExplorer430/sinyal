@@ -13,6 +13,7 @@ import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import javafx.scene.Node;
@@ -185,5 +186,38 @@ class CurrentStateFlowTest {
         assertTrue(page.contains("81 of them") && page.contains("162 units") && page.contains("36 of them") && page.contains("72 units"), page);
         assertTrue(page.contains("0813"), "names the 08 numbers that are accepted: " + page);
         assertFalse(page.contains("Plain text uses GSM-7: 160 characters in one part"), "units, not characters");
+    }
+
+    /** REQ-07: no empty last part, and the fill that each part really has. */
+    @Test
+    void theRulerShowsWhatEachPartHolds() throws Exception {
+        ui.go(Destination.COMPOSE);
+        assertRuler("€".repeat(153), "Part 1 • 152/153", "Part 2 • 152/153", "Part 3 • 2/153");
+        assertRuler("😀".repeat(67), "Part 1 • 66/67", "Part 2 • 66/67", "Part 3 • 2/67");
+        assertRuler("a".repeat(160), "Part 1 • 160/160");
+        assertRuler("a".repeat(161), "Part 1 • 153/153", "Part 2 • 8/153");
+        assertRuler("漢".repeat(70), "Part 1 • 70/70");
+        assertRuler("漢".repeat(71), "Part 1 • 67/67", "Part 2 • 4/67");
+        assertRuler("");
+    }
+
+    private void assertRuler(String text, String... parts) throws Exception {
+        FxSupport.runFx(() -> ui.context.bodyProperty().set(text));
+        javafx.scene.Parent ruler = (javafx.scene.Parent) FxSupport.onFx(() -> ((javafx.scene.Parent) ui.node0("rulerHost")).getChildrenUnmodifiable().get(0));
+        assertEquals(List.of(parts), FxSupport.onFx(() -> ruler.getChildrenUnmodifiable().stream().map(n -> ((Label) n).getText()).toList()));
+    }
+
+    /** CODE-12 */
+    @Test
+    void aboutShowsTheVersionOfTheBuild() throws Exception {
+        ui.settings("About");
+        String text = FxSupport.onFx(((Label) ui.node("aboutFacts"))::getText);
+        String version = io.github.codeexplorer430.sinyal.config.BuildInfo.load().version();
+        assertTrue(text.startsWith("Version " + version + (version.endsWith("-SNAPSHOT") ? " (development build)\n" : "\n")), text);
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src", "main", "java"))) {
+            for (var file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                assertFalse(java.nio.file.Files.readString(file).contains("0.1.0"), file + " has a copy of the version");
+            }
+        }
     }
 }

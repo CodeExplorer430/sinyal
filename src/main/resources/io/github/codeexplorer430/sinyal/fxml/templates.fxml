@@ -21,10 +21,10 @@
       </VBox>
       <VBox fx:id="editorPanel" id="editorPanel" styleClass="panel" HBox.hgrow="ALWAYS" minWidth="320" spacing="6">
         <Label fx:id="editorTitle" id="editorTitle" styleClass="section-title"/>
-        <Label text="Name" styleClass="field-label"/>
+        <Label fx:id="nameLabel" text="Name" styleClass="field-label"/>
         <TextField fx:id="nameField" id="nameField" accessibleText="Template name" promptText="e.g. Running late"/>
         <Label fx:id="nameError" id="nameError" styleClass="field-error" wrapText="true" managed="false" visible="false"/>
-        <Label text="Message" styleClass="field-label"/>
+        <Label fx:id="bodyLabel" text="Message" styleClass="field-label"/>
         <TextArea fx:id="bodyArea" id="bodyArea" accessibleText="Template message" wrapText="true" prefRowCount="5" minHeight="130"/>
         <Label fx:id="counter" id="counter" styleClass="hint" wrapText="true"/>
         <Label fx:id="bodyError" id="bodyError" styleClass="field-error" wrapText="true" managed="false" visible="false"/>

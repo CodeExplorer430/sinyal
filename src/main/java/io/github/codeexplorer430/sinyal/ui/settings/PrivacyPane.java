@@ -58,13 +58,15 @@ public final class PrivacyPane extends VBox {
         // follows the arrow keys, so the choice counts when it closes.
         days.setOnAction(e -> Platform.runLater(() -> applyLimit(context, days)));
         days.setOnHidden(e -> Platform.runLater(() -> applyLimit(context, days)));
-        days.setAccessibleText("Keep history for");
+        days.setAccessibleText("Delete entries older than");
         Label leftovers = new Label("If a file or an entry in it was ever damaged, Sinyal kept a copy in the data folder with "
                 + "\".corrupt-\" in its name. Turning history off, clearing it and the age limit do not touch "
                 + "those copies. Delete them by hand.");
         leftovers.setWrapText(true);
         leftovers.getStyleClass().add("hint");
-        HBox retention = new HBox(10, new Label("Delete entries older than"), days);
+        Label retentionLabel = new Label("Delete entries older than");
+        retentionLabel.setLabelFor(days);
+        HBox retention = new HBox(10, retentionLabel, days);
         retention.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
         Label data = new Label("Data folder: " + context.dataLocation());

@@ -51,6 +51,9 @@ public final class HistoryController {
     private final Map<String, Duration> dates = new LinkedHashMap<>();
 
     @FXML private Label lead;
+    @FXML private Label providerLabel;
+    @FXML private Label statusLabel;
+    @FXML private Label dateLabel;
     @FXML private ComboBox<ProviderChoice> providerFilter;
     @FXML private ComboBox<String> statusFilter;
     @FXML private ComboBox<String> dateFilter;
@@ -66,6 +69,9 @@ public final class HistoryController {
 
     @FXML
     private void initialize() {
+        providerLabel.setLabelFor(providerFilter);
+        statusLabel.setLabelFor(statusFilter);
+        dateLabel.setLabelFor(dateFilter);
         columns();
         filtered = new FilteredList<>(context.history().entries());
         table.setItems(filtered);

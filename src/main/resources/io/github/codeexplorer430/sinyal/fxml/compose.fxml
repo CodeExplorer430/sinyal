@@ -18,11 +18,11 @@
     <VBox fx:id="errorBox" id="errorBox" managed="false" visible="false"/>
     <HBox spacing="16">
       <VBox styleClass="panel" HBox.hgrow="ALWAYS" minWidth="340" spacing="6">
-        <Label text="Recipient" styleClass="field-label"/>
+        <Label fx:id="recipientLabel" text="Recipient" styleClass="field-label"/>
         <TextField fx:id="recipientField" id="recipientField" accessibleText="Recipient" promptText="09171234567 or +639171234567"/>
         <Label fx:id="recipientError" id="recipientError" styleClass="field-error" wrapText="true" managed="false" visible="false"/>
         <HBox alignment="CENTER_LEFT" spacing="6">
-          <Label text="Message" styleClass="field-label" minWidth="-Infinity"/>
+          <Label fx:id="bodyLabel" text="Message" styleClass="field-label" minWidth="-Infinity"/>
           <FlowPane styleClass="field-actions" HBox.hgrow="ALWAYS" hgap="6" vgap="4" prefWrapLength="200" alignment="CENTER_RIGHT">
             <Button fx:id="templateButton" id="templateButton" text="Insert template" styleClass="quiet" minWidth="-Infinity" onAction="#openTemplates"/>
             <Button fx:id="exampleButton" id="exampleButton" text="Use example" styleClass="quiet" minWidth="-Infinity" onAction="#useExample"/>
