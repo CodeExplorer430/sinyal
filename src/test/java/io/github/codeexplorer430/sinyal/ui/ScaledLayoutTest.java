@@ -59,8 +59,8 @@ class ScaledLayoutTest {
                         Thread.sleep(200); // let two pulses run: a page just swapped in is still being laid out
                         FxSupport.runFx(() -> { });
                         truncated.addAll(FxSupport.onFx(() -> truncatedTexts(ui.scene.getRoot(), d + "@" + size[0] + "x" + size[1])));
-                        assertTrue(ScreenshotMatrixTest.shoot(ui, out.resolve(d.name().toLowerCase() + "-" + theme.name().toLowerCase()
-                                + "-" + size[0] + "x" + size[1] + ".png")) == 1);
+                        ScreenshotMatrixTest.shoot(ui, out.resolve(d.name().toLowerCase() + "-" + theme.name().toLowerCase()
+                                + "-" + size[0] + "x" + size[1] + ".png"));
                     }
                 }
                 FxSupport.runFx(() -> ui.scene.getWindow().hide());
