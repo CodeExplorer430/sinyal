@@ -48,7 +48,7 @@ Nothing here blocks local use. "Trigger" says when it is worth doing.
 |---|---|---|---|
 | D-01 | The build still resolves 4 build libraries with advisories | Build time only, not shipped | Your decision: `advisories.md`, "Options for lane C" |
 | D-02 | On Linux, no accessible child controls were exposed in the tested setup, only the window title | A screen reader user probably cannot use Sinyal there | No fix known in this project; test again with each new JavaFX line |
-| D-03 | Android is called at `/message`; the app documents only `/messages` | Works up to app 1.80.4; may end without notice | Your decision, then change path, tests and docs together (`providers.md`) |
+| D-03 | Closed on 2026-12-25: Android is called at the documented path `/messages` | None known; a real phone is NOT VERIFIED | Nothing to do (`providers.md`) |
 | D-04 | After an upgrade that fails, the `.deb` leaves the menu entry out until the next successful install | Cosmetic; the program still starts | First public package: give `jpackage` our own install scripts |
 | D-05 | The `.deb` cannot be installed on a system without desktop menus, and its library names fit Ubuntu 24.04 and later | Expected for a desktop program built there | A wish for older systems: build there |
 | D-06 | The macOS test bundle carries version 1.1.0, which a real release will use later | None while DMGs stay private: decided, none is public before 1.0.0 ([ADR 0016](adr/0016-macos-bundle-version.md)) | Version 1.0.0: drop the mapping, remove test bundles |

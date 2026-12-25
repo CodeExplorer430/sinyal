@@ -16,7 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * SMS Gateway for Android (local, cloud or private server): POST {base}/message with Basic auth.
+ * SMS Gateway for Android (local, cloud or private server): POST {base}/messages with Basic auth.
  * A 202 means the phone or server accepted it for later sending, not that it was sent or delivered.
  */
 public final class AndroidGateway implements SmsGateway {
@@ -56,7 +56,7 @@ public final class AndroidGateway implements SmsGateway {
         if (!sim.isEmpty()) {
             payload.addProperty("simNumber", Integer.parseInt(sim)); // validated above; empty means device default
         }
-        HttpCall call = new HttpCall(URI.create(base + "/message"), "application/json",
+        HttpCall call = new HttpCall(URI.create(base + "/messages"), "application/json",
                 payload.toString().getBytes(StandardCharsets.UTF_8), HttpCall.basic(profile.settings().get("username"), password.get()),
                 Duration.ofSeconds(15));
         return HttpOutcomes.post(transport, call, reply -> {

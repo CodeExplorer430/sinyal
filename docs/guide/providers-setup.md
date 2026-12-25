@@ -20,10 +20,20 @@ A profile saved earlier with `http://192.168…` is kept but cannot be used unti
 Needs a running Jasmin gateway with an MT route and connector. Base URL is the HTTP API (for example `http://127.0.0.1:1401`). Jasmin's HTTP API takes the username and password in the request body, so a server on another computer needs `https://` (a TLS proxy in front of Jasmin) or an SSH tunnel to a loopback address. Success means queued at Jasmin. Under **Advanced options**: optional priority 0-3 and routing tags (numbers separated by commas) that your server's policy may use; if your deployment accepts only some tags, list them under "Approved tags" and Sinyal refuses any other.
 
 ## Twilio
-Account SID, auth token (typed or from the environment variable), and a sender number or Messaging Service SID. **Start with Twilio's test credentials** and `+15005550006` as sender: nothing is sent and nothing is charged (steps: [uat-plan.md](../uat-plan.md)). A trial account does not work with Sinyal: it allows only Twilio's own texts, and the Philippines is not on its list. Real messages need a paid account and a registered sender, and cost per segment. `ACCEPTED` means Twilio created the message resource; it is not delivery.
+Account SID, auth token (typed or from the environment variable), and a sender: a number, a registered name (up to 11 characters), a short code or a Messaging Service SID. For Philippine numbers read "Philippines" below. **Start with Twilio's test credentials** and `+15005550006` as sender: nothing is sent and nothing is charged (steps: [uat-plan.md](../uat-plan.md)). A trial account does not work with Sinyal: it allows only Twilio's own texts, and the Philippines is not on its list. Real messages need a paid account and a registered sender, and cost per segment. `ACCEPTED` means Twilio created the message resource; it is not delivery.
 
 ## Vonage SMS
-API key, API secret, sender. Vonage can report an error inside an HTTP 200 reply; Sinyal reads the per-message status. Costs per message.
+API key, API secret, sender. The sender field starts empty: enter a number or a name that is registered for you. Vonage can report an error inside an HTTP 200 reply; Sinyal reads the per-message status. Costs per message.
+
+## Philippines
+Read this before you pay for messages to `+63` numbers. Rules change, so check them with your provider.
+
+- **Sender names must be registered.** Twilio says that since 7 April 2025 messages with an unregistered name are blocked, that names with TEST, MESSAGE or SMS in them are refused, and that foreign numbers do not work as senders. Registration goes through your provider and takes about two weeks. Ask Vonage for its own rules; do not invent a name.
+- **Links are often blocked.** Twilio delivers a text with a link only from a registered name and only when the link is registered too; shortened links are not allowed. Compose shows a hint when a text to a Philippine number seems to have a link. It is only a hint: you can still send.
+- **A blocked message can still say "Accepted" or "Queued" in Sinyal, and it can still cost money.** Those words mean that the provider took the message. The network decides later, and Sinyal does not learn what it decided. Look into your provider's own log.
+- A message from your own SIM (Gammu, Android) needs no registered name, but networks may block links in it as well.
+
+Source: [Twilio, SMS guidelines for the Philippines](https://www.twilio.com/en-us/guidelines/ph/sms), read on 2026-12-25; more in [providers.md](../providers.md).
 
 ## Switching and failure
 There is no automatic retry and no failover. If a result is "Unknown outcome" the message may or may not have been sent; check with the provider before sending the same text again. Sinyal warns you as long as it stays open, also when you choose another provider; after a restart it no longer knows. A changed text counts as a new message.

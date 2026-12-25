@@ -30,6 +30,7 @@ class GammuGatewayTest {
     private static final class FakeRunner implements ProcessRunner {
         final List<List<String>> commands = new ArrayList<>();
         byte[] stdin;
+        Duration timeout;
         Map<String, String> env;
         private final ProcessResult result;
         private final IOException failure;
@@ -49,6 +50,7 @@ class GammuGatewayTest {
                 throws IOException {
             commands.add(command);
             stdin = in;
+            this.timeout = timeout;
             env = environment;
             if (failure != null) {
                 throw failure;
@@ -88,8 +90,8 @@ class GammuGatewayTest {
         var runner = new FakeRunner(new ProcessResult(0, "Written message with ID 42\n", true));
         var out = gateway(runner, true).send(request(profile));
         assertEquals(DeliveryStatus.QUEUED, out.status());
-        assertEquals(List.of(exe.toRealPath().toString(), "-c", cfg.toRealPath().toString(), "TEXT", "+639171234567"),
-                runner.commands.get(0));
+        assertEquals(List.of(exe.toRealPath().toString(), "-c", cfg.toRealPath().toString(), "TEXT", "+639171234567",
+                "-len", "400"), runner.commands.get(0), "PROV-01: without -len Gammu before 1.45.0 cuts a long text to one part");
         assertEquals(BODY, new String(runner.stdin, java.nio.charset.StandardCharsets.UTF_8));
         assertFalse(String.join(" ", runner.commands.get(0)).contains(BODY), "body must not be on the command line");
         assertEquals(Map.of("LC_ALL", "C.UTF-8"), runner.env, "the child gets one fixed variable and nothing else");
@@ -100,7 +102,8 @@ class GammuGatewayTest {
     void unicodeAddsTheUnicodeFlag() throws Exception {
         var runner = new FakeRunner(new ProcessResult(0, "Written message with ID 1", true));
         gateway(runner, true).send(request(profile, "Kumusta 😀"));
-        assertTrue(runner.commands.get(0).contains("-unicode"));
+        List<String> command = runner.commands.get(0);
+        assertEquals(List.of("-len", "400", "-unicode"), command.subList(command.size() - 3, command.size()));
     }
 
     @Test
@@ -121,6 +124,31 @@ class GammuGatewayTest {
         assertTrue(runner.commands.isEmpty());
         ProviderProfile other = profile(ProviderType.GAMMU, Map.of("executable", exe.toString(), "config", dir.resolve("other").toString()));
         assertEquals(DeliveryStatus.UNAVAILABLE, gateway.send(request(other)).status(), "another profile has no approval");
+    }
+
+    /** TEST-05: "Forget credentials" ends the approval as well. */
+    @Test
+    void forgettingTheCredentialsAlsoForgetsTheApproval() throws Exception {
+        var runner = new FakeRunner(new ProcessResult(0, "Written message with ID 1", true));
+        GammuGateway gateway = gateway(runner, true);
+        secrets.clearAll();
+        assertEquals(DeliveryStatus.UNAVAILABLE, gateway.send(request(profile)).status());
+        assertTrue(runner.commands.isEmpty());
+    }
+
+    /** TEST-06: exit 0 and "Written message" prove nothing when Gammu stopped reading before the end of the text. */
+    @Test
+    void aTextThatWasOnlyPartlyHandedOverIsUnknown() throws Exception {
+        assertEquals(DeliveryStatus.UNKNOWN, status(new FakeRunner(new ProcessResult(0, "Written message with ID 1", false))));
+    }
+
+    /** TEST-06: a settings file can hold any number; the only send slot is never blocked for longer than a minute. */
+    @Test
+    void theTimeLimitIsNeverAboveOneMinute() throws Exception {
+        profile = profile(ProviderType.GAMMU, Map.of("executable", exe.toString(), "config", cfg.toString(), "timeoutSeconds", "6000"));
+        var runner = new FakeRunner(new ProcessResult(0, "Written message with ID 1", true));
+        gateway(runner, true).send(request(profile));
+        assertEquals(Duration.ofSeconds(60), runner.timeout);
     }
 
     /** B2-10: approval is refused, and an approval given earlier does not help either. */

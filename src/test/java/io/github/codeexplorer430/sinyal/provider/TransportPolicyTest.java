@@ -61,6 +61,17 @@ class TransportPolicyTest {
         assertTrue(secrets.isOriginTrusted(hosted(ProviderType.ANDROID_GATEWAY, "https://192.168.1.20:8443/other")), "same origin");
     }
 
+    /** TEST-05: "Forget credentials" ends the trust in a server as well. */
+    @Test
+    void forgettingTheCredentialsAlsoForgetsTheTrustedServer() {
+        ProviderProfile p = hosted(ProviderType.ANDROID_GATEWAY, "https://192.168.1.20:8443");
+        secrets.trustOrigin(p);
+        secrets.clearAll();
+        assertFalse(secrets.isOriginTrusted(p));
+        assertTrue(secrets.resolve(p, ProviderSchema.fields(ProviderType.ANDROID_GATEWAY).get(2)).isEmpty());
+        assertEquals(List.of(), lookups);
+    }
+
     @Test
     void vendorGatewaysCheckTheirSettingsBeforeLookingForTheSecret() {
         ProviderProfile twilio = profile(ProviderType.TWILIO, Map.of("accountSid", "ACx/../y", "from", "+15005550006", "authToken.useEnv", "true"));

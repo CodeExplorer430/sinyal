@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The single description of what each provider needs. Settings screens, validation and
@@ -14,6 +15,9 @@ import java.util.Set;
 public final class ProviderSchema {
 
     private static final String TAG_LIST = "[0-9]{1,9}(,[0-9]{1,9}){0,7}";
+    /** Twilio's rule for sender names: up to 11 of these characters, not only digits. Sinyal asks for a letter. */
+    private static final String SENDER_NAME = "(?=.*[A-Za-z])[A-Za-z0-9 +_&-]{1,11}";
+    static final Pattern SERVICE_SID = Pattern.compile("MG[0-9a-fA-F]{32}");
     private static final String URL_MSG = "Use https, or http://127.0.0.1 with a port for this computer.";
 
     private ProviderSchema() {
@@ -61,15 +65,18 @@ public final class ProviderSchema {
                     ProviderField.checked("accountSid", "Account SID", "Starts with AC and is 34 characters.",
                             "AC00000000000000000000000000000000", true, "AC[0-9a-fA-F]{32}",
                             "An Account SID is AC followed by 32 hex characters."),
-                    ProviderField.checked("from", "From number or Messaging Service SID",
-                            "A Twilio number (+E.164) or a Messaging Service SID starting with MG.", "+15005550006", true,
-                            "(\\+[1-9]\\d{7,14}|MG[0-9a-fA-F]{32})", "Use +E.164 digits or an MG… Messaging Service SID."),
+                    ProviderField.checked("from", "Sender (number, name or Messaging Service SID)",
+                            "One that your Twilio account may use: a number with +, a registered name, a short code, or a Messaging "
+                                    + "Service SID starting with MG.", "+15005550006", true,
+                            "\\+[1-9]\\d{7,14}|" + SERVICE_SID.pattern() + "|[0-9]{3,7}|" + SENDER_NAME,
+                            "Use a number with +, a name of up to 11 letters, digits, spaces or + - _ & with at least one letter, "
+                                    + "a short code of 3 to 7 digits, or an MG… Messaging Service SID."),
                     ProviderField.secret("authToken", "Auth Token", "Kept in memory for this session only."));
             case VONAGE -> List.of(
                     ProviderField.checked("apiKey", "API key", "Shown on your Vonage dashboard.", "", true,
                             "[A-Za-z0-9]{4,32}", "An API key is 4-32 letters or digits."),
-                    ProviderField.checked("from", "Sender ID", "A number of up to 15 digits, or up to 11 letters and digits.",
-                            "Sinyal", true, "[0-9]{1,15}|[A-Za-z0-9]{1,11}",
+                    ProviderField.checked("from", "Sender ID", "A number of up to 15 digits, or a registered name of up to 11 letters "
+                                    + "and digits.", "", true, "[0-9]{1,15}|[A-Za-z0-9]{1,11}",
                             "Use up to 15 digits, or up to 11 letters and digits. No spaces or +."),
                     ProviderField.secret("apiSecret", "API secret", "Kept in memory for this session only."));
         };

@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Gammu SMSD: runs {@code gammu-smsd-inject [-c config] TEXT <number> [-unicode]} with the message
- * on stdin (never on the command line, never through a shell). The executable and config must be the
+ * Gammu SMSD: runs {@code gammu-smsd-inject [-c config] TEXT <number> -len 400 [-unicode]} with the
+ * message on stdin (never on the command line, never through a shell). The executable and config must be the
  * ones the operator approved this session ({@link ProcessTrust}), re-checked on every send. Success only means the message
  * was written to the SMSD outbox; the daemon sends it later, or not.
  */
@@ -54,6 +54,8 @@ public final class GammuGateway implements SmsGateway {
         }
         command.add("TEXT");
         command.add(request.recipient().e164());
+        command.add("-len"); // without it Gammu before 1.45.0 cuts a long text to one part and still reports success
+        command.add("400");
         if (request.estimate().encoding() == Encoding.UNICODE) {
             command.add("-unicode");
         }

@@ -55,7 +55,7 @@ public final class TwilioGateway implements SmsGateway {
         }
         Map<String, String> form = new LinkedHashMap<>();
         form.put("To", request.recipient().e164());
-        form.put(from.startsWith("MG") ? "MessagingServiceSid" : "From", from);
+        form.put(ProviderSchema.SERVICE_SID.matcher(from).matches() ? "MessagingServiceSid" : "From", from);
         form.put("Body", request.body());
         HttpCall call = new HttpCall(URI.create(origin + "/2010-04-01/Accounts/" + sid + "/Messages.json"),
                 "application/x-www-form-urlencoded", HttpCall.form(form), HttpCall.basic(sid, token.get()),

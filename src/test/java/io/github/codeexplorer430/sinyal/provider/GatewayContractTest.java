@@ -51,7 +51,7 @@ class GatewayContractTest {
             SendOutcome out = new AndroidGateway(REAL, secrets(p, "password")).send(request(p));
             assertEquals(DeliveryStatus.ACCEPTED, out.status());
             var seen = server.only();
-            assertEquals("POST /message HTTP/1.1", seen.requestLine());
+            assertEquals("POST /messages HTTP/1.1", seen.requestLine());
             assertEquals(basic("dev"), seen.header("Authorization"));
             assertTrue(seen.header("Content-Type").startsWith("application/json"));
             var json = JsonParser.parseString(seen.body()).getAsJsonObject();
@@ -188,6 +188,20 @@ class GatewayContractTest {
             new TwilioGateway(REAL, secrets(p, "authToken"), URI.create(server.baseUrl())).send(request(p));
             assertTrue(server.only().body().contains("MessagingServiceSid=MG"));
             assertFalse(server.only().body().contains("From="));
+        }
+    }
+
+    /** PROV-03: a name may start with MG too; only the full form of a service SID goes into its own field. */
+    @Test
+    void twilioSendsNamesAndShortCodesAsFrom() throws IOException {
+        for (String from : new String[] {"MGA Clinic", "12345"}) {
+            try (LoopbackServer server = new LoopbackServer(Reply.json(201, "{\"sid\":\"SM00000000000000000000000000000000\",\"status\":\"accepted\"}"))) {
+                ProviderProfile p = twilio(from);
+                new TwilioGateway(REAL, secrets(p, "authToken"), URI.create(server.baseUrl())).send(request(p));
+                String body = server.only().body();
+                assertTrue(body.contains("From=" + from.replace(' ', '+') + "&"), from);
+                assertFalse(body.contains("MessagingServiceSid"), from);
+            }
         }
     }
 

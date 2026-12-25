@@ -8,7 +8,7 @@ Shared rules (all adapters): simulation at every start; saving never activates l
 
 | | Simulator | Gammu SMSD | SMS Gateway for Android | Jasmin | Twilio | Vonage SMS |
 |---|---|---|---|---|---|---|
-| Transport | none | `gammu-smsd-inject` process (no shell) | HTTP `POST {base}/message` JSON | HTTP `POST {base}/send` form | HTTPS `api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json` form | HTTPS `rest.nexmo.com/sms/json` form |
+| Transport | none | `gammu-smsd-inject` process (no shell) | HTTP `POST {base}/messages` JSON | HTTP `POST {base}/send` form | HTTPS `api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json` form | HTTPS `rest.nexmo.com/sms/json` form |
 | Auth | none | none (local queue) | Basic, user + password | username/password in the form body (Jasmin's documented form; protect the transport) | Basic, SID + token | Basic, key + secret |
 | Endpoint rule | n/a | the operator approves the canonical executable and config per session; identity is re-checked before every send (ADR 0010) | https; plain http only for this computer (loopback), for example through a tunnel (`EndpointPolicy`, ADR 0013) | same | fixed host in code | fixed host in code |
 | Success maps to | SIMULATED | exit 0 and "Written message with ID" together → QUEUED | 2xx with a text `id` (up to 36 characters) and a documented state that is not failed or cancelled → ACCEPTED | exactly `Success "<uuid>"` → QUEUED | 201 with a `SM…`/`MM…` SID, an expected state and no error code → ACCEPTED (`failed`, `undelivered`, `canceled` → REJECTED) | every part has `status` "0" and an ID, and the count matches → ACCEPTED |
@@ -17,11 +17,11 @@ Shared rules (all adapters): simulation at every start; saving never activates l
 | Evidence label | simulated | fixture-tested | fixture-tested | fixture-tested | fixture-tested | fixture-tested |
 | Real-service check | n/a | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
 | Costs | none | SIM/carrier plan, queue retention in the SMSD store | carrier plan of the phone | upstream SMSC/route costs | per-segment charges; a trial account cannot send your own text | per-message charges |
-| Needs | nothing | Gammu SMSD running with a configured modem | an Android phone running the app's local server on the same network or via a tunnel | a running Jasmin with an MT route/connector | account SID, auth token, sender number or Messaging Service SID | API key, secret, sender |
-| Options | none | none | optional SIM number (1 to 3, Advanced); empty omits `simNumber` | optional `priority` 0-3, `tags` and an approved-tags list (Advanced); unset values are omitted | | |
+| Needs | nothing | Gammu SMSD running with a configured modem | an Android phone running the app's local server on the same network or via a tunnel | a running Jasmin with an MT route/connector | account SID, auth token, and a sender: number, registered name, short code or Messaging Service SID | API key, secret, sender |
+| Options | none | none; Sinyal always passes `-len 400` | optional SIM number (1 to 3, Advanced); empty omits `simNumber` | optional `priority` 0-3, `tags` and an approved-tags list (Advanced); unset values are omitted | | |
 | Known limits | | process arguments (the number) are visible to other local users while it runs; body goes via stdin; same-user attackers can still race the check (ADR 0010) | needs app version 1.39.0 or later; an unusable SIM is found only after the 202; the docs do not say which modes support `simNumber`; Sinyal accepts 1-3 as the published schema does, sends exactly one request and never falls back to another SIM | `tags` format is not specified beyond one example (`1,702,9901`); Sinyal accepts up to 8 comma-separated numbers; tags influence server policy and do not guarantee a route; 412 "No route found" is shown as a rejection | | Never mixes with other Vonage products |
 
-Documentation sources used (public pages): Gammu "Injecting messages", Jasmin "HTTP API", SMS Gateway for Android "Local server", Twilio "Message resource", Vonage "Send an SMS". `/message` against `/messages` for SMS Gateway for Android: see the next section.
+Documentation sources used (public pages): Gammu "Injecting messages", Jasmin "HTTP API", SMS Gateway for Android "Local server", Twilio "Message resource", Vonage "Send an SMS". `/message` against `/messages`, Twilio senders, Gammu lengths and Philippine rules: see the sections below.
 
 ### Closeout re-read, 2026-12-23
 - **SMS Gateway for Android, Multi-SIM page** (<https://docs.sms-gate.app/features/multi-sim/>): "To send an SMS using a specific SIM card, provide the SIM number in the `simNumber` field of your request." Example value is an integer; the device-info table calls it "The SIM card number (1-based)". Not stated: the upper bound, which modes (local, cloud, private) honour it, and what an unusable SIM number returns. When omitted the device's own setting decides (OS default, round robin or random). Sinyal therefore treats "Device default" as an omitted field and never claims a chosen SIM exists. Page dates were shown unlabelled (May 7, 2026 / December 12, 2024).
@@ -41,9 +41,28 @@ Read from the project's own source at its release tags (`WebService.kt`, `Messag
 - **Sinyal needs app version 1.39.0 or later**, because of the body, whichever path it uses.
 - The cloud server also serves both, with the comment "remove after 2025-12-31" at `/message`. It was still there on the day of reading, but it can go at any time.
 - The app answers 202 once the message is in its own queue. An unusable SIM shows up only after that, on the phone. "Accepted" therefore says nothing about the SIM.
-- **Recommendation, not done:** move to `/messages`. Every version that understands Sinyal's body already has it, so no version is lost, and one path stays one path: no fallback, no second request. It changes a provider request, so it needs the owner's decision and new fixture tests.
+- **Done in December 2026 (PROV-07), by the owner's decision:** Sinyal uses `/messages`. Every version that understands Sinyal's body already has it, so no version is lost, and one path stays one path: no fallback, no second request.
 
 A real phone: NOT VERIFIED.
+
+### Gammu: long texts (PROV-01, 2026-12-25)
+`gammu-smsd-inject TEXT` without `-len` makes one single SMS in versions before 1.45.0. A longer text is cut (70 characters for Unicode, 160 for GSM-7) and the program still reports success. Its [manual](https://raw.githubusercontent.com/gammu/gammu/1.42.0/docs/manual/smsd/inject.rst) gives `-len 400` for long texts, so Sinyal always passes that. Tried in a throwaway container without a modem: Gammu 1.42.0 kept 1 part of an 80-character Unicode text without the option and 2 parts with it. With a real modem: NOT VERIFIED.
+
+### Twilio: which senders Sinyal accepts (PROV-03, read 2026-12-25)
+| Sender | Rule in Sinyal | Source |
+|---|---|---|
+| Number | `+` and 8 to 15 digits | [Message resource](https://www.twilio.com/docs/messaging/api/message-resource) |
+| Name | up to 11 letters, digits, spaces or `+ - _ &`, with at least one letter | [AlphaSender resource](https://www.twilio.com/docs/messaging/api/alphasender-resource): these characters, 11 at most, not only numbers. [International guide](https://www.twilio.com/docs/messaging/guides/sending-international-sms-guide): the same signs; `.` only in some countries, so Sinyal leaves it out |
+| Short code | 3 to 7 digits | the same guide and the [glossary](https://www.twilio.com/docs/glossary/what-is-a-short-code) |
+| Messaging Service SID | `MG` and 32 hex digits; goes into its own field, everything else into `From` | Message resource |
+
+Twilio's pages differ: its [glossary](https://www.twilio.com/docs/glossary/what-alphanumeric-sender-id) and the page of error 21212 name letters and digits (the glossary also spaces) without the signs. Sinyal takes the wider rule and lets Twilio refuse. Whether a sender belongs to your account or is registered cannot be checked here.
+
+### Philippine networks: names and links (PROV-04, read 2026-12-25)
+- [Twilio's page for the Philippines](https://www.twilio.com/en-us/guidelines/ph/sms): sender names must be registered, unregistered ones are blocked since 2025-04-07; foreign numbers are not supported as senders, and Twilio offers no short codes there; a text with a link arrives only from a registered name and with a registered link; shortened links are not allowed.
+- The order of the National Telecommunications Commission behind the blocking of links was not read, only news reports about it. Globe's own page about it refused the request (HTTP 403).
+
+Sinyal shows a hint for a text with a link to a `+63` number. It never blocks the send, and it can miss an unusual link.
 
 ## Where each contract lives
 

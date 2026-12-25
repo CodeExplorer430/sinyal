@@ -41,6 +41,20 @@ class MessageBodyTest {
         assertFalse(MessageBody.validate("\uDE00hi").isValid());
     }
 
+    /** PROV-04: a hint only, so ordinary text with dots must stay quiet. */
+    @Test
+    void findsLinksButNotOrdinaryDots() {
+        for (String link : new String[] {"See http://a.example", "https://x.y/z", "WWW.sinyal.example", "go to sinyal.com now", "Sinyal.COM.",
+            "shop.example.com.ph", "bit.ly/3xyz", "t.me/abc", "(gma.ph)", "mail me@sinyal.org"}) {
+            assertTrue(MessageBody.hasLink(link), link);
+        }
+        for (String plain : new String[] {"", "3.5", "ok.thanks", "Php 1,250.00", "Mr.Cruz", "sige.po", "ok.compare", "6 p.m.", "11.30-12.15",
+            "24/7", "wait...what", "www", "Sana.Online na ako", "J.Co donuts", "http is a word"}) {
+            assertFalse(MessageBody.hasLink(plain), plain);
+        }
+        assertFalse(MessageBody.hasLink("a".repeat(200_000) + "."), "stays quick for a huge paste");
+    }
+
     @Test
     void allowsNewlinesAndTabs() {
         assertTrue(MessageBody.validate("line one\nline two\tend").isValid());

@@ -197,6 +197,33 @@ class ConfigTest {
         assertTrue(ProviderSchema.validate(ProviderType.JASMIN, Map.of("baseUrl", "http://127.0.0.1:1401", "username", "foo")).isEmpty());
     }
 
+    /** PROV-03: the characters, the length and the number of digits come from Twilio's own pages (docs/providers.md). */
+    @Test
+    void twilioSendersMayBeNumbersNamesShortCodesOrAServiceSid() {
+        for (String ok : List.of("+15005550006", "MG" + "0".repeat(32), "Sinyal", "My Shop 24", "A+B-C_D&E", "7Eleven", "123", "1234567",
+                "elevenchars")) {
+            assertEquals(List.of(), twilioSender(ok), ok);
+        }
+        for (String bad : List.of("", "twelve chars", "12", "12345678", "1 2 3", "+ - _ &", "Tindahan ñ", "a.b", "a@b", "+0123456789",
+                "MG123456789012", "<script>")) {
+            assertFalse(twilioSender(bad).isEmpty(), bad);
+        }
+    }
+
+    private static List<String> twilioSender(String from) {
+        return ProviderSchema.validate(ProviderType.TWILIO, Map.of("accountSid", "AC" + "a".repeat(32), "from", from));
+    }
+
+    /** PROV-04: nothing suggests a sender name that nobody registered; a saved one stays valid. */
+    @Test
+    void theVonageSenderStartsEmptyAndHasNoSampleName() {
+        ProviderField from = ProviderSchema.fields(ProviderType.VONAGE).get(1);
+        assertEquals("from", from.key());
+        assertEquals("", from.example());
+        assertFalse(book().add(ProviderType.VONAGE, "Vonage").value().settings().containsKey("from"));
+        assertTrue(ProviderSchema.validate(ProviderType.VONAGE, Map.of("apiKey", "abcd1234", "from", "Sinyal")).isEmpty());
+    }
+
     @Test
     void secretStoreUsesOnlyTheChosenSourceAndForgets() {
         List<String> lookups = new java.util.ArrayList<>();
