@@ -1,6 +1,6 @@
 # ADR 0012: Ordered, bounded persistence writer
 
-Status: accepted for B1 closeout.
+Status: accepted for B1 closeout. Amended: there are no generation numbers. Per file only the newest job waits, and it replaces the older one, also one that failed (`OrderedWriter`; CODE-01 in [spec.md](../spec.md)).
 
 ## Context
 Settings, templates and history were saved synchronously from FX-thread listeners. Slow disks block the UI, and a later "opt out" could race an earlier queued write.

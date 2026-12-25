@@ -6,10 +6,11 @@ here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/sinyal python.XXXXXX")"
 trap 'rm -r -- "$work"' EXIT
 fail=0
-stand_in() { # name, kind: none, good, or store (what Windows ships as python3: a message and an error code, whatever is asked)
+stand_in() { # name, kind: none, good, old (fails the version question only), or store (what Windows ships as python3: a message and an error code, whatever is asked)
   case "$2" in
     none) return ;;
     good) printf '#!%s\nexit 0\n' "$BASH" ;;
+    old) printf '#!%s\ncase "$*" in *"(3, 8)"*) exit 1 ;; esac\n' "$BASH" ;;
     store) printf '#!%s\necho "Python was not found; run without arguments to install from the Microsoft Store"\nexit 49\n' "$BASH" ;;
   esac > "$bin/$1"
   chmod +x "$bin/$1"
@@ -27,6 +28,7 @@ check() { # label, kinds of python3, python and py, expected exit code, expected
 check "python3 works"                       good  good  none 0 "python3"
 check "Store shortcut before a real Python" store good  none 0 "python"
 check "only the Windows launcher works"     store store good 0 "py -3"
+check "an old python3 is passed over"       old   good  none 0 "python"
 check "nothing but Store shortcuts"         store store none 2 "lane: no Python 3.8 or later*"
 check "no Python at all"                    none  none  none 2 "lane: no Python 3.8 or later*"
 [ "$fail" = 0 ] && echo "PYTHON CHOICE PASS: the first Python that really runs, or a clear stop"

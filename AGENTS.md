@@ -7,10 +7,10 @@ Owner and reviewer: Miguel. Start at `docs/index.md`.
 - `./scripts/fetch-jdks.sh` — local JDK 17 in `.tools/` (git-ignored, nothing global).
 - `./scripts/verify.sh [--isolated] [--offline]` — `clean verify` with `-Pmaintained` and the pinned Maven 3.10.3 wrapper, fails on any warning and on any missing, failed or skipped test report (`scripts/check-reports.py`). Own repository: `.mvn/repository-c`.
 - `./scripts/xephyr-lane.sh [...]` — same, inside a nested X server (virtual display; Xvfb is not installed on this machine, CI uses it). Display tests never run on the real desktop. `./scripts/nested-test.sh test -Dtest=X` for one test.
-- `./scripts/run-maintained.sh` (PowerShell: `.\scripts\run-maintained.ps1`) — run the app with a direct `java --module-path … --module sinyal/…` launcher; `--data-dir DIR` for another data folder.
+- `./scripts/run-maintained.sh` (Windows: `powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1`) — run the app with a direct `java --module-path … --module sinyal/…` launcher; `--data-dir DIR` for another data folder.
 - `scripts/lane.sh` refuses another wrapper, profile or JDK. The January 2024 lanes A and B exist only in the tag `classic-b2` (ADR 0019).
 - `./scripts/dep-inventory.sh check|central`, `python3 -I scripts/advisory-map.py [--write]` — drift, checksums, advisories (register: `docs/advisories.md`).
-- `./scripts/package-unix.sh [--installer]`, `./scripts/check-image-tls.sh`, `./scripts/smoke-package.sh [--deb FILE]` — jlink/jpackage image, its TLS, and a smoke test (Linux verified; others in `packaging/README.md`). `./scripts/test-deb-container.sh` installs, upgrades and removes the `.deb` in a throwaway Docker container; never install it on this machine. `./scripts/test-package-paths.sh` (also run by `verify.sh`) checks the macOS and Linux image paths with stand-in tools.
+- `./scripts/package-unix.sh [--installer]`, `./scripts/check-image-tls.sh`, `./scripts/smoke-package.sh [--deb FILE]` — jlink/jpackage image, its TLS, and a smoke test (Linux verified; others in `packaging/README.md`). `./scripts/test-deb-container.sh` installs, upgrades and removes the `.deb` in a throwaway Docker container; never install it on this machine. `./scripts/test-package-paths.sh` and `./scripts/test-python-choice.sh` (also run by `verify.sh`) check the macOS and Linux image paths, the jar choice and the choice of Python with stand-in tools.
 - `./scripts/make-icons.sh` — regenerate PNG/ICO/ICNS from the SVG master.
 - `./scripts/manifest.sh` — source hash manifest for handoffs.
 

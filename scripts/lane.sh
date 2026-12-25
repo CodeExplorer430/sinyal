@@ -17,7 +17,7 @@ lane_setup() {
   jdk="$root/.tools/jdk-17-patched"
   repo="${SINYAL_REPO:-$root/.mvn/repository-c}"   # evidence runs may point at a fresh, empty repository
   if [ ! -x "$jdk/bin/java" ]; then   # other platforms and CI bring their own JDK; its version is checked the same way
-    [ -n "${JAVA_HOME:-}" ] || lane_die "missing $jdk - run scripts/fetch-jdks.sh (Linux x64), or set JAVA_HOME to a JDK 17"
+    [ -n "${JAVA_HOME:-}" ] || lane_die "missing $jdk - run scripts/fetch-jdks.sh (Linux x64), or set JAVA_HOME to a JDK 17.0.21 or later"
     jdk="$JAVA_HOME"
     if command -v cygpath >/dev/null; then jdk="$(cygpath -u "$jdk")"; fi
   fi

@@ -219,11 +219,11 @@ The items the audit of `classic-b2` found necessary, plus seven small ones in th
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
 | BUILD-33, BUILD-34 | P0 | One current toolchain; the January 2024 lanes stay in the tag; a build without a profile cannot send ([ADR 0019](adr/0019-one-current-toolchain.md)) | PASS | `BuildInfoTest`, `SimulationOnlyBuildTest`, `lane.sh` |
-| BUILD-09 | P1 | `verify.sh` picks a Python 3.8 or later that really starts, not the Microsoft Store placeholder | OPEN | |
-| BUILD-11 | P1 | Running, checking and packaging work for a version without `-SNAPSHOT` | OPEN | |
-| BUILD-13, BUILD-04 | P1 | The documents give PowerShell commands that a default Windows allows, and the prerequisites per system | OPEN | |
-| BUILD-17 | P1 | The hosted checks name their system versions | OPEN | |
-| BUILD-01, BUILD-03, REQ-12, PROV-02 | P1 | No document contradicts another; `PRODUCT.md` is gone; each PASS row names a test that proves it; the live check starts with Twilio's test credentials, not a trial account | OPEN | |
+| BUILD-09 | P1 | `verify.sh` picks a Python 3.8 or later that really starts, not the Microsoft Store placeholder | PASS with stand-ins; Windows NOT VERIFIED | `scripts/test-python-choice.sh` (6 cases) |
+| BUILD-11 | P1 | Running, checking and packaging work for a version without `-SNAPSHOT` | PASS with stand-ins | `scripts/test-package-paths.sh` (release beside other jars; only a wrong jar) |
+| BUILD-13, BUILD-04 | P1 | The documents give PowerShell commands that a default Windows allows, and the prerequisites per system | PASS as text; Windows and macOS NOT VERIFIED | [README](../README.md), [ide.md](ide.md), `packaging/README.md`, `packaging/test-plan.md` |
+| BUILD-17 | P1 | The hosted checks name their system versions | PASS as text; never run | `.github/workflows/verify.yml` |
+| BUILD-01, BUILD-03, REQ-12, PROV-02 | P1 | No document contradicts another; `PRODUCT.md` is gone; each PASS row names a test that proves it; the live check starts with Twilio's test credentials, not a trial account | PASS, by reading and link check | Commits `5ccb729` and the review after it |
 
 ## Cross-artifact analysis (Gate A)
 
