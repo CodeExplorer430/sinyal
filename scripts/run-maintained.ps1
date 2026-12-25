@@ -1,4 +1,4 @@
-# Runs Sinyal on lane C with a plain `java --module-path ... --module sinyal/<main class>` command (no javafx:run).
+# Runs Sinyal with a plain `java --module-path ... --module sinyal/<main class>` command.
 #   .\scripts\run-maintained.ps1 [-SkipBuild] [-Offline] [-Print] [-DataDir DIR]
 # Windows: written to mirror run-maintained.sh. NOT VERIFIED on Windows (only a PowerShell parse and dry run on Linux).
 # Needs JAVA_HOME set to a JDK 17 (a recent 17.0.x is recommended) and Maven's download access on first run.
@@ -15,9 +15,9 @@ if ($PSBoundParameters.ContainsKey('DataDir')) {
   if (Test-Path -LiteralPath $DataDir -PathType Leaf) { throw "-DataDir: $DataDir exists and is not a folder." }
   $jvm += '-Dsinyal.data.dir=' + $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataDir)
 }
-$props = Join-Path $root 'maintained/.mvn/wrapper/maven-wrapper.properties'
+$props = Join-Path $root '.mvn/wrapper/maven-wrapper.properties'
 Assert-MaintainedWrapper $props
-$mvnwName = if ($env:OS -eq 'Windows_NT') { 'maintained/mvnw.cmd' } else { 'maintained/mvnw' }
+$mvnwName = if ($env:OS -eq 'Windows_NT') { 'mvnw.cmd' } else { 'mvnw' }
 $mvnw = Join-Path $root $mvnwName
 $pom = Get-Content -Raw (Join-Path $root 'pom.xml')
 $mod = [regex]::Match($pom, '<main.module>(.*?)</main.module>').Groups[1].Value
@@ -37,7 +37,7 @@ if (-not $SkipBuild) {
 $modPathFile = Join-Path $out 'modulepath.txt'
 if (-not (Test-Path $modPathFile)) { throw 'No module path yet: run without -SkipBuild first.' }
 $jar = (Get-ChildItem (Join-Path $root 'target') -Filter 'sinyal-*-SNAPSHOT.jar' | Select-Object -First 1).FullName
-Assert-JarLane $jar 'maintained' (-not $SkipBuild)
+Assert-JarLane $jar (-not $SkipBuild)
 $sep = [System.IO.Path]::PathSeparator
 # Maven lists each OpenJFX module twice (plain jar and platform jar); the first on a module path wins, so keep the platform jar.
 $entries = (Get-Content -Raw $modPathFile).Trim().Split($sep) | Where-Object {

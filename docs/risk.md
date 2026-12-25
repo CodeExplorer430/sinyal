@@ -10,7 +10,7 @@ Message text; recipient numbers; provider credentials; settings and history file
 2. HTTP responses from gateways: untrusted; strict schema, size limit, timeout, no redirects.
 3. External process output (Gammu): untrusted; bounded streams, timeout, no shell.
 4. User input in the UI: validated in the domain layer, not only in controls.
-5. Build supply chain: Maven Central artifacts pinned and hashed (`docs/dependency-inventory-historical.tsv`).
+5. Build supply chain: Maven Central artifacts pinned and hashed (`docs/dependency-inventory-maintained.tsv`).
 
 ## Principal risks and controls
 
@@ -28,7 +28,7 @@ Message text; recipient numbers; provider credentials; settings and history file
 | SSRF/redirect/metadata addresses via a self-hosted URL | `EndpointPolicy`: no userinfo/query/fragment/link-local; no redirects; 64 KiB response cap | Holds in tests |
 | A slow or stalled reply blocks sending | One deadline over the whole exchange, then the connection is dropped and the result is UNKNOWN (ADR 0013) | Holds in tests |
 | "Nothing was sent" is shown although something may have been | Outcome rule: only proof gives UNAVAILABLE or REJECTED (ADR 0015) | Holds in tests; real provider replies NOT VERIFIED |
-| The old toolchain is used for real messages | Historical builds have no transport and cannot be armed (ADR 0014) | Holds in tests and in the isolated replay |
+| An old or unchecked build is used for real messages | A build without the profile `maintained` has no transport and cannot be armed (ADR 0014) | Holds in tests |
 | The full number is seen over a shoulder or in a screenshot | Masked everywhere except the recipient field and the allowed list; the confirmation reveals it on request | Holds |
 | Malformed or hostile local file | Strict parse, size cap, atomic write, aside-and-recover, ignore unknown/secret keys | Holds (storage and config tests) |
 | Two Sinyal processes writing one data folder | `DataDirLock` (file lock) | Holds on Linux; on Windows in emulation only; macOS NOT VERIFIED |
@@ -46,7 +46,7 @@ Nothing here blocks local use. "Trigger" says when it is worth doing.
 
 | ID | Debt | Effect | Trigger, and what to do |
 |---|---|---|---|
-| D-01 | Lane C still resolves 4 build libraries with advisories | Build time only, not shipped | Your decision: `advisories.md`, "Options for lane C" |
+| D-01 | The build still resolves 4 build libraries with advisories | Build time only, not shipped | Your decision: `advisories.md`, "Options for lane C" |
 | D-02 | On Linux, no accessible child controls were exposed in the tested setup, only the window title | A screen reader user probably cannot use Sinyal there | No fix known in this project; test again with each new JavaFX line |
 | D-03 | Android is called at `/message`; the app documents only `/messages` | Works up to app 1.80.4; may end without notice | Your decision, then change path, tests and docs together (`providers.md`) |
 | D-04 | After an upgrade that fails, the `.deb` leaves the menu entry out until the next successful install | Cosmetic; the program still starts | First public package: give `jpackage` our own install scripts |
@@ -54,7 +54,7 @@ Nothing here blocks local use. "Trigger" says when it is worth doing.
 | D-06 | The macOS test bundle carries version 1.1.0, which a real release will use later | None while DMGs stay private: decided, none is public before 1.0.0 ([ADR 0016](adr/0016-macos-bundle-version.md)) | Version 1.0.0: drop the mapping, remove test bundles |
 | D-07 | At 800x600 with large text the provider list shows one row and the Settings tabs need their menu arrow | Cramped, everything reachable | A layout change of that page |
 | D-09 | Display tests wait at most 10 s for the JavaFX thread | False alarms on an overloaded or emulated machine, never a false pass | A hosted runner that shows it |
-| D-10 | `FormCoverageTest` takes about two minutes | Slower lanes | Lanes become a burden: fewer captures |
+| D-10 | `FormCoverageTest` takes about two minutes | Slower checks | The checks become a burden: fewer captures |
 
 ## Privacy
 Recipient numbers and text are personal data. Default is session-only memory; persistence is opt-in, minimized (masked destination, no body). The author is not claiming compliance with RA 10173 or any other law; a qualified review would be needed before sharing the app beyond personal use.

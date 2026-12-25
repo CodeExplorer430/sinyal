@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the two project-local JDK 17 lanes into .tools/ and verifies SHA-256.
+# Downloads a project-local, patched JDK 17 into .tools/ and verifies SHA-256.
 # Nothing is installed globally. Checksums come from the Adoptium API (checked 2026-12-23).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,9 +22,6 @@ fetch() { # name url sha256
   "$dir/bin/java" -version
 }
 
-fetch jdk-17.0.10+7 \
-  "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.10%2B7/OpenJDK17U-jdk_x64_linux_hotspot_17.0.10_7.tar.gz" \
-  a8fd07e1e97352e97e330beb20f1c6b351ba064ca7878e974c7d68b8a5c1b378
 fetch jdk-17-patched \
   "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz" \
   0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4

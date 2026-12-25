@@ -8,7 +8,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lane.sh
 . "$here/lane.sh"
-lane_setup maintained
+lane_setup
 lane_check_jar
 package="$root/target/package"
 runtime="$(dirname "$(dirname "$(find "$package/app" -name libjvm.so -o -name libjvm.dylib | head -1)")")"; runtime="${runtime%/lib}"

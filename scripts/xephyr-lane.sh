@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Virtual-display lane: runs verify.sh inside a private nested X server (Xephyr), never touching the real desktop.
-# Usage: ./scripts/xephyr-lane.sh historical|patched|maintained [--isolated] [--offline]
+# Usage: ./scripts/xephyr-lane.sh [maintained] [--isolated] [--offline]
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=nested-display.sh

@@ -8,7 +8,7 @@ Steps for every row: [packaging/test-plan.md](../packaging/test-plan.md). A row 
 | System | Needs | Must show, besides the common steps | Status |
 |---|---|---|---|
 | Ubuntu 24.04, GNOME on Wayland and on X11 | A real session, a throwaway account | Menu entry, restart, Orca on Compose, the provider form and the live question | NOT VERIFIED |
-| Windows 11 x64 | A real or virtual machine, JDK 17, WiX 3.x | the test suite of lane C (command in `verify.yml`); owner and ACL checks of Gammu trust on NTFS, with an account name that has a space or an accent; MSI install, upgrade, failed upgrade, removal; 100 to 200 % scaling; Narrator and NVDA | NOT VERIFIED |
+| Windows 11 x64 | A real or virtual machine, JDK 17, WiX 3.x | the test suite (command in `verify.yml`); owner and ACL checks of Gammu trust on NTFS, with an account name that has a space or an accent; MSI install, upgrade, failed upgrade, removal; 100 to 200 % scaling; Narrator and NVDA | NOT VERIFIED |
 | Windows 10 22H2 | The same | The same; it is the historical reference and out of general support | NOT VERIFIED |
 | macOS, Apple Silicon | A Mac with an ARM JDK 17 | App image, private DMG, VoiceOver; the bundle says 1.1.0 (ADR 0016) | NOT VERIFIED |
 | macOS, Intel | An Intel Mac, not Rosetta | The same, built there | NOT VERIFIED |
@@ -38,12 +38,11 @@ Before any binary is given to others:
 5. Publish SHA-256 sums and the license texts with the files.
 
 ## 4. Dependencies (R12)
-The historical pins do not move. Lane C resolves four build libraries with advisories; they are not shipped ([advisories.md](advisories.md), "Options for lane C"). Review before **2027-01-23** or before a release, whichever comes first.
+The build resolves four build libraries with advisories; they are not shipped ([advisories.md](advisories.md), "Options for lane C"). Review before **2027-01-23** or before a release, whichever comes first.
 
 1. The owner picks an option. Each one is a separate change, dates and checksums in `baseline.md` first.
-2. In a throwaway copy: resolve into an empty repository, compare the full list, run `advisory-map.py`, all three lanes and two clean builds.
-3. Check that lanes A and B still produce the same jars.
-4. Way back: the previous `pom.xml` and inventory, both kept in the review archive.
+2. In a throwaway copy: resolve into an empty repository, compare the full list, run `advisory-map.py`, the whole suite and two clean builds.
+3. Way back: the previous `pom.xml` and inventory, both kept in the review archive.
 
 Not covered by today's scan: the JDK itself and the native libraries inside the JavaFX jars.
 

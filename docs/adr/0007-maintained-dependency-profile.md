@@ -1,6 +1,6 @@
 # 0007 — Maintained dependency profile beside the historical baseline
 
-Status: accepted for local development (2026-12-23). Proposed refinement listed at the end.
+Status: accepted for local development (2026-12-23). Proposed refinement listed at the end. Replaced by [ADR 0019](0019-one-current-toolchain.md) on 2026-12-25.
 
 ## Context
 The default build pins January 2024 versions to reproduce the historical environment. Seventeen of the resolved build-time artifacts have advisories (`docs/advisories.md`). A student running this daily should not live on them.

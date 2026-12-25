@@ -1,11 +1,11 @@
 <#
  Builds a self-contained Sinyal app image (and an MSI with -Installer) with jlink + jpackage.
-   powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 [-Installer] [-SkipBuild] [-Lane maintained|historical] [-Print]
- -Lane maintained (default) or historical (simulation-only replay build, ADR 0014). -Print shows the plan and changes nothing.
+   powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 [-Installer] [-SkipBuild] [-Print]
+ -Print shows the plan and changes nothing.
  STATUS: written, NOT VERIFIED. It was never run on Windows. An MSI needs WiX Toolset 3.x on PATH (jpackage requirement).
  Needs JDK 17 in JAVA_HOME. Not done on purpose: code signing, auto-update.
 #>
-param([switch]$Installer, [switch]$SkipBuild, [switch]$Print, [ValidateSet('maintained', 'historical')][string]$Lane = 'maintained')
+param([switch]$Installer, [switch]$SkipBuild, [switch]$Print)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a JDK 17.' }
@@ -15,23 +15,15 @@ $modules = 'sinyal,jdk.crypto.ec'
 $pom = Get-Content -Raw (Join-Path $root 'pom.xml')
 $version = [regex]::Match($pom, '<version>(.*?)-SNAPSHOT</version>').Groups[1].Value
 . (Join-Path $PSScriptRoot 'lane.ps1')
-$profileArgs = @()
+Assert-PatchedJdk17
+Assert-MaintainedWrapper (Join-Path $root '.mvn/wrapper/maven-wrapper.properties')
 $mvnw = Join-Path $root 'mvnw.cmd'
-$repo = Join-Path $root '.mvn/repository'
-$section = $pom
-if ($Lane -eq 'maintained') {
-  Assert-PatchedJdk17
-  Assert-MaintainedWrapper (Join-Path $root 'maintained/.mvn/wrapper/maven-wrapper.properties')
-  $profileArgs = @('-Pmaintained')
-  $mvnw = Join-Path $root 'maintained/mvnw.cmd'
-  $repo = Join-Path $root '.mvn/repository-c'
-  $section = $pom.Substring($pom.IndexOf('<id>maintained</id>'))
-}
-$jfx = [regex]::Match($section, '<javafx.version>(.*?)</javafx.version>').Groups[1].Value
-$gson = [regex]::Match($section, '<gson.version>(.*?)</gson.version>').Groups[1].Value
-$mvnArgs = @('-B', '-ntp') + $profileArgs + @("-Dmaven.repo.local=$repo", 'clean', 'package', '-DskipTests')
+$repo = Join-Path $root '.mvn/repository-c'
+$jfx = [regex]::Match($pom, '<javafx.version>(.*?)</javafx.version>').Groups[1].Value
+$gson = [regex]::Match($pom, '<gson.version>(.*?)</gson.version>').Groups[1].Value
+$mvnArgs = @('-B', '-ntp', '-Pmaintained', "-Dmaven.repo.local=$repo", 'clean', 'package', '-DskipTests')
 if ($Print) {   # planning still checks the JDK and the wrapper pin above
-  Write-Output "lane: $Lane, JavaFX $jfx, Gson $gson, app version $version"
+  Write-Output "JavaFX $jfx, Gson $gson, app version $version"
   if (-not $SkipBuild) { Write-Output "build: $mvnw $($mvnArgs -join ' ')" }
   Write-Output "jlink modules: $modules"
   Write-Output "repository: $repo"
@@ -43,7 +35,7 @@ if (-not $SkipBuild) {
   try { & $mvnw @mvnArgs; if ($LASTEXITCODE -ne 0) { throw 'Maven build failed' } } finally { Pop-Location }
 }
 $jar = (Get-ChildItem (Join-Path $root 'target') -Filter 'sinyal-*-SNAPSHOT.jar' | Select-Object -First 1).FullName
-Assert-JarLane $jar $Lane (-not $SkipBuild)
+Assert-JarLane $jar (-not $SkipBuild)
 $out = Join-Path $root 'target\package'
 $mods = Join-Path $out 'mods'
 if (Test-Path $mods) { Remove-Item -Recurse -Force $mods }       # owned by this script, recreated below

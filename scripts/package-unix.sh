@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 # Builds a self-contained Sinyal app image (and a .deb on Linux, a .dmg on macOS) with jlink + jpackage.
-#   ./scripts/package-unix.sh [--lane maintained|patched|historical] [--installer] [--skip-build]
-# The default lane is maintained. The other two package a simulation-only replay build (ADR 0014) and must be named.
+#   ./scripts/package-unix.sh [--installer] [--skip-build]
 # Needs a JDK 17 (the project's .tools lanes are used when present; otherwise JAVA_HOME). The image carries its own runtime.
-# Versions come from the jar itself; --skip-build refuses a jar of another lane or one older than the sources.
+# Versions come from the jar itself; --skip-build refuses a jar of another build or one older than the sources.
 # Linux: VERIFIED on Ubuntu 24.04 x86_64 only. macOS: written, NOT VERIFIED (needs a Mac). Output: target/package/.
 # Not done on purpose: code signing, notarization, auto-update. An unsigned macOS app triggers Gatekeeper warnings.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-lane=maintained; installer=0; build=1
+installer=0; build=1
 while [ $# -gt 0 ]; do
   case "$1" in
-    --lane) lane="$2"; shift ;;
     --installer) installer=1 ;;
     --skip-build) build=0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
@@ -21,7 +19,7 @@ done
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lane.sh
 . "$here/lane.sh"
-lane_setup "$lane"
+lane_setup
 [ -x "$jdk/bin/jlink" ] || lane_die "no jlink in $jdk"
 case "$(uname -s)" in
   Linux) os=linux; native='*.so'; icon="$root/packaging/icons/sinyal-256.png"; type=deb ;;
@@ -31,7 +29,7 @@ esac
 [ "$os" = mac ] && [ "$(uname -m)" = arm64 ] && os=mac-aarch64
 lane_check_maven
 if [ "$build" = 1 ]; then
-  ( cd "$root" && "${MVN[@]}" -B -ntp ${PROFILE[@]+"${PROFILE[@]}"} -Dmaven.repo.local="$repo" clean package -DskipTests )
+  ( cd "$root" && "${MVN[@]}" -B -ntp "${PROFILE[@]}" -Dmaven.repo.local="$repo" clean package -DskipTests )
 fi
 lane_check_jar fresh
 jfx="$jar_javafx"; gson="$jar_gson"
@@ -47,7 +45,7 @@ cp "$jar" "$mods/"
 for m in base graphics controls fxml; do
   jar="$repo/org/openjfx/javafx-$m/$jfx/javafx-$m-$jfx-${os%-aarch64}.jar"
   [ "$os" = mac-aarch64 ] && jar="$repo/org/openjfx/javafx-$m/$jfx/javafx-$m-$jfx-mac-aarch64.jar"
-  [ -f "$jar" ] || { echo "Missing $jar. Build once with the lane's Maven repository." >&2; exit 2; }
+  [ -f "$jar" ] || { echo "Missing $jar. Build once with the project's Maven repository." >&2; exit 2; }
   cp "$jar" "$mods/"
 done
 cp "$repo/com/google/code/gson/gson/$gson/gson-$gson.jar" "$mods/"

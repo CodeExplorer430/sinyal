@@ -1,6 +1,6 @@
 # ADR 0011: Separate maintained Maven distribution and a direct module launcher
 
-Status: accepted for B1 closeout (decisions 4, 5, 6). Measured 2026-12-23.
+Status: accepted for B1 closeout (decisions 4, 5, 6). Measured 2026-12-23. Lanes A and B left the main line on 2026-12-25; the wrapper now lies in the project root ([ADR 0019](0019-one-current-toolchain.md)).
 
 ## Decision
 - **Lanes A and B** keep the approved wrapper 3.2.0 and Maven 3.9.6 (`.mvn/wrapper/`, SHA-256 `83aaf914...625f`) unchanged. Nothing in their command line changed.

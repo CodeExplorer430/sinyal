@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# One verification entry point: ./scripts/verify.sh [historical|patched|maintained] [--isolated] [--offline]
-#   historical  JDK 17.0.10 (the January 2024 reference runtime; no real data)
-#   patched     latest 17.0.x security build, historical dependency pins
-#   maintained  patched JDK + maintained pins + its own Maven 3.10.3 wrapper (post-cutoff; ADR 0007, ADR 0011). Repository .mvn/repository-c.
-#   --isolated  Maven repository under .mvn/ only (the wrapper still caches Maven itself in ~/.m2/wrapper)
+# One verification entry point: ./scripts/verify.sh [maintained] [--isolated] [--offline]
+#   maintained  the only lane and the default: patched JDK 17, the pinned Maven 3.10.3 wrapper, -Pmaintained (ADR 0011, ADR 0019)
+#   --isolated  Maven repository under .mvn/repository-c only
 #   --offline   no network (needs a warm cache)
 # Fails when the log contains any warning, when any expected test report is missing, incomplete, failed or skipped (without
 # a display the JavaFX tests skip, so that run is a diagnostic and not a pass), when the jar has the wrong capability, or
@@ -12,9 +10,9 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lane.sh
 . "$here/lane.sh"
-lane="${1:-historical}"; shift || true
+case "${1:-}" in ''|--*) lane=maintained ;; *) lane="$1"; shift ;; esac
 lane_setup "$lane"
-args=(-B -ntp ${PROFILE[@]+"${PROFILE[@]}"})
+args=(-B -ntp "${PROFILE[@]}")
 for a in "$@"; do
   case "$a" in
     --isolated) args+=("-Dmaven.repo.local=$repo") ;;
@@ -37,6 +35,6 @@ fi
 lane_check_jar
 py="$(command -v python3 || command -v python)"
 "$py" -I "$here/check-reports.py" --self-test
-"$py" -I "$here/check-reports.py" "$lane"
+"$py" -I "$here/check-reports.py"
 case "$(uname -s)" in Linux|Darwin) "$here/test-package-paths.sh" ;; esac   # Windows has its own packaging script
 echo "VERIFY CLEAN ($lane): $(grep -E 'Tests run:.*Skipped' "$log" | tail -1)"

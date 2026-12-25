@@ -33,7 +33,7 @@ Live providers may bill per segment and per carrier. Sinyal shows an estimate of
 ## Recovery
 - **Damaged file** (settings, templates, history): Sinyal moves it aside as `<name>.corrupt-<time>`, starts with defaults, and shows a notice. Nothing is deleted. **These copies are never touched again**: turning history off, clearing it or the age limit do not remove a `history.json.corrupt-…` file. Fix or delete it yourself.
 - **"Address that is no longer allowed" notice after an update:** a provider used `http://` on your network. It is kept but blocked; see the setup guide for the two ways to connect.
-- **Simulation-only build:** the historical builds cannot send and keep their files in a separate `sinyal-replay` folder.
+- **Simulation-only build:** a build without the profile `maintained` cannot send and keeps its files in a separate `sinyal-replay` folder.
 - **Full disk or read-only folder:** edits stay in memory for the session and a notice says they were not saved. The previous file is untouched because writes go to a temporary file and are moved into place.
 - **"Already running":** only one Sinyal may use a data folder. Close the other one. A leftover `sinyal.lock` file is harmless.
 - **Wrong age limit in `settings.json`** (not a whole number from 1 to 365): it goes back to 30 days with a notice.

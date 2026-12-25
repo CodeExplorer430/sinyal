@@ -7,7 +7,7 @@
 | Windows | `scripts/package-windows.ps1 [-Installer]` | app image, `.msi` | Written, **NOT VERIFIED** (no Windows). MSI needs WiX 3.x on PATH. Unsigned: SmartScreen will warn |
 
 ## How it works
-1. The maintained lane builds the modular jar (`--lane historical` packages a simulation-only replay build instead). Lane, live capability and library versions are read back from the jar; `--skip-build` refuses a jar of another lane or one older than the sources.
+1. Maven builds the modular jar with the profile `maintained`. Profile, live capability and library versions are read back from the jar; `--skip-build` refuses a jar of another build or one older than the sources.
 2. The four OpenJFX jars for the host platform and Gson are copied from the Maven repository (not downloaded again by the script).
 3. `jlink` builds a trimmed runtime containing module `sinyal`, what it needs, and `jdk.crypto.ec`. That last one is a service provider jlink does not find by itself; without it the app could not reach servers with elliptic-curve certificates.
 4. OpenJFX's native libraries live inside the Maven jars, and jlink does not copy them; the script unpacks them into the runtime's `lib` directory (`bin` on Windows). Without this step the app image would not start.

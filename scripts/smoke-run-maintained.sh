@@ -30,5 +30,5 @@ fi
 [ ! -s "$work/stderr.txt" ] || { echo "FAIL: stderr not empty:"; head -5 "$work/stderr.txt"; fail=1; }
 [ -f "$work/my data/sinyal.lock" ] || { echo "FAIL: --data-dir was not used (or the app did not reach startup)"; fail=1; }
 [ ! -e "$work/unused" ] || { echo "FAIL: the default data folder was touched"; fail=1; }
-[ "$fail" = 0 ] && echo "SMOKE PASS: lane C launcher ran $secs s from a path with a space and used --data-dir, in a nested display"
+[ "$fail" = 0 ] && echo "SMOKE PASS: launcher ran $secs s from a path with a space and used --data-dir, in a nested display"
 exit "$fail"

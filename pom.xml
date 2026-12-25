@@ -17,19 +17,19 @@
     <!-- Fixed recreation timestamp (Asia/Manila 2026-12-23) for reproducible archives. -->
     <project.build.outputTimestamp>2026-12-23T12:00:00Z</project.build.outputTimestamp>
     <maven.compiler.release>17</maven.compiler.release>
-    <javafx.version>17.0.10</javafx.version>
-    <junit.version>5.10.1</junit.version>
-    <gson.version>2.10.1</gson.version>
-    <clean.plugin.version>3.3.2</clean.plugin.version>
-    <resources.plugin.version>3.3.1</resources.plugin.version>
-    <compiler.plugin.version>3.11.0</compiler.plugin.version>
-    <surefire.plugin.version>3.2.3</surefire.plugin.version>
-    <jar.plugin.version>3.3.0</jar.plugin.version>
-    <install.plugin.version>3.1.1</install.plugin.version>
-    <dependency.plugin.version>3.6.1</dependency.plugin.version>
+    <javafx.version>21.0.13.1</javafx.version>
+    <junit.version>5.14.5</junit.version>
+    <gson.version>2.15.0</gson.version>
+    <clean.plugin.version>3.5.0</clean.plugin.version>
+    <resources.plugin.version>3.5.0</resources.plugin.version>
+    <compiler.plugin.version>3.15.0</compiler.plugin.version>
+    <surefire.plugin.version>3.5.6</surefire.plugin.version>
+    <jar.plugin.version>3.5.1</jar.plugin.version>
+    <install.plugin.version>3.1.4</install.plugin.version>
+    <dependency.plugin.version>3.10.0</dependency.plugin.version>
     <!-- ADR 0014: only the maintained profile may build an application that can send. -->
     <sinyal.live>false</sinyal.live>
-    <sinyal.lane>historical</sinyal.lane>
+    <sinyal.lane>simulation</sinyal.lane>
     <sinyal.scaled.phase>none</sinyal.scaled.phase>
     <main.module>sinyal</main.module>
     <main.class>io.github.codeexplorer430.sinyal.app.SinyalApp</main.class>
@@ -137,35 +137,16 @@
           </excludes>
         </configuration>
       </plugin>
-      <plugin>
-        <groupId>org.openjfx</groupId>
-        <artifactId>javafx-maven-plugin</artifactId>
-        <version>0.0.8</version>
-        <configuration>
-          <mainClass>${main.module}/${main.class}</mainClass>
-        </configuration>
-      </plugin>
     </plugins>
   </build>
 
   <profiles>
-    <!-- Profile C: maintained dependencies, deliberately AFTER the 2024-01-26 baseline cutoff. Use it with the patched JDK.
-         The default build above stays the historical reference. See docs/baseline.md and ADR 0007. -->
+    <!-- The only build that can send (ADR 0014). The versions are the same as in the default build (ADR 0019). -->
     <profile>
       <id>maintained</id>
       <properties>
         <sinyal.live>true</sinyal.live>
         <sinyal.lane>maintained</sinyal.lane>
-        <javafx.version>21.0.13.1</javafx.version>
-        <junit.version>5.14.5</junit.version>
-        <gson.version>2.15.0</gson.version>
-        <clean.plugin.version>3.5.0</clean.plugin.version>
-        <resources.plugin.version>3.5.0</resources.plugin.version>
-        <compiler.plugin.version>3.15.0</compiler.plugin.version>
-        <surefire.plugin.version>3.5.6</surefire.plugin.version>
-        <jar.plugin.version>3.5.1</jar.plugin.version>
-        <install.plugin.version>3.1.4</install.plugin.version>
-        <dependency.plugin.version>3.10.0</dependency.plugin.version>
       </properties>
       <build>
         <plugins>

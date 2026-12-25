@@ -2,7 +2,7 @@
 """One map of everything that runs while building Sinyal or ships with it: path, Maven coordinate, SHA-256, the stages that
 use it and the OSV.dev advisories for exactly that version. Only public Maven coordinates are sent.
 Run: python3 -I scripts/advisory-map.py [--dist DIR] [--write]
-  --dist DIR  unpacked Maven 3.10.3 (default: the lane C copy under .tools/). All its jars are read, boot/ included.
+  --dist DIR  unpacked Maven 3.10.3 (default: the copy under .tools/). All its jars are read, boot/ included.
   --write     rewrite docs/advisory-map.tsv; without it the run fails when the file is out of date
 A distribution jar without Maven metadata is identified by its SHA-1, compared with the one Maven Central publishes for the
 coordinate below. A jar that cannot be identified, or whose bytes differ from the recorded inventory, fails the run."""
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 OUT = DOCS / "advisory-map.tsv"
 CENTRAL = "https://repo.maven.apache.org/maven2/"
-STAGES = {"A/B build": "dependency-inventory-historical.tsv", "C build": "dependency-inventory-maintained.tsv",
+STAGES = {"C build": "dependency-inventory-maintained.tsv",
           "C launcher": "dependency-inventory-maintained-launch.tsv", "C package": "dependency-inventory-maintained-package.tsv"}
 DISTRIBUTION = "C Maven itself"
 SHIPPED = "shipped in C image"

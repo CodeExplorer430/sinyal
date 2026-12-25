@@ -45,12 +45,13 @@ jobs:
         run: ./scripts/verify.sh maintained --isolated
 
   historical:
-    name: historical replay (ubuntu, JDK 17.0.10)
+    name: historical replay (tag classic-b2, JDK 17.0.10)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: classic-b2 # the last version with the January 2024 lanes (ADR 0019)
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

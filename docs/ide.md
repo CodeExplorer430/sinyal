@@ -2,7 +2,7 @@
 
 One `pom.xml` drives everything. Import it as a **Maven** project. IDE files stay out of Git, with one exception: `nbactions.xml` holds NetBeans' Run and Debug commands and has nothing personal in it.
 
-**Choose what the run may do.** Without a Maven profile every IDE builds the historical, **simulation-only** application (ADR 0014). The profile `maintained` builds the everyday one, which still starts in simulation. Use a JDK 17.0.21 or later for the project, whatever Java the IDE itself runs on.
+**Choose what the run may do.** Without a Maven profile every IDE builds a **simulation-only** application (ADR 0014). The profile `maintained` builds the everyday one, which still starts in simulation. Use a JDK 17.0.21 or later for the project, whatever Java the IDE itself runs on.
 
 | System | You need first |
 |---|---|
@@ -12,7 +12,7 @@ One `pom.xml` drives everything. Import it as a **Maven** project. IDE files sta
 ## How to
 | IDE | Import | Maintained profile | Run, debug, test |
 |---|---|---|---|
-| NetBeans | File, Open Project. Tools, Java Platforms: add JDK 17, or start NetBeans with it | Pick `maintained` in the toolbar's configuration list | Run Project, Debug Project, Test Project. NetBeans uses the project's own Maven wrapper (3.9.6) |
+| NetBeans | File, Open Project. Tools, Java Platforms: add JDK 17, or start NetBeans with it | Pick `maintained` in the toolbar's configuration list | Run Project, Debug Project, Test Project. NetBeans uses the project's own Maven wrapper |
 | Eclipse | Import, Existing Maven Projects. Preferences, Installed JREs: add JDK 17 | Project, right click, Maven, Select Maven Profiles | `SinyalApp`: Run As or Debug As, Java Application. Project: Run As, JUnit Test |
 | VS Code (Extension Pack for Java) | Open Folder. `java.configuration.runtimes`: JDK 17 | Your Maven `settings.xml` with `<activeProfiles><activeProfile>maintained</activeProfile></activeProfiles>`, named in `java.configuration.maven.userSettings` | Run or Debug above `main`; the Testing view |
 | IntelliJ IDEA (the free edition is enough) | Open the folder, trust it, load the Maven project. "Setup SDK" above any Java file, or Project Structure: SDK 17 | Maven tool window, Profiles: tick `maintained`, then Sync. Leave `linux-display-scales` as it is | The arrow beside `main`. Tests: project folder, right click, Run 'All Tests', **after** the setting under "Things that bite" |
@@ -33,7 +33,7 @@ One `pom.xml` drives everything. Import it as a **Maven** project. IDE files sta
 - IntelliJ: the same free profile as before, no new trial. Its first start shows the JetBrains User Agreement, version 2.0 of April 10, 2025, which was accepted in the dialog with the owner's permission; statistics were declined. On a fresh profile it starts a free 30-day Ultimate trial by itself, so the checks ran with the Ultimate part switched off.
 - **Windows and macOS:** NOT VERIFIED for every IDE.
 - The one warning is a note of the Eclipse compiler that `javac -Xlint:all` does not give: "`Stage` may not be accessible to clients" in `SinyalApp`. It stays: that package is exported to JavaFX alone, so there is no client, and `requires transitive` would widen the module for nothing. The three unused names and a false "resource leak" in a test, reported before, are gone.
-- An IDE uses its own Maven unless it follows the wrapper, so it does not enforce the pinned Maven of lane C. `./scripts/verify.sh` decides, not the IDE.
+- An IDE uses its own Maven unless it follows the wrapper, so it does not enforce the pinned Maven. `./scripts/verify.sh` decides, not the IDE.
 
 ## Things that bite
 - **IntelliJ: tests need "Do not use --module-path option".** Run, Edit Configurations, the JUnit entry (or its template), Modify options. Without it every suite with a parameterized test stops with `IllegalAccessError … ParameterizedTestExtension`: IntelliJ puts the JUnit engine on the module path but leaves `junit-jupiter-params` on the class path. Maven, Eclipse and NetBeans are not affected, so the project keeps its pins. The tests then print one JavaFX warning, "classes were loaded from 'unnamed module'". Running the application does not need the setting and stays on the module path.

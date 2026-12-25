@@ -4,10 +4,10 @@ This is a personal learning project. Issues and suggestions are welcome; larger 
 
 1. **Set up.** JDK 17.0.21 or later. On Linux x64 `./scripts/fetch-jdks.sh` puts one into the project folder. IDE notes: [docs/ide.md](docs/ide.md).
 2. **Change in this order:** `docs/spec.md`, then tests, then code. The rules that must not be weakened are in [AGENTS.md](AGENTS.md) and hold for people too.
-3. **Check:** `./scripts/verify.sh maintained --isolated`. It fails on any warning, and on any missing, failed or skipped test. Linux needs a desktop session or `./scripts/xephyr-lane.sh maintained`.
+3. **Check:** `./scripts/verify.sh --isolated`. It fails on any warning, and on any missing, failed or skipped test. Linux needs a desktop session or `./scripts/xephyr-lane.sh`.
 4. **Never** use a real credential, number, provider account, phone or modem in tests, issues or commits.
 
-Dependency versions do not move on their own: the default build reproduces January 2024 and stays as it is. See [docs/baseline.md](docs/baseline.md).
+Dependency versions do not move on their own: version, date, checksum and license go into [docs/baseline.md](docs/baseline.md) first.
 
 ## Hosted checks
 `.github/workflows/verify.yml` starts by hand only (*Actions, verify, Run workflow*), because it has never run. GitHub offers that button once the file is on the default branch.

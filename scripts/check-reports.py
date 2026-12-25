@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Decides whether a Maven test run is complete, from its Surefire reports. A log line can look fine when a suite never ran.
-Run: python3 -I scripts/check-reports.py historical|patched|maintained [--target DIR]
+Run: python3 -I scripts/check-reports.py [--target DIR]
      python3 -I scripts/check-reports.py --self-test
 Fails on: no reports, unreadable XML, a test class without a report, a report without a test class, two reports for one class,
-zero tests, a count that does not match the listed cases, any failure, error or skip, and (maintained on Linux) a missing
+zero tests, a count that does not match the listed cases, any failure, error or skip, and (on Linux) a missing
 display-scale report or one whose toolkit ran at another scale than its folder says."""
 import re
 import sys
@@ -115,20 +115,20 @@ def main(args):
     if args == ["--self-test"]:
         self_test()
         return 0
-    if not args or args[0] not in ("historical", "patched", "maintained"):
+    if args and (args[0] != "--target" or len(args) != 2):
         print(__doc__, file=sys.stderr)
         return 2
-    target = Path(args[args.index("--target") + 1]) if "--target" in args else ROOT / "target"
+    target = Path(args[1]) if args else ROOT / "target"
     expected, scaled = expected_suites()
-    with_scales = args[0] == "maintained" and sys.platform.startswith("linux")
+    with_scales = sys.platform.startswith("linux")
     total, problems = check(target, expected, scaled, with_scales)
     for p in problems:
         print("REPORT CHECK:", p, file=sys.stderr)
     if problems:
-        print(f"REPORT CHECK FAILED ({args[0]}): {len(problems)} problem(s)", file=sys.stderr)
+        print(f"REPORT CHECK FAILED: {len(problems)} problem(s)", file=sys.stderr)
         return 1
     extra = f", plus display scales {', '.join(SCALES)}" if with_scales else ""
-    print(f"REPORT CHECK PASS ({args[0]}): {total} tests in {len(expected)} suites, 0 failed, 0 skipped{extra}")
+    print(f"REPORT CHECK PASS: {total} tests in {len(expected)} suites, 0 failed, 0 skipped{extra}")
     return 0
 
 

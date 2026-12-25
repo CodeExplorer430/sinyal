@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs Sinyal on lane C with a plain `java --module-path ... --module sinyal/<main class>` command (no javafx:run).
+# Runs Sinyal with a plain `java --module-path ... --module sinyal/<main class>` command.
 #   ./scripts/run-maintained.sh [--data-dir DIR] [--skip-build] [--offline] [--print]
 # Builds the jar, asks Maven (dependency:build-classpath) for the exact runtime module path, checks the entry
 # point exists in the jar, then starts the JVM with an argument array. --print shows the command and exits.
@@ -8,7 +8,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lane.sh
 . "$here/lane.sh"
-lane_setup maintained
+lane_setup
 build=1; offline=(); print=0; jvm=()
 while [ $# -gt 0 ]; do
   case "$1" in

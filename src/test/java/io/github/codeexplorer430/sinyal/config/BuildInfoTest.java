@@ -19,7 +19,7 @@ class BuildInfoTest {
     void onlyAnExplicitTrueIsLive() {
         assertTrue(of("live=true\nlane=maintained").live());
         for (String text : new String[] {"", "live=false", "live=TRUE", "live=yes", "live=${sinyal.live}", "lane=maintained", "live=\\u00zz",
-                "live=true", "live=true\nlane=", "live=true\nlane=historical", "live=true\nlane=unknown", "live=true\nlane=Maintained",
+                "live=true", "live=true\nlane=", "live=true\nlane=simulation", "live=true\nlane=unknown", "live=true\nlane=Maintained",
                 "live=true\nlane=${sinyal.lane}", "live=false\nlane=maintained", "live=true\nlane=maintained\nlive=false"}) {
             assertFalse(of(text).live(), text);
         }
@@ -29,7 +29,7 @@ class BuildInfoTest {
     @Test
     void thisBuildWasFilteredAndOnlyTheMaintainedLaneIsLive() {
         BuildInfo build = BuildInfo.load();
-        assertTrue(build.lane().equals("historical") || build.lane().equals("maintained"), build.lane());
+        assertTrue(build.lane().equals("simulation") || build.lane().equals("maintained"), build.lane());
         assertEquals(build.lane().equals("maintained"), build.live());
     }
 }

@@ -1,6 +1,6 @@
 # ADR 0014: Historical builds can only simulate
 
-Status: accepted for the B1 audit remediation (SIN-05).
+Status: accepted for the B1 audit remediation (SIN-05). Since [ADR 0019](0019-one-current-toolchain.md) the build without a profile is called `simulation` instead of `historical`; the rule is the same.
 
 ## Context
 Lanes A and B reproduce January 2024 dependencies with known advisories, yet they were wired to the same HTTP and process transports as the maintained lane. "Do not use it with real data" was only a sentence in a document. Maven's offline flag says nothing about what the application may do.

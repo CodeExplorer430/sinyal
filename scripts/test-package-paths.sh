@@ -8,9 +8,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/sinyal paths.XXXXXX")"
 trap 'rm -r -- "$work"' EXIT
 p="$work/project"; bin="$p/.tools/jdk-17-patched/bin"; repo="$work/repo"
-mkdir -p "$bin" "$p/scripts" "$p/src/main" "$p/target" "$p/packaging/legal" "$p/maintained/.mvn/wrapper" "$repo/com/google/code/gson/gson/1"
+mkdir -p "$bin" "$p/scripts" "$p/src/main" "$p/target" "$p/packaging/legal" "$p/.mvn/wrapper" "$repo/com/google/code/gson/gson/1"
 cp "$root/scripts/package-unix.sh" "$root/scripts/lane.sh" "$p/scripts/"
-cp "$root/maintained/.mvn/wrapper/maven-wrapper.properties" "$p/maintained/.mvn/wrapper/"
+cp "$root/.mvn/wrapper/maven-wrapper.properties" "$p/.mvn/wrapper/"
 touch "$p/pom.xml" "$p/LICENSE" "$repo/com/google/code/gson/gson/1/gson-1.jar"
 for m in base graphics controls fxml; do
   mkdir -p "$repo/org/openjfx/javafx-$m/1"
@@ -18,7 +18,7 @@ for m in base graphics controls fxml; do
 done
 tool() { { echo '#!/usr/bin/env bash'; cat; } > "$1"; chmod +x "$1"; }
 tool "$bin/java" <<<'echo "    java.version = 17.0.99" >&2'
-tool "$p/maintained/mvnw" <<<'echo "Apache Maven 3.10.3 (stand-in)"; echo "Java version: 17.0.99, vendor: stand-in"'
+tool "$p/mvnw" <<<'echo "Apache Maven 3.10.3 (stand-in)"; echo "Java version: 17.0.99, vendor: stand-in"'
 tool "$bin/uname" <<'E'
 case "$1" in -s) echo "$FAKE_OS" ;; -m) echo "$FAKE_CPU" ;; esac
 E
