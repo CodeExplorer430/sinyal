@@ -4,6 +4,7 @@ import io.github.codeexplorer430.sinyal.config.ProfileDraft;
 import io.github.codeexplorer430.sinyal.config.StaleDraftException;
 import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import io.github.codeexplorer430.sinyal.provider.ConnectionTest;
+import io.github.codeexplorer430.sinyal.provider.FieldProblem;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
@@ -32,6 +33,8 @@ import javafx.scene.layout.VBox;
  */
 final class ProfileForm extends VBox {
 
+    private static final String PROBLEMS_ID = "formProblems";
+
     private final AppContext context;
     private final Runnable onSaved;
     private final ProfileSummary summary;
@@ -41,6 +44,7 @@ final class ProfileForm extends VBox {
     private final VBox feedback = new VBox(8);
     private final VBox checks = new VBox(4);
     private final Map<String, TextInputControl> inputs = new HashMap<>();
+    private final FormErrors errors;
     private final Button save = new Button("Save changes");
     private final Button discard = new Button("Discard changes");
     private final Button validate = new Button("Check settings");
@@ -56,6 +60,7 @@ final class ProfileForm extends VBox {
         this.context = context;
         this.onSaved = onSaved;
         this.summary = new ProfileSummary(context);
+        this.errors = new FormErrors(context.motion());
         getStyleClass().add("panel");
         save.getStyleClass().add("primary");
         save.setId("saveProfileButton");
@@ -113,6 +118,7 @@ final class ProfileForm extends VBox {
         fields.getChildren().clear();
         feedback.getChildren().clear();
         inputs.clear();
+        errors.clear();
         secretRows.clear();
         Label title = new Label(profile.type().displayName());
         title.getStyleClass().add("section-title");
@@ -128,14 +134,15 @@ final class ProfileForm extends VBox {
             help.setId("setupHelpLink");
             help.setOnAction(e -> context.openHelp(helpTitle()));
             fields.getChildren().addAll(evidence, help);
-            addField("alias", "Profile name", "Shown in Compose and History. 1-40 characters.", "", false, draft.alias());
+            addField(FieldProblem.NAME, "Profile name", "Shown in Compose and History. 1-40 characters.", "", false, draft.alias());
             VBox advancedBox = new VBox(8);
             boolean advancedSet = false;
             for (ProviderField f : ProviderSchema.fields(profile.type())) {
                 container = f.advanced() ? advancedBox : fields;
                 advancedSet |= f.advanced() && !draft.get(f.key()).isBlank();
                 if (f.secret()) {
-                    SecretRow row = new SecretRow(context, draft, f, this::refreshButtons);
+                    SecretRow row = new SecretRow(context, draft, f, this::edited);
+                    errors.put(f.key(), row::error);
                     secretRows.add(row);
                     fields.getChildren().add(row);
                 } else {
@@ -241,18 +248,35 @@ final class ProfileForm extends VBox {
         help.getStyleClass().add("hint");
         help.setWrapText(true);
         inputs.put(key, input);
+        FieldError error = new FieldError(input);
+        errors.put(key, () -> error);
         input.textProperty().addListener((o, a, b) -> {
             if (building) {
                 return;
             }
-            if ("alias".equals(key)) {
+            if (FieldProblem.NAME.equals(key)) {
                 draft.setAlias(b);
             } else {
                 draft.set(key, b);
             }
-            refreshButtons();
+            error.clear();
+            edited();
         });
-        container.getChildren().addAll(name, input, help);
+        container.getChildren().addAll(name, input, error, help);
+    }
+
+    /** The list of problems may name what was just put right. What is still wrong stays marked. */
+    private void edited() {
+        feedback.getChildren().removeIf(n -> PROBLEMS_ID.equals(n.getId()));
+        refreshButtons();
+    }
+
+    /** Lists the problems and goes to the first field that has one. */
+    private void showProblems(String title, List<FieldProblem> problems) {
+        Banner banner = new Banner(Banner.Tone.DANGER, title, String.join("\n", problems.stream().map(FieldProblem::text).toList()));
+        banner.setId(PROBLEMS_ID);
+        feedback.getChildren().add(banner);
+        errors.mark(problems).ifPresent(errors::goTo);
     }
 
     /** Drops typed credentials that were not saved. Other unsaved edits stay. */
@@ -315,15 +339,16 @@ final class ProfileForm extends VBox {
 
     private void validate() {
         lookAgain();
-        List<String> problems = draft.validate(context.profiles(), context.secrets());
+        List<FieldProblem> problems = draft.validate(context.profiles(), context.secrets());
         feedback.getChildren().clear();
         addTrustNotices(draft.base()); // the list may ask for the button in there
         if (problems.isEmpty()) {
+            errors.mark(problems);
             feedback.getChildren().add(new Banner(Banner.Tone.OK, "Settings look complete",
                     "These are local checks only. They contact nobody, so they do not prove that the address, credentials and "
                             + "account work."));
         } else {
-            feedback.getChildren().add(new Banner(Banner.Tone.DANGER, "Fix these first", String.join("\n", problems)));
+            showProblems("Fix these first", problems);
         }
     }
 
@@ -350,7 +375,7 @@ final class ProfileForm extends VBox {
     private Map<String, String> asSettings() {
         Map<String, String> map = new HashMap<>();
         inputs.forEach((k, v) -> {
-            if (!"alias".equals(k) && !v.getText().isBlank()) {
+            if (!FieldProblem.NAME.equals(k) && !v.getText().isBlank()) {
                 map.put(k, v.getText().strip());
             }
         });
@@ -365,6 +390,13 @@ final class ProfileForm extends VBox {
     }
 
     private void save() {
+        List<FieldProblem> refusals = draft.refusals(context.profiles());
+        if (!refusals.isEmpty()) {
+            feedback.getChildren().clear();
+            addTrustNotices(draft.base());
+            showProblems("Could not save", refusals);
+            return;
+        }
         String url = draft.get("baseUrl").strip();
         if (!url.isEmpty() && EndpointPolicy.problem(url) == null && !context.secrets().isOriginTrusted(
                 new ProviderProfile(draft.base().id(), "origin", draft.base().type(), Map.of("baseUrl", url)))

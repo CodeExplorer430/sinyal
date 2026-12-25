@@ -88,30 +88,35 @@ public final class ProviderSchema {
 
     /** Local checks only: shape of values. No network, no credential test. */
     public static List<String> validate(ProviderType type, Map<String, String> settings) {
-        List<String> problems = new ArrayList<>();
+        return FieldProblem.texts(problems(type, settings));
+    }
+
+    /** The same, with the field each one belongs to. */
+    public static List<FieldProblem> problems(ProviderType type, Map<String, String> settings) {
+        List<FieldProblem> problems = new ArrayList<>();
         for (ProviderField field : fields(type)) {
             if (field.secret()) {
                 String env = settings.getOrDefault(field.useEnvKey(), "").strip();
                 if (!env.isEmpty() && !env.equals("true")) {
-                    problems.add(field.label() + ": the environment option is not valid.");
+                    problems.add(new FieldProblem(field.key(), field.label() + ": the environment option is not valid."));
                 }
                 continue;
             }
             String problem = field.validate(settings.get(field.key()));
             if (problem != null) {
-                problems.add(problem);
+                problems.add(new FieldProblem(field.key(), problem));
             }
         }
         if (type == ProviderType.JASMIN) {
             Set<String> approved = tagSet(settings.get("allowedTags"));
             if (!approved.isEmpty() && !approved.containsAll(tagSet(settings.get("tags")))) {
-                problems.add("Routing tags: use only tags from your approved list.");
+                problems.add(new FieldProblem("tags", "Routing tags: use only tags from your approved list."));
             }
         }
         if (type == ProviderType.ANDROID_GATEWAY || type == ProviderType.JASMIN) {
             String problem = EndpointPolicy.problem(settings.getOrDefault("baseUrl", ""));
             if (problem != null) {
-                problems.add(problem);
+                problems.add(new FieldProblem(problem.startsWith("REST API address: ") ? "restUrl" : "baseUrl", problem));
             }
         }
         return problems;
