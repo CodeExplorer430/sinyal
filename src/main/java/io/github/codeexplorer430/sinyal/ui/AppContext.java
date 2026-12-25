@@ -288,7 +288,7 @@ public final class AppContext implements AutoCloseable {
     }
 
     /** The same for news that is not a success. */
-    void toast(Banner.Tone tone, String message) {
+    public void toast(Banner.Tone tone, String message) {
         toaster.accept(tone, message);
     }
 

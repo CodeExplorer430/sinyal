@@ -14,6 +14,7 @@ Shared rules (all adapters): simulation at every start; saving never activates l
 | Success maps to | SIMULATED | exit 0 and "Written message with ID" together → QUEUED | 2xx with a text `id` (up to 36 characters) and a documented state that is not failed or cancelled → ACCEPTED | exactly `Success "<uuid>"` → QUEUED | 201 with a `SM…`/`MM…` SID, an expected state and no error code → ACCEPTED (`failed`, `undelivered`, `canceled` → REJECTED) | every part has `status` "0" and an ID, and the count matches → ACCEPTED |
 | Failure maps to | scenario | could not start → UNAVAILABLE; exit 1 or 2 with Gammu's matching message → REJECTED; anything else after the start → UNKNOWN | 401/403/other 4xx → REJECTED; 429 → UNAVAILABLE; 408 (whichever SIM is chosen), 5xx → UNKNOWN | `Error "…"` → REJECTED | 4xx → REJECTED; 429 → UNAVAILABLE | judged on the whole reply, **inside HTTP 200**: all parts throttled → UNAVAILABLE; all parts refused with a known status → REJECTED; mixed, incomplete, status "5" or unknown → UNKNOWN |
 | Verified against | `SimulatorGatewayTest` | `GammuGatewayTest` (fake runner), `SystemProcessRunnerTest` | `GatewayContractTest` (loopback) | `GatewayContractTest` | `GatewayContractTest` | `GatewayContractTest` |
+| Connection test (ADR 0021) | none | none: a program on this computer | none: no documented request proves the password without sending | `POST {base}/balance` | `GET …/Accounts/{sid}.json`; test credentials get 403 | `GET rest.nexmo.com/account/get-balance` |
 | Evidence label | simulated | fixture-tested | fixture-tested | fixture-tested | fixture-tested | fixture-tested |
 | Real-service check | n/a | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
 | Costs | none | SIM/carrier plan, queue retention in the SMSD store | carrier plan of the phone | upstream SMSC/route costs | per-segment charges; a trial account cannot send your own text | per-message charges |
@@ -74,6 +75,7 @@ Sinyal shows a hint for a text with a link to a `+63` number. It never blocks th
 | Jasmin | `provider/JasminGateway` | `GatewayContractTest`, `ProviderOptionsTest` |
 | Twilio | `provider/TwilioGateway` | `GatewayContractTest` |
 | Vonage | `provider/VonageGateway` | `GatewayContractTest` |
+| Connection test | `provider/ConnectionTest`, `provider/SendService` | `ConnectionTestTest`, `ConnectionTestFlowTest` |
 | HTTP seam, endpoint rules | `net/JdkHttpTransport`, `net/EndpointPolicy` | `JdkHttpTransportTest`, `EndpointPolicyTest` |
 | Live arming, allowed destinations, bound authorization | `provider/LiveMode`, `provider/DestinationAllowList`, `provider/SendService` | `LiveModeTest`, `SendServiceTest`, `LiveSafetyFlowTest` |
 | Credential references, origin trust | `provider/SecretStore`, `provider/ProviderField`, `config/ProfileBook` | `ConfigTest`, `LiveSafetyFlowTest` |

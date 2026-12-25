@@ -3,6 +3,7 @@ package io.github.codeexplorer430.sinyal.ui.settings;
 import io.github.codeexplorer430.sinyal.config.ProfileDraft;
 import io.github.codeexplorer430.sinyal.config.StaleDraftException;
 import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
+import io.github.codeexplorer430.sinyal.provider.ConnectionTest;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
@@ -27,7 +28,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * The form for one profile, built from {@link ProviderSchema}. Edits live in a {@link ProfileDraft}
- * until Save; Discard reloads the saved values. Validate runs local checks only: nothing touches the network.
+ * until Save; Discard reloads the saved values. Validate runs local checks only; {@link ConnectionTestRow} alone can contact a provider.
  */
 final class ProfileForm extends VBox {
 
@@ -47,6 +48,7 @@ final class ProfileForm extends VBox {
     private final Button live = new Button("Enable live sending…");
     private final List<SecretRow> secretRows = new ArrayList<>();
     private GammuApprovalRow approvalRow;
+    private ConnectionTestRow testRow;
     private boolean building;
 
     ProfileForm(AppContext context, Runnable onSaved) {
@@ -144,12 +146,17 @@ final class ProfileForm extends VBox {
             }
         }
         approvalRow = null;
+        testRow = null;
         if (!profile.type().isSimulated()) {
             addTrustNotices(profile);
         }
         if (profile.type() == io.github.codeexplorer430.sinyal.provider.ProviderType.GAMMU) {
             approvalRow = new GammuApprovalRow(context, profile, this::refreshButtons);
             fields.getChildren().add(approvalRow);
+        }
+        if (!profile.type().isSimulated()) {
+            testRow = new ConnectionTestRow(context, profile, this::refreshButtons);
+            fields.getChildren().add(testRow);
         }
         building = false;
         refreshButtons();
@@ -245,6 +252,7 @@ final class ProfileForm extends VBox {
         if (draft != null && !draft.base().type().isSimulated()) {
             feedback.getChildren().clear();
             addTrustNotices(draft.base()); // trust was forgotten too
+            testRow.forget();
         }
         refreshButtons();
     }
@@ -255,6 +263,9 @@ final class ProfileForm extends VBox {
         boolean dirty = isDirty();
         if (approvalRow != null) {
             approvalRow.refresh(dirty);
+        }
+        if (testRow != null) {
+            testRow.refresh(dirty);
         }
         if (base != null) {
             summary.show(base, dirty);
@@ -292,8 +303,8 @@ final class ProfileForm extends VBox {
         addTrustNotices(draft.base()); // the list may ask for the button in there
         if (problems.isEmpty()) {
             feedback.getChildren().add(new Banner(Banner.Tone.OK, "Settings look complete",
-                    "These are local checks only. Sinyal has not contacted the provider, so the address, credentials and "
-                            + "account are not proven to work."));
+                    "These are local checks only. They contact nobody, so they do not prove that the address, credentials and "
+                            + "account work."));
         } else {
             feedback.getChildren().add(new Banner(Banner.Tone.DANGER, "Fix these first", String.join("\n", problems)));
         }
@@ -308,10 +319,13 @@ final class ProfileForm extends VBox {
         boolean creds = ProviderSchema.fields(draft.base().type()).stream().filter(ProviderField::secret).allMatch(f ->
                 draft.usesEnvironment(f) ? !context.secrets().isVariableMissing(draft.base(), f)
                         : draft.hasTypedSecret(f.key()) || context.secrets().hasStored(draft.base().id(), f.key()));
+        ConnectionTest.Answer answer = testRow == null || isDirty() ? null : testRow.answer();
         checks.getChildren().addAll(
                 line("Settings format", shape.isEmpty() ? "Valid" : shape.size() + " to fix"),
-                line("Credentials", creds ? "Provided (not tested)" : "Missing"),
-                line("Connection", "Not tested. Sinyal never contacts a provider except when you send"),
+                line("Credentials", !creds ? "Missing" : answer == null ? "Provided (not tested)"
+                        : answer.accepted() ? "Provided, accepted in the connection test" : "Provided, not proven to work"),
+                line("Connection", answer == null ? "Not tested. Sinyal contacts a provider only when you send or test the connection"
+                        : answer.title() + " (connection test)"),
                 line("Submission", "Nothing submitted from this form"),
                 line("Delivery", "Sinyal cannot confirm delivery"));
     }

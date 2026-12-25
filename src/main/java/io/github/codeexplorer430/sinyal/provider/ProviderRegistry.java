@@ -14,8 +14,16 @@ public final class ProviderRegistry {
 
     private final Map<ProviderType, SmsGateway> gateways = new EnumMap<>(ProviderType.class);
 
+    private final ConnectionTest connectionTest;
+
     public ProviderRegistry(Map<ProviderType, SmsGateway> gateways) {
+        this(gateways, null);
+    }
+
+    /** @param connectionTest null when this build or test contacts nobody */
+    public ProviderRegistry(Map<ProviderType, SmsGateway> gateways, ConnectionTest connectionTest) {
         this.gateways.putAll(gateways);
+        this.connectionTest = connectionTest;
     }
 
     public static ProviderRegistry withSimulatorOnly() {
@@ -30,11 +38,17 @@ public final class ProviderRegistry {
                 ProviderType.ANDROID_GATEWAY, new AndroidGateway(http, secrets),
                 ProviderType.JASMIN, new JasminGateway(http, secrets),
                 ProviderType.TWILIO, new TwilioGateway(http, secrets),
-                ProviderType.VONAGE, new VonageGateway(http, secrets)));
+                ProviderType.VONAGE, new VonageGateway(http, secrets)),
+                new ConnectionTest(http, secrets));
     }
 
     public Optional<SmsGateway> gateway(ProviderType type) {
         return Optional.ofNullable(gateways.get(type));
+    }
+
+    /** Empty in a simulation-only build (ADR 0014). */
+    public Optional<ConnectionTest> connectionTest() {
+        return Optional.ofNullable(connectionTest);
     }
 
     public Availability availability(ProviderType type) {

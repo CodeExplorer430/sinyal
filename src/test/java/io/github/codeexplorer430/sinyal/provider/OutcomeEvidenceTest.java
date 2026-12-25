@@ -18,6 +18,7 @@ import io.github.codeexplorer430.sinyal.domain.PhoneNumber;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
 import io.github.codeexplorer430.sinyal.net.HttpCall;
 import io.github.codeexplorer430.sinyal.net.HttpReply;
+import io.github.codeexplorer430.sinyal.net.HttpTransport;
 import io.github.codeexplorer430.sinyal.net.JdkHttpTransport;
 import io.github.codeexplorer430.sinyal.net.LoopbackServer;
 import io.github.codeexplorer430.sinyal.net.LoopbackServer.Reply;
@@ -237,8 +238,18 @@ class OutcomeEvidenceTest {
         try (LoopbackServer server = new LoopbackServer(Reply.stall(202, "{\"id\":\"a\"}", 2))) {
             ProviderProfile p = profile(ProviderType.ANDROID_GATEWAY, Map.of("baseUrl", server.baseUrl(), "username", "dev"));
             var real = new JdkHttpTransport();
-            SmsGateway gateway = new AndroidGateway(call -> real.post(new HttpCall(call.uri(), call.contentType(), call.body(),
-                    call.authorization(), Duration.ofMillis(500))), secrets(p, "password"));
+            SmsGateway gateway = new AndroidGateway(new HttpTransport() {
+                @Override
+                public HttpReply post(HttpCall call) throws IOException {
+                    return real.post(new HttpCall(call.uri(), call.contentType(), call.body(), call.authorization(),
+                            Duration.ofMillis(500)));
+                }
+
+                @Override
+                public HttpReply get(HttpCall call) {
+                    throw new AssertionError("sending never uses GET");
+                }
+            }, secrets(p, "password"));
             LiveMode mode = new LiveMode();
             mode.arm(p);
             mode.allowDestination(p, PhoneNumber.parse("09171234567").value().e164());

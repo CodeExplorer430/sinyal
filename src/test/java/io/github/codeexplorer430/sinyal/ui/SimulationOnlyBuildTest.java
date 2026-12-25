@@ -44,6 +44,7 @@ class SimulationOnlyBuildTest {
             FxSupport.runFx(() -> {
                 for (ProviderType type : ProviderType.values()) {
                     assertEquals(type.isSimulated(), context.registry().gateway(type).isPresent(), type + ": no transport exists");
+                    assertTrue(context.registry().connectionTest().isEmpty(), "and nothing to test a connection with");
                 }
                 var added = context.profiles().add(ProviderType.TWILIO, "Twilio test").value();
                 ProviderProfile twilio = new ProviderProfile(added.id(), added.alias(), added.type(),

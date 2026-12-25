@@ -11,7 +11,7 @@
 | Allowed destinations, live state, approvals of a Gammu command, trusted server origins | session memory only | | disk, logs, history |
 | Live sends with an unknown outcome, to warn before a repeat | session memory only, as a hash that cannot be read back | | number, text, disk, logs |
 
-No accounts, no usage tracking, no sync. The Overview page counts your own history on this device; nothing about it is sent anywhere. Sinyal contacts a provider only when you press Send with live sending on, to a destination on your allowed list.
+No accounts, no usage tracking, no sync. The Overview page counts your own history on this device; nothing about it is sent anywhere. Sinyal contacts a provider in two cases only: when you press Send with live sending on, to a destination on your allowed list, and when you press "Test connection" for Twilio, Vonage or Jasmin and confirm it. The test sends the credentials to that provider and asks about the account. Sinyal shows and keeps nothing of the answer except whether the credentials were accepted, and that only until you change the provider or close Sinyal (ADR 0021).
 
 Each saved entry holds exactly those seven facts. The internal id is random and only tells entries apart; the type says which kind of provider it was, for example Twilio or the simulator.
 

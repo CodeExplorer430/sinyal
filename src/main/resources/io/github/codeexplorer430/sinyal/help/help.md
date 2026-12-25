@@ -4,7 +4,7 @@
 Sinyal starts with the local simulator. Nothing leaves this device until you set up a provider and turn live sending on.
 1. Open Compose, enter a number and a message, and press "Simulate SMS". This costs nothing.
 2. For real messages open Settings, "SMS providers", press "Add provider" and fill in the form. The parts below say what each provider needs.
-3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works.
+3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works. For Twilio, Vonage and Jasmin, "Test connection…" asks the provider once whether it accepts the saved credentials. It sends no message, and it does not prove that messages can be sent.
 4. Press "Use this provider". Under "Allowed destinations" add each number you may send to.
 5. Press "Enable live sending…". If something is missing, Sinyal names it. You are asked again before every message.
 After a restart Sinyal is in the simulator again. Compose then offers the provider you last sent with; accepting only selects it.
@@ -41,6 +41,7 @@ Start with Twilio's test credentials. With them Twilio sends no message and char
 1. In the Twilio Console look for "Test credentials" under Account management, API keys & tokens. If there are none, stop. The live ones can cost money, and Sinyal cannot tell them apart.
 2. In the form enter the test Account SID, the test Auth Token, and +15005550006 as sender.
 3. Save, use the provider, allow your own number, turn live sending on and send. Sinyal should say "Accepted by provider", and no message arrives.
+- "Test connection…" answers "Request refused" for test credentials, even when they are right. Twilio allows them for few things only.
 - A trial account does not work with Sinyal: it allows only Twilio's own texts.
 - Real messages need a paid account and a sender that Twilio registered for you: a number, a name, a short code or a Messaging Service SID. You pay for each part.
 

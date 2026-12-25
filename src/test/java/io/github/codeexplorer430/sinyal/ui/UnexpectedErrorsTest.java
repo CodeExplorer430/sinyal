@@ -130,11 +130,13 @@ class UnexpectedErrorsTest {
         try (AppContext context = context(install(dialogs, Duration.ofMinutes(1)))) {
             assertEquals(data.toString(), context.dataLocation());
             dialogs.whileOpen = () -> {
+                dialogs.whileOpen = () -> { };
                 Object end = new Object();
                 Platform.runLater(() -> {
                     throw new IllegalStateException(SECRET); // while the message is on screen
                 });
-                Platform.runLater(() -> Platform.exitNestedEventLoop(end, null));
+                // Two turns later, so that a second message would have its turn while this one is open.
+                Platform.runLater(() -> Platform.runLater(() -> Platform.exitNestedEventLoop(end, null)));
                 Platform.enterNestedEventLoop(end);
             };
             throwOnFx();
