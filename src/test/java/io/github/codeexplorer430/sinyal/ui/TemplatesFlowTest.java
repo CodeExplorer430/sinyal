@@ -237,4 +237,20 @@ class TemplatesFlowTest {
         answer.click("useButton", true);
         assertEquals("Running late.", FxSupport.onFx(() -> ui.context.bodyProperty().get()));
     }
+
+    /** UI-15 */
+    @Test
+    void theReasonIsPartOfTheFieldsHelpWhileItApplies() throws Exception {
+        String bodyHelp = FxSupport.onFx(() -> ui.node0("bodyArea").getAccessibleHelp());
+        type("", "Hello");
+        ui.click("saveButton");
+        assertEquals("Give the template a name of 1-40 characters.", FxSupport.onFx(() -> ui.node0("nameField").getAccessibleHelp()));
+        type("Late", " ");
+        ui.click("saveButton");
+        assertEquals(null, FxSupport.onFx(() -> ui.node0("nameField").getAccessibleHelp()), "it has no other help");
+        assertEquals("Enter a message. " + bodyHelp, FxSupport.onFx(() -> ui.node0("bodyArea").getAccessibleHelp()));
+        type("Late", "Running late.");
+        ui.click("saveButton");
+        assertEquals(bodyHelp, FxSupport.onFx(() -> ui.node0("bodyArea").getAccessibleHelp()));
+    }
 }

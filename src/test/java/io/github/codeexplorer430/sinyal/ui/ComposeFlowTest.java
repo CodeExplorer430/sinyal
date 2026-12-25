@@ -15,6 +15,8 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -23,7 +25,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** What the Compose page promises while a message is written (CODE-09, CODE-21, REQ-13). Display lane. */
+/** What the Compose page promises while a message is written (CODE-09, CODE-21, REQ-13, UI-15, UI-20). Display lane. */
 @Tag("display")
 class ComposeFlowTest {
 
@@ -177,5 +179,86 @@ class ComposeFlowTest {
         write("", "");
         ui.click("exampleButton");
         assertEquals(2, ui.dialogs.asked.size(), "nothing to lose, nothing asked");
+    }
+
+    @Test
+    void theReasonIsPartOfTheFieldsHelpWhileItApplies() throws Exception {
+        String toHelp = FxSupport.onFx(to::getAccessibleHelp);
+        String bodyHelp = FxSupport.onFx(body::getAccessibleHelp);
+        write("12", "");
+        ui.click("sendButton");
+        for (String[] pair : new String[][] {{"recipientError", "recipientField", toHelp}, {"bodyError", "bodyArea", bodyHelp}}) {
+            String error = FxSupport.onFx(() -> ((Labeled) ui.node0(pair[0])).getText());
+            assertFalse(error.isEmpty());
+            assertEquals(error + " " + pair[2], FxSupport.onFx(() -> ui.node0(pair[1]).getAccessibleHelp()));
+        }
+        write("12", "Hello");
+        assertEquals(bodyHelp, FxSupport.onFx(body::getAccessibleHelp), "right now");
+        assertFalse(toHelp.equals(FxSupport.onFx(to::getAccessibleHelp)), "still wrong");
+        ui.click("clearButton");
+        assertEquals(toHelp, FxSupport.onFx(to::getAccessibleHelp));
+    }
+
+    @Test
+    void theRecipientHasTheFocusAtTheStart() throws Exception {
+        assertEquals(to, FxSupport.onFx(() -> ui.scene.getFocusOwner()));
+    }
+
+    @Test
+    void oneClickOrEnterInsertsATemplate() throws Exception {
+        FxSupport.runFx(() -> {
+            ui.context.templates().add("Late", "<LATE>");
+            ui.context.templates().add("Home", "<HOME>");
+            Parent list = openPicker();
+            click(cell(list, 1));
+        });
+        assertEquals("<HOME>", FxSupport.onFx(body::getText));
+        FxSupport.runFx(() -> {
+            body.clear();
+            Parent picker = openPicker();
+            Node list = picker.lookup(".list-view");
+            press(picker.lookup(".text-field"), KeyCode.DOWN);
+            press(list, KeyCode.ENTER);
+        });
+        assertEquals("<LATE>", FxSupport.onFx(body::getText));
+        FxSupport.runFx(() -> {
+            click(cell(openPicker(), 2)); // an empty row, with "Late" still selected
+            assertEquals("<LATE>", body.getText());
+        });
+    }
+
+    @Test
+    void withoutTemplatesTheListOffersToCreateOne() throws Exception {
+        FxSupport.runFx(() -> {
+            assertFalse(ui.node0("templateButton").isDisabled());
+            Parent list = openPicker();
+            ButtonBase create = (ButtonBase) list.lookup("#createTemplate");
+            assertEquals("Create a template", create.getText());
+            assertEquals(create, create.getScene().getFocusOwner());
+            create.fire();
+            assertEquals(Destination.TEMPLATES, ui.context.destinationProperty().get());
+            assertEquals(1, Window.getWindows().stream().filter(Window::isShowing).count(), "the list is closed");
+            ui.context.destinationProperty().set(Destination.COMPOSE);
+            ui.context.templates().add("Late", "Running late.");
+            Parent now = openPicker();
+            ((TextField) now.lookup(".text-field")).setText("zzz");
+            now.applyCss();
+            now.layout();
+            assertEquals(null, now.lookup("#createTemplate"), "there are templates, only none that match");
+        });
+    }
+
+    private static Node cell(Parent picker, int index) {
+        picker.applyCss();
+        picker.layout();
+        return picker.lookupAll(".list-cell").stream().filter(n -> ((javafx.scene.control.ListCell<?>) n).getIndex() == index)
+                .findFirst().orElseThrow();
+    }
+
+    private static void click(Node node) {
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+            node.fireEvent(new MouseEvent(type, 2, 2, 2, 2, MouseButton.PRIMARY, 1, false, false, false, false,
+                    type == MouseEvent.MOUSE_PRESSED, false, false, true, false, true, null));
+        }
     }
 }

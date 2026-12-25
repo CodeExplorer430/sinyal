@@ -136,7 +136,7 @@ class AppFlowTest {
         FxSupport.runFx(() -> ui.context.templates().add("Late", "Running late"));
         assertFalse(((Button) ui.node("templateButton")).isDisabled());
         FxSupport.runFx(() -> ui.context.templates().delete(ui.context.templates().items().get(0).id(), () -> { }));
-        assertTrue(((Button) ui.node("templateButton")).isDisabled());
+        assertFalse(((Button) ui.node("templateButton")).isDisabled(), "it offers to create one"); // UI-20
     }
 
     @Test

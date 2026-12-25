@@ -23,6 +23,8 @@ public final class TemplatesController {
     private String loadedName = "";
     private String loadedBody = "";
     private boolean loadingEditor;
+    private FieldProblem nameProblem;
+    private FieldProblem bodyProblem;
 
     @FXML private TextField searchField;
     @FXML private Button newButton;
@@ -50,6 +52,8 @@ public final class TemplatesController {
         bodyLabel.setLabelFor(bodyArea);
         TabKey.leaves(bodyArea);
         bodyArea.setAccessibleHelp("Up to 160 characters. Press Tab to leave the field.");
+        nameProblem = new FieldProblem(nameField, nameError);
+        bodyProblem = new FieldProblem(bodyArea, bodyError);
         actionHint.visibleProperty().bind(useButton.disableProperty());
         actionHint.managedProperty().bind(actionHint.visibleProperty());
         FilteredList<Template> filtered = new FilteredList<>(context.templates().items());
@@ -146,7 +150,7 @@ public final class TemplatesController {
                 : context.templates().update(editingId, name, body, saved);
         if (!result.isValid()) {
             boolean aboutName = context.templates().check(name, "ok", editingId) != null;
-            show(aboutName ? nameField : bodyArea, aboutName ? nameError : bodyError, result.error());
+            show(aboutName ? nameProblem : bodyProblem, result.error());
             return;
         }
         edit(result.value());
@@ -187,7 +191,7 @@ public final class TemplatesController {
         clearErrors();
         var body = MessageBody.validate(bodyArea.getText()); // what is on screen, saved or not
         if (!body.isValid()) {
-            show(bodyArea, bodyError, body.error());
+            show(bodyProblem, body.error());
             return;
         }
         String draft = context.bodyProperty().get();
@@ -200,23 +204,12 @@ public final class TemplatesController {
     }
 
     private void clearErrors() {
-        hide(nameField, nameError);
-        hide(bodyArea, bodyError);
+        nameProblem.set(null);
+        bodyProblem.set(null);
     }
 
-    private static void hide(javafx.scene.control.Control field, Label label) {
-        field.getStyleClass().remove("invalid");
-        label.setVisible(false);
-        label.setManaged(false);
-    }
-
-    private static void show(javafx.scene.control.Control field, Label label, String message) {
-        if (!field.getStyleClass().contains("invalid")) {
-            field.getStyleClass().add("invalid");
-        }
-        label.setText(message);
-        label.setVisible(true);
-        label.setManaged(true);
-        field.requestFocus();
+    private static void show(FieldProblem problem, String reason) {
+        problem.set(reason);
+        problem.focus();
     }
 }
