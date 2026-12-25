@@ -42,7 +42,7 @@ $sep = [System.IO.Path]::PathSeparator
 # Maven lists each OpenJFX module twice (plain jar and platform jar); the first on a module path wins, so keep the platform jar.
 $entries = (Get-Content -Raw $modPathFile).Trim().Split($sep) | Where-Object {
   $e = $_
-  -not ($e -match 'javafx-[a-z]+-[0-9.]+\.jar$' -and (@('linux', 'win', 'mac', 'mac-aarch64') | Where-Object { Test-Path ($e -replace '\.jar$', "-$_.jar") }))
+  -not ($e -match 'javafx-[a-z]+-[0-9.]+\.jar$' -and (@('linux', 'linux-aarch64', 'win', 'mac', 'mac-aarch64') | Where-Object { Test-Path ($e -replace '\.jar$', "-$_.jar") }))
 }
 $modulePath = (@($jar) + $entries) -join $sep
 $javaArgs = $jvm + @('--module-path', $modulePath, '--module', "$mod/$cls")

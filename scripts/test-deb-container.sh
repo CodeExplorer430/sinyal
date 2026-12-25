@@ -5,6 +5,7 @@
 # Needs Docker and dpkg-deb. The container has a network only while apt fetches the dependencies; before Sinyal starts
 # for the first time it is disconnected.
 set -euo pipefail
+[ "$(uname -s)" = Linux ] || { echo "A .deb is tested on Linux only. Other systems: packaging/test-plan.md." >&2; exit 2; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [ $# -gt 0 ] || set -- "$root"/target/package/installer/*.deb
 [ $# = 1 ] || { echo "More than one .deb in target/package/installer: name the one to test." >&2; exit 2; }

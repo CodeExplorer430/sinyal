@@ -6,6 +6,7 @@
 #   ./scripts/dep-inventory.sh central   compare each file with Central's .sha1
 # Run ./scripts/verify.sh --isolated first. A leading "maintained" is accepted and changes nothing.
 set -euo pipefail
+[ "$(uname -s)" = Linux ] || { echo "This script needs the GNU tools of Linux, and the committed lists hold the files that Maven loads there. Run it on Linux." >&2; exit 2; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [ "${1:-}" != maintained ] || shift
 repo="${SINYAL_REPO:-$root/.mvn/repository-c}"

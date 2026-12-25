@@ -3,6 +3,7 @@
 # the real desktop. The caller stops it: trap 'kill "$xpid" 2>/dev/null || true' EXIT
 # Xvfb would be the usual tool; where it is missing, installing it is a global change, so Xephyr stands in.
 # shellcheck shell=bash
+[ "$(uname -s)" = Linux ] || { echo "Nested displays work on Linux only. Elsewhere: scripts/verify.sh for the tests, packaging/test-plan.md for a package." >&2; exit 2; }
 nested_display() {
   command -v Xephyr >/dev/null || { echo "Xephyr not found: BLOCKED" >&2; exit 3; }
   local n=90 log

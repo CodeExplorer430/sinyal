@@ -3,10 +3,17 @@
 #   ./scripts/package-unix.sh [--installer] [--skip-build]
 # Needs a JDK 17.0.21 or later (the one in .tools is used when present; otherwise JAVA_HOME). The image carries its own runtime.
 # Versions come from the jar itself; --skip-build refuses a jar of another build or one older than the sources.
-# Linux: VERIFIED on Ubuntu 24.04 x86_64 only. macOS: written, NOT VERIFIED (needs a Mac). Output: target/package/.
+# Linux: VERIFIED on Ubuntu 24.04 x86_64 only; on ARM only the choice of the JavaFX files is tested, with stand-ins.
+# macOS: written, NOT VERIFIED (needs a Mac). Output: target/package/.
 # Not done on purpose: code signing, notarization, auto-update. An unsigned macOS app triggers Gatekeeper warnings.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+case "$(uname -s)" in
+  Linux) os=linux; native='*.so'; icon="$root/packaging/icons/sinyal-256.png"; type=deb ;;
+  Darwin) os=mac; native='*.dylib'; icon="$root/packaging/icons/sinyal.icns"; type=dmg ;;
+  *) echo 'This script does not work on Windows. In PowerShell: powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1' >&2; exit 2 ;;
+esac
+case "$(uname -m)" in arm64|aarch64) os="$os-aarch64" ;; esac   # as in the names of the JavaFX files
 installer=0; build=1
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,12 +28,6 @@ here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lane.sh"
 lane_setup
 [ -x "$jdk/bin/jlink" ] || lane_die "no jlink in $jdk"
-case "$(uname -s)" in
-  Linux) os=linux; native='*.so'; icon="$root/packaging/icons/sinyal-256.png"; type=deb ;;
-  Darwin) os=mac; native='*.dylib'; icon="$root/packaging/icons/sinyal.icns"; type=dmg ;;
-  *) echo "Use scripts/package-windows.ps1 on Windows." >&2; exit 2 ;;
-esac
-[ "$os" = mac ] && [ "$(uname -m)" = arm64 ] && os=mac-aarch64
 lane_check_maven
 if [ "$build" = 1 ]; then
   ( cd "$root" && "${MVN[@]}" -B -ntp "${PROFILE[@]}" -Dmaven.repo.local="$repo" clean package -DskipTests )
@@ -35,7 +36,7 @@ lane_check_jar fresh
 jfx="$jar_javafx"; gson="$jar_gson"
 version="${jar_version%-SNAPSHOT}"   # jpackage takes numbers only; the snapshot mark goes into the .deb release field
 # jpackage on macOS refuses a version that starts with 0, so 0.1.0 becomes 1.1.0 in the bundle only. Private tests only (ADR 0016).
-if [ "$os" != linux ] && [[ "$version" == 0.* ]]; then version="1.${version#0.}"; echo "macOS bundle version: $version (Sinyal ${jar_version})"; fi
+if [ "$type" = dmg ] && [[ "$version" == 0.* ]]; then version="1.${version#0.}"; echo "macOS bundle version: $version (Sinyal ${jar_version})"; fi
 maintainer="Miguel Harvey N. Velasco"   # Debian shows vendor and address together as the maintainer
 out="$root/target/package"; mods="$out/mods"; mkdir -p "$out"
 # The temp directories below belong to this script and are created fresh each run.
@@ -43,8 +44,7 @@ rm -rf -- "$mods" "$out/runtime" "$out/app" 2>/dev/null || true
 mkdir -p "$mods"
 cp "$jar" "$mods/"
 for m in base graphics controls fxml; do
-  jar="$repo/org/openjfx/javafx-$m/$jfx/javafx-$m-$jfx-${os%-aarch64}.jar"
-  [ "$os" = mac-aarch64 ] && jar="$repo/org/openjfx/javafx-$m/$jfx/javafx-$m-$jfx-mac-aarch64.jar"
+  jar="$repo/org/openjfx/javafx-$m/$jfx/javafx-$m-$jfx-$os.jar"
   [ -f "$jar" ] || { echo "Missing $jar. Build once with the project's Maven repository." >&2; exit 2; }
   cp "$jar" "$mods/"
 done
