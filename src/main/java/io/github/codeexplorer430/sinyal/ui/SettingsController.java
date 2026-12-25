@@ -29,7 +29,9 @@ public final class SettingsController {
     @FXML
     private void initialize() {
         add("General", new GeneralPane(context));
-        addFixed(PROVIDERS, new ProvidersPane(context));
+        ProvidersPane providers = new ProvidersPane(context);
+        addFixed(PROVIDERS, providers);
+        context.setSettingsHelp(() -> PROVIDERS.equals(tabs.getSelectionModel().getSelectedItem().getText()) ? providers.helpTitle() : "");
         add("Messaging", new MessagingPane());
         add("Appearance", new AppearancePane(context));
         add("Privacy", new PrivacyPane(context));

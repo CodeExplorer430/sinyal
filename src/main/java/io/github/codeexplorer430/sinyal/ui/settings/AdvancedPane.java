@@ -28,8 +28,8 @@ public final class AdvancedPane extends VBox {
         getChildren().addAll(title, facts,
                 new Banner(Banner.Tone.INFO, "Environment variables Sinyal reads",
                         "SINYAL_REDUCED_MOTION=1 turns animations off when Motion is Follow system. Each provider "
-                                + "form shows the one variable it can read its secret from; Sinyal fixes those names. To use a "
-                                + "different data folder, start it from the source folder with scripts/run-maintained.sh --data-dir."),
+                                + "form shows the one variable it can read its secret from; Sinyal fixes those names. If you start "
+                                + "Sinyal from its source folder, the start script takes --data-dir and another data folder."),
                 new Banner(Banner.Tone.WARN, "Rules Sinyal never bends",
                         "No automatic retry, no failover to another provider, no live sending after a restart, "
                                 + "and no sending while a previous send is still running."));

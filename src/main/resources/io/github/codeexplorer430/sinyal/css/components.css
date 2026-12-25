@@ -175,6 +175,9 @@
 .tab-pane { -fx-background-color: transparent; }
 .tab-pane > .tab-content-area { -fx-background-color: transparent; }
 
+.titled-pane > .content > .help-part { -fx-padding: 0 12 12 12; }
+.accordion { -fx-background-color: transparent; }
+
 /* ---- lists and tables ---- */
 .list-view, .table-view { -fx-background-color: -sy-surface; -fx-border-color: -sy-line; -fx-background-radius: 8; -fx-border-radius: 8; }
 .list-cell { -fx-background-color: transparent; -fx-text-fill: -sy-text; -fx-padding: 8 12 8 12; }

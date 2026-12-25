@@ -32,8 +32,6 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -91,13 +89,7 @@ public final class ComposeController {
     private void initialize() {
         recipientField.textProperty().bindBidirectional(context.recipientProperty());
         bodyArea.textProperty().bindBidirectional(context.bodyProperty());
-        // Tab must move focus, not insert a tab character.
-        bodyArea.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-            if (e.getCode() == KeyCode.TAB && !e.isControlDown()) {
-                (e.isShiftDown() ? exampleButton : clearButton).requestFocus();
-                e.consume();
-            }
-        });
+        TabKey.leaves(bodyArea);
         rulerHost.getChildren().add(ruler);
         ladderHost.getChildren().add(ladder);
         buildFacts();

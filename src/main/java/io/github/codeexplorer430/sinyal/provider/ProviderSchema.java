@@ -36,7 +36,7 @@ public final class ProviderSchema {
             case ANDROID_GATEWAY -> List.of(
                     ProviderField.checked("baseUrl", "Server address",
                             "An https address, with any path prefix. For a phone's plain local server, tunnel it to this "
-                                    + "computer first (see the setup guide).", "http://127.0.0.1:8080", true, "https?://\\S+", URL_MSG),
+                                    + "computer first (Help, F1, shows how).", "http://127.0.0.1:8080", true, "https?://\\S+", URL_MSG),
                     ProviderField.text("username", "Username", "Shown in the app's Local Server card.", "", true),
                     ProviderField.secret("password", "Password", "Kept in memory for this session only."),
                     ProviderField.checked("simNumber", "SIM card (optional)",

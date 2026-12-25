@@ -4,7 +4,7 @@
 |---|---|
 | [spec.md](spec.md) | Requirements, corrections and the repair round, with status and evidence per row |
 | [providers.md](providers.md) | What each provider does, how it is mapped, what is and is not verified |
-| [guide/providers-setup.md](guide/providers-setup.md) | Setting up each gateway yourself |
+| [guide/providers-setup.md](guide/providers-setup.md) | Background to the setup guide, whose steps are in Sinyal itself (Help, F1) |
 | [uat-plan.md](uat-plan.md) | Optional live check by a person, first with Twilio's test credentials; not done |
 | [privacy-and-recovery.md](privacy-and-recovery.md) | What is stored, costs, limitations, recovery |
 | [risk.md](risk.md) | Threat model, controls, technical debt |

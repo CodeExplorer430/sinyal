@@ -5,7 +5,7 @@ primary_target: "docs/design/ui"
 related_targets: []
 ---
 
-# Surface brief: Sinyal desktop UI (all five screens)
+# Surface brief: Sinyal desktop UI (all six screens: Help was added in the repair round)
 
 Mode: Operate (native JavaFX desktop). Build path: code-led (Operate). Platform note: not web; web-only tooling not used.
 Audience: a student operating a personal SMS tool; job: compose, check, simulate or deliberately submit one SMS; read honest status.

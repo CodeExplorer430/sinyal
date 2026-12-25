@@ -151,6 +151,7 @@ public final class ShellController {
             scene.getAccelerators().put(new KeyCodeCombination(KeyCode.getKeyCode(String.valueOf(d.ordinal() + 1)),
                     KeyCombination.SHORTCUT_DOWN), () -> context.destinationProperty().set(d));
         }
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.F1), context::openHelpHere);
     }
 
     private void cycleTheme() {
@@ -199,6 +200,7 @@ public final class ShellController {
         brandName.setManaged(!collapsed);
         modeLabel.setContentDisplay(collapsed ? ContentDisplay.TOP : ContentDisplay.LEFT);
         modeLabel.setGraphicTextGap(collapsed ? 2 : 8);
+        modeBox.setAlignment(collapsed ? Pos.CENTER : Pos.CENTER_LEFT);
         modeBox.pseudoClassStateChanged(NARROW_MENU, collapsed);
         ProviderProfile profile = context.profiles().selected();
         boolean armed = context.liveMode().isArmedFor(profile);
@@ -245,6 +247,9 @@ public final class ShellController {
             }
             if (type == SettingsController.class) {
                 return new SettingsController(context);
+            }
+            if (type == HelpController.class) {
+                return new HelpController(context);
             }
             throw new IllegalStateException("Unknown controller " + type.getName());
         });

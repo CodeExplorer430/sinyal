@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="io.github.codeexplorer430.sinyal.ui.HelpController"
+            fx:id="page" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+  <VBox styleClass="page">
+    <VBox spacing="2">
+      <Label text="Help" styleClass="page-title"/>
+      <Label text="How to set up each provider, what the results mean, and the keys. F1 opens this page." styleClass="page-lead" wrapText="true"/>
+    </VBox>
+    <Accordion fx:id="parts" id="helpParts"/>
+  </VBox>
+</ScrollPane>

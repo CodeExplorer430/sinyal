@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
@@ -91,6 +92,10 @@ final class ProfileForm extends VBox {
         return draft == null ? null : draft.base().id();
     }
 
+    String helpTitle() {
+        return draft.base().type().displayName();
+    }
+
     void load(ProviderProfile profile) {
         if (draft != null) {
             draft.discard();
@@ -111,7 +116,10 @@ final class ProfileForm extends VBox {
             evidence.setId("evidenceLabel");
             evidence.getStyleClass().add("hint");
             evidence.setWrapText(true);
-            fields.getChildren().add(evidence);
+            Hyperlink help = new Hyperlink("How to set this up (F1)");
+            help.setId("setupHelpLink");
+            help.setOnAction(e -> context.openHelp(helpTitle()));
+            fields.getChildren().addAll(evidence, help);
             addField("alias", "Profile name", "Shown in Compose and History. 1-40 characters.", "", false, draft.alias());
             VBox advancedBox = new VBox(8);
             boolean advancedSet = false;
@@ -157,7 +165,7 @@ final class ProfileForm extends VBox {
         String problem = address.isEmpty() ? null : EndpointPolicy.problem(address);
         if (problem != null) {
             feedback.getChildren().add(new Banner(Banner.Tone.DANGER, "This server address cannot be used",
-                    problem + " Change it below and save. The setup guide shows how."));
+                    problem + " Change it below and save. Help (F1) shows how."));
         } else if (!context.secrets().isOriginTrusted(profile)) {
             VBox notice = new VBox(8);
             Button trust = new Button("Trust this server");

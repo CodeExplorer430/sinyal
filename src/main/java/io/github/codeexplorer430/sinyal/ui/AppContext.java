@@ -37,6 +37,8 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -68,6 +70,8 @@ public final class AppContext implements AutoCloseable {
     private final StringProperty body = new SimpleStringProperty("");
     private final ObjectProperty<Destination> destination = new SimpleObjectProperty<>(Destination.COMPOSE);
     private Runnable allowListOpener = () -> { };
+    private Supplier<String> settingsHelp = () -> "";
+    private final ReadOnlyStringWrapper helpTopic = new ReadOnlyStringWrapper("");
     private Runnable typedCredentialsForgetter = () -> { };
     private final UnresolvedSends unresolvedSends = new UnresolvedSends();
     private final CurrentSend currentSend;
@@ -370,6 +374,28 @@ public final class AppContext implements AutoCloseable {
         settingsTab.set("");
         settingsTab.set(SettingsController.PROVIDERS);
         destination.set(Destination.SETTINGS);
+    }
+
+    /** The part of the help to show, by title. */
+    ReadOnlyStringProperty helpTopicProperty() {
+        return helpTopic.getReadOnlyProperty();
+    }
+
+    /** @param title of a part, such as the name of a provider type; anything else opens the first part */
+    public void openHelp(String title) {
+        helpTopic.set(null); // so that the same part opens again
+        helpTopic.set(title);
+        destination.set(Destination.HELP);
+    }
+
+    /** F1: the part about what is on screen. */
+    void openHelpHere() {
+        openHelp(destination.get() == Destination.SETTINGS ? settingsHelp.get() : "");
+    }
+
+    /** Settings registers here: it knows whether a provider's form is open, and which. */
+    void setSettingsHelp(Supplier<String> title) {
+        settingsHelp = title;
     }
 
     void openAllowedDestinations() {

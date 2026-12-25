@@ -44,6 +44,8 @@ public final class TemplatesController {
 
     @FXML
     private void initialize() {
+        TabKey.leaves(bodyArea);
+        bodyArea.setAccessibleHelp("Up to 160 characters. Press Tab to leave the field.");
         actionHint.visibleProperty().bind(useButton.disableProperty());
         actionHint.managedProperty().bind(actionHint.visibleProperty());
         FilteredList<Template> filtered = new FilteredList<>(context.templates().items());

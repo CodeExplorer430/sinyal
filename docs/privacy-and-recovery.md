@@ -39,7 +39,7 @@ Live providers may bill per segment and per carrier. Sinyal shows an estimate of
 - **File from a newer Sinyal**, for example after going back to an older version: it is not damaged and stays where it is. Sinyal starts without it, writes nothing to it, and says so. Install the newer version again to use it.
 - **File that cannot be read, or damaged and cannot be moved aside:** Sinyal leaves it alone in the same way. If the cause was short, for example a locked file, a restart is enough.
 - **While a file is left alone**, what you change lasts for the session only. Closing then asks, but only if you changed something. One thing still removes such a file: clearing history or turning saving off, for `history.json`. The question before it says that entries you cannot see are deleted too, also when the file only holds damaged entries that were not copied yet.
-- **"Address that is no longer allowed" notice after an update:** a provider used `http://` on your network. It is kept but blocked; see the setup guide for the two ways to connect.
+- **"Address that is no longer allowed" notice after an update:** a provider used `http://` on your network. It is kept but blocked; Help (F1) in Sinyal has the two ways to connect.
 - **Simulation-only build:** a build without the profile `maintained` cannot send and keeps its files in a separate `sinyal-replay` folder.
 - **Full disk or read-only folder:** edits stay in memory for the session and a notice says they were not saved. The previous file is untouched because writes go to a temporary file and are moved into place.
 - **"Already running":** only one Sinyal may use a data folder. Close the other one. A leftover `sinyal.lock` file is harmless.

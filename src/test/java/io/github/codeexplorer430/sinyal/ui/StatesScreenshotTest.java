@@ -201,6 +201,15 @@ class StatesScreenshotTest {
             }
             ui.go(Destination.SETTINGS);
             shoot(ui, "settings-largetext", Theme.LIGHT);
+            FxSupport.runFx(() -> ui.context.openHelp("Twilio Messages"));
+            for (Theme t : Theme.values()) {
+                shoot(ui, "help-twilio-largetext", t);
+            }
+            ui.show(800, 600);
+            FxSupport.runFx(() -> ui.context.openHelp("Keys"));
+            shoot(ui, "help-keys-800x600-largetext", Theme.LIGHT);
+            FxSupport.runFx(() -> ui.context.prefs().largeTextProperty().set(false));
+            shoot(ui, "help-keys-800x600", Theme.CLASSIC);
         }
         try (UiFixture ui = new UiFixture(empty)) {
             ui.show(1040, 720);

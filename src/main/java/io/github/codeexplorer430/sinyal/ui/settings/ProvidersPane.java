@@ -129,6 +129,11 @@ public final class ProvidersPane extends VBox {
         updateButtons();
     }
 
+    /** The part of the help about the provider in the form. */
+    public String helpTitle() {
+        return form.helpTitle();
+    }
+
     private String oldAlias() {
         return context.profiles().find(form.profileId()).map(ProviderProfile::alias).orElse("this profile");
     }
