@@ -1,16 +1,27 @@
 package io.github.codeexplorer430.sinyal.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.data.HistoryEntry;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.net.TestPermissions;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
+import io.github.codeexplorer430.sinyal.ui.components.Copying;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
 import java.util.List;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -94,5 +105,112 @@ class HistoryFlowTest {
         ComboBox<String> result = ui.node("statusFilter");
         FxSupport.runFx(() -> result.setValue(DeliveryStatus.QUEUED.label()));
         assertEquals(List.of("Alpha", "Bravo"), rows());
+    }
+
+    private void press(KeyCode code) throws Exception {
+        boolean mac = System.getProperty("os.name").startsWith("Mac");
+        FxSupport.runFx(() -> table.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, !mac, false, mac)));
+    }
+
+    private static String clipboard() throws Exception {
+        return FxSupport.onFx(() -> Clipboard.getSystemClipboard().getString());
+    }
+
+    private static void emptyClipboard() throws Exception {
+        FxSupport.runFx(() -> Copying.text("nothing yet"));
+    }
+
+    /** UI-22: with the key and with the button, in the order on screen. */
+    @Test
+    void selectedRowsAreCopiedWithAHeader() throws Exception {
+        emptyClipboard();
+        assertTrue(FxSupport.onFx(() -> ui.node0("copyButton").isDisabled()));
+        press(KeyCode.C);
+        assertEquals("nothing yet", clipboard(), "no row is chosen");
+        sort("When", TableColumn.SortType.ASCENDING);
+        FxSupport.runFx(() -> table.getSelectionModel().selectIndices(3, 0));
+        String expected = "When (Z)\tProvider\tTo (masked, without +)\tParts\tResult\n"
+                + "2026-11-30 08:00:00\tAlpha\t63•••••••560\t10\tQueued\n"
+                + "2026-12-20 09:00:00\tDelta\t63•••••••563\t1\tUnavailable";
+        press(KeyCode.C);
+        assertEquals(expected, clipboard());
+        emptyClipboard();
+        ui.click("copyButton");
+        assertEquals(expected, clipboard());
+        assertEquals("2 entries selected.", FxSupport.onFx(() -> ((Label) ui.node0("actionHint")).getText()));
+    }
+
+    /** Only what is shown, in that order. A folder that somebody shares keeps its rights, and no other file stays behind. */
+    @Test
+    void theExportHoldsWhatTheFiltersShow() throws Exception {
+        Path folder = Files.createDirectories(data.resolve("shared"));
+        TestPermissions.set(folder, "rwxr-xr-x");
+        Path target = folder.resolve("out.csv");
+        ComboBox<String> dates = ui.node("dateFilter");
+        FxSupport.runFx(() -> dates.setValue("Last 30 days")); // since 23 November
+        ComboBox<String> result = ui.node("statusFilter");
+        FxSupport.runFx(() -> result.setValue(DeliveryStatus.QUEUED.label()));
+
+        ui.click("exportButton");
+        assertEquals(List.of("FILE Export the entries shown | sinyal-history.csv"), ui.dialogs.asked);
+        assertFalse(Files.exists(target), "no file was chosen");
+
+        ui.dialogs.chosenFile = target;
+        ui.click("exportButton");
+        String one = Files.readString(target);
+        assertEquals(2, one.lines().count(), one);
+        assertTrue(one.contains("\"Alpha\",\"63•••••••560\",\"10\",\"Queued\"\r\n"), one);
+        FxSupport.runFx(() -> result.setValue("All"));
+        sort("Provider", TableColumn.SortType.ASCENDING);
+        ui.click("exportButton");
+        assertEquals(List.of("Alpha", "Beta", "Delta", "Gamma"), Files.readString(target).lines().skip(1)
+                .map(line -> line.split("\",\"")[1]).toList());
+        assertEquals(List.of(target), files(folder));
+        if (TestPermissions.POSIX) {
+            assertEquals("rwxr-xr-x", PosixFilePermissions.toString(Files.getPosixFilePermissions(folder)));
+        }
+
+        FxSupport.runFx(() -> dates.setValue("Last 24 hours"));
+        assertTrue(FxSupport.onFx(() -> ui.node0("exportButton").isDisabled()), "nothing is shown");
+    }
+
+    @Test
+    void anExportThatFailsSaysSoAndLeavesNothing() throws Exception {
+        Path blocked = Files.createDirectories(data.resolve("shared/out.csv/in-the-way")).getParent();
+        ui.dialogs.chosenFile = blocked;
+        ui.click("exportButton");
+        assertTrue(ui.dialogs.asked.get(1).startsWith("INFO The file could not be written"), ui.dialogs.asked.toString());
+        assertEquals(List.of(blocked), files(blocked.getParent()));
+    }
+
+    private static List<Path> files(Path folder) throws Exception {
+        try (var s = Files.list(folder)) {
+            return s.toList();
+        }
+    }
+
+    @Test
+    void severalRowsAreDeletedTogether() throws Exception {
+        FxSupport.runFx(() -> table.getSelectionModel().selectIndices(0, 2, 3));
+        ui.click("deleteButton");
+        assertEquals(List.of("Alpha"), rows());
+    }
+
+    /** An error text can be passed on without typing it again. */
+    @Test
+    void aResultOnComposeCanBeCopied() throws Exception {
+        emptyClipboard();
+        ui.go(Destination.COMPOSE);
+        FxSupport.runFx(() -> {
+            ui.context.recipientProperty().set("+639171234567");
+            ui.context.bodyProperty().set("Hello");
+        });
+        ui.click("sendButton");
+        assertTrue(FxSupport.waitFor(() -> ui.node0("outcomeBanner") != null));
+        ui.click("copyBannerButton");
+        String said = FxSupport.onFx(() -> ui.node0("outcomeBanner").getAccessibleText());
+        assertEquals(said, clipboard().replaceFirst("\n", ". "));
+        assertTrue(said.contains("+63•••••••567") && !said.contains("+639171234567"), said);
+        assertEquals("Copied", FxSupport.onFx(() -> ((Button) ui.node0("copyBannerButton")).getText()));
     }
 }

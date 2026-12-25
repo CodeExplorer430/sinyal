@@ -61,7 +61,7 @@ public final class PrivacyPane extends VBox {
         days.setAccessibleText("Delete entries older than");
         Label leftovers = new Label("If a file or an entry in it was ever damaged, Sinyal kept a copy in the data folder with "
                 + "\".corrupt-\" in its name. Turning history off, clearing it and the age limit do not touch "
-                + "those copies. Delete them by hand.");
+                + "those copies. \"Delete leftover files\" does, and it also deletes a history.json from before while history is not kept.");
         leftovers.setWrapText(true);
         leftovers.getStyleClass().add("hint");
         Label errors = new Label("If Sinyal runs into an unexpected error, it notes the time and the place in the program in the file "
@@ -84,7 +84,9 @@ public final class PrivacyPane extends VBox {
             context.forgetCredentials();
             context.toast("Credentials forgotten");
         });
-        getChildren().addAll(title, keep, keepHint, retention, data, leftovers, errors,
+        getChildren().addAll(title, keep, keepHint, retention, data);
+        context.dataFolder().ifPresent(folder -> getChildren().add(new DataFolderRow(context, folder)));
+        getChildren().addAll(leftovers, errors,
                 new Banner(Banner.Tone.INFO, "Credentials",
                         "Passwords and tokens you type are kept in memory for this session only and are never written to disk, "
                                 + "logs or history. You can also point a field at an environment variable instead. Forgetting drops "

@@ -380,7 +380,7 @@ public final class ComposeController {
         OutcomeText text = OutcomeText.of(outcome, simulated);
         // Number and time: the result stays while the next message is typed.
         Banner banner = new Banner(text.tone(), text.title(),
-                "To " + masked + ", " + HistoryController.when(at, context.clock()) + ". " + text.body());
+                "To " + masked + ", " + HistoryController.when(at, context.clock()) + ". " + text.body()).copyable();
         banner.setId("outcomeBanner");
         outcomeHost.getChildren().setAll(banner);
         scrollToOutcome();

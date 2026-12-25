@@ -51,6 +51,16 @@ class UnexpectedErrorsTest {
             asked.add(title + " | " + message);
             whileOpen.run();
         }
+
+        @Override
+        public java.util.Optional<Path> saveFile(Node anchor, String title, String suggestedName) {
+            throw new AssertionError("nothing to save");
+        }
+
+        @Override
+        public void openFolder(Path folder, Runnable onFailure) {
+            throw new AssertionError("nothing to open");
+        }
     }
 
     @TempDir Path data;

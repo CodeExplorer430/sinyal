@@ -2,6 +2,7 @@ package io.github.codeexplorer430.sinyal.ui;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.collections.FXCollections;
@@ -31,6 +32,10 @@ final class Notices {
         sources.put(subject, dismiss);
         source.addListener((o, a, text) -> set(subject, text));
         set(subject, source.get());
+    }
+
+    void dismissNaming(String word) {
+        List.copyOf(shown.keySet()).stream().filter(subject -> shown.get(subject).contains(word)).forEach(this::dismiss);
     }
 
     void dismiss(String subject) {

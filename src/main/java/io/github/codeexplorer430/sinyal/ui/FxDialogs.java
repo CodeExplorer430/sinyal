@@ -1,5 +1,11 @@
 package io.github.codeexplorer430.sinyal.ui;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -9,6 +15,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
 /** Real dialogs: themed like the owner window, Cancel focused, focus restored afterwards. */
 final class FxDialogs implements Dialogs {
@@ -52,6 +59,39 @@ final class FxDialogs implements Dialogs {
         show(anchor, build(anchor, Alert.AlertType.INFORMATION, title, message, ButtonType.OK));
     }
 
+    @Override
+    public Optional<Path> saveFile(Node anchor, String title, String suggestedName) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(title);
+        chooser.setInitialFileName(suggestedName);
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV", "*.csv"));
+        return Optional.ofNullable(chooser.showSaveDialog(anchor.getScene().getWindow())).map(File::toPath);
+    }
+
+    @Override
+    public void openFolder(Path folder, Runnable onFailure) {
+        String os = System.getProperty("os.name");
+        boolean windows = os.startsWith("Windows");
+        // Not HostServices: it opens a folder in the same way, but tells nobody when that fails.
+        start(List.of(windows ? "explorer.exe" : os.startsWith("Mac") ? "open" : "xdg-open", folder.toString()),
+                !windows, onFailure); // Explorer always ends with 1
+    }
+
+    static void start(List<String> command, boolean endMatters, Runnable onFailure) {
+        ProcessBuilder builder = new ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD);
+        builder.environment().keySet().removeIf(name -> name.startsWith("SINYAL_")); // credentials are nobody else's business
+        try {
+            builder.start().onExit().thenAccept(ended -> {
+                if (endMatters && ended.exitValue() != 0) {
+                    Platform.runLater(onFailure);
+                }
+            });
+        } catch (IOException e) {
+            onFailure.run();
+        }
+    }
+
     private static Alert build(Node anchor, Alert.AlertType type, String title, String message, ButtonType... buttons) {
         Alert alert = new Alert(type, message, buttons);
         alert.setTitle(title);
@@ -74,7 +114,7 @@ final class FxDialogs implements Dialogs {
         return alert;
     }
 
-    private static java.util.Optional<ButtonType> show(Node anchor, Alert alert) {
+    private static Optional<ButtonType> show(Node anchor, Alert alert) {
         Node focused = anchor.getScene() == null ? null : anchor.getScene().getFocusOwner();
         var result = alert.showAndWait();
         if (focused != null) {

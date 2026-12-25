@@ -12,6 +12,7 @@ import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -92,7 +93,8 @@ public final class HistoryBook {
         load();
         if (hasLeftoverFile()) {
             notice.found("A saved history file is still in the data folder although saving is off. Turn saving on to use it "
-                    + "again: entries older than the age limit beside it, now " + days + " days, are then deleted. Or delete history.json by hand.");
+                    + "again: entries older than the age limit beside it, now " + days + " days, are then deleted. Or delete history.json: "
+                    + "Settings, Privacy, \"Delete leftover files\".");
         }
     }
 
@@ -134,10 +136,10 @@ public final class HistoryBook {
         return entry;
     }
 
-    /** @param onDeleted runs once the entry is gone, on disk either; a failed write sets the notice instead */
-    public boolean delete(String id, Runnable onDeleted) {
-        boolean wasSaved = persistent && !sessionOnly.contains(id);
-        boolean removed = entries.removeIf(e -> e.id().equals(id));
+    /** @param onDeleted runs once the entries are gone, on disk either; a failed write sets the notice instead */
+    public boolean delete(Collection<String> ids, Runnable onDeleted) {
+        boolean wasSaved = persistent && !sessionOnly.containsAll(ids);
+        boolean removed = entries.removeIf(e -> ids.contains(e.id()));
         if (removed) {
             forgetRemoved();
             if (wasSaved) {
@@ -301,6 +303,6 @@ public final class HistoryBook {
                 notice.found("");
             }
             onDeleted.run();
-        }, e -> notice.failed("The saved history file could not be deleted. Remove it by hand from the data folder."));
+        }, e -> notice.failed("The saved history file could not be deleted. Settings, Privacy opens the data folder, so that you can delete it there."));
     }
 }

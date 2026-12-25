@@ -443,6 +443,16 @@ public final class AppContext implements AutoCloseable {
         allowListOpener = opener;
     }
 
+    /** The folder in use; empty when this window keeps everything in memory. */
+    public Optional<Path> dataFolder() {
+        return Optional.ofNullable(dataDir);
+    }
+
+    /** What a notice says about a file that is gone is out of date. */
+    public void forgetNoticesAbout(String fileName) {
+        notices.dismissNaming(fileName);
+    }
+
     /** Where files are kept, or a plain statement that they are not. */
     public String dataLocation() {
         return dataDir == null ? "none (memory only for this session)" : dataDir.toAbsolutePath().toString();
