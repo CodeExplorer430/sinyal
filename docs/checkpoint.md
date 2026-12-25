@@ -1,37 +1,32 @@
-# Checkpoint: Gate B2, completion after the independent audit, 2026-12-24
+# Checkpoint: repair round after the audit of the whole project, 2026-12-26
 
-**Gate:** A, B0 and B1 approved ([B1 record](decisions/b1-approval.md)). The corrected B2 candidate was audited: its two corrections were accepted locally, and 14 further findings came back. The local ones (R1 to R8, R14) are done. **Gate B2 accepted by Miguel on 2026-12-24.** This is the first commit, tagged `classic-b2`: the last version with the January 2024 lanes as its main line. Nothing is pushed or published, and no hosted check has run. The detailed history is kept privately.
-
-## Identity
-- **Candidate, manifest without this file: `a368ada597d69c9d02a647d834f6a5f779b593f48655ac168490586a3c08802e`** (`./scripts/manifest.sh`), the same before and after the final run.
-- Audited candidate: `d778f63369a0d0e9afc622af76e2fe00a334b69ec82320c6575b94b41856f527`. Accepted B1: `7e1775700a3b782fab2965a94bfb274a7b6c78b822bd973d17d0aaea4a8e9140`.
-- Unchanged since the audit: `pom.xml`, both Maven wrappers, dependency records, provider adapters, `SendService`, hosted checks, and all scripts except the click helper `scripts/x11-window.py`.
+**Where the work stands:** Gate B2 was accepted on 2026-12-24 (tag `classic-b2`). The audit of 2026-12-25 found 50 necessary items. This round fixes 48 of them and seven small optional ones, on the local branch `repair-round`. The other two are Miguel's: the public commit address (decided: yes) and private vulnerability reporting, a switch on GitHub. **It waits for Miguel's review. Nothing is pushed or published, and no hosted check has run.**
 
 ## What changed
-[b2-verification.md](b2-verification.md), "Completion after the independent audit"; rows BC-01 to BC-09 in [spec.md](spec.md). Decisions: ADR 0016 (accepted), 0017, 0018.
+Every item with its status and tests: [spec.md](spec.md), "Repair round". New decisions: [ADR 0019](adr/0019-one-current-toolchain.md) (accepted) and, for Miguel to confirm, [ADR 0020](adr/0020-quitting-during-a-live-send.md) (quitting during a live send), [ADR 0021](adr/0021-connection-test.md) (connection test for Twilio and Vonage only), [ADR 0022](adr/0022-error-log.md) (error log, SLF4J and Logback).
 
-## Fresh results on these files
+## Results on this branch
 | Check | Result |
 |---|---|
-| Lanes A, B, C, isolated, offline, virtual display | PASS, 432 tests in 41 suites each; 0 failed, 0 skipped, 0 warnings. A and B ran in exact copies |
-| Display at 125, 150 and 200 % | PASS, one test and one report each |
-| Package paths for macOS and Linux, stand-in tools | PASS, 5 cases |
-| Report checker self-test | PASS, 15 incomplete runs detected |
-| Run without a display | FAILS, as intended |
-| Lane A replay without network | PASS |
-| Clean copy in a path with a space, lane C | PASS, same jar |
-| Two clean builds per lane | Identical: A `7a96ed1c181a954a345f4048733b51bb67f617dc9222ed5e3388bd940a3d127c`, B `518a4513d6fee1401f78126b24324cdd96503f03d832548f07ed363512d3fa7c`, C `f6a3da0d3246fa7dc524864b8375e815872595c0adc8834b87e512841b9e9db3` |
-| Dependencies | No drift, 356 and 206 entries; all match Maven Central; lane A/B jars all before the cutoff; advisory map current |
-| Linux image: TLS, start, unpacked `.deb`, source launcher | PASS |
-| `.deb` in a container: install, upgrade, failed upgrades, repair, removal, purge, reinstall; maintainer and MIT text | PASS. SHA-256 `8340b0f4f734d1629f2a06a0a5f92726cc105ba3487b8d898cf4b4577d93977a` |
-| Shell and workflow lint | PASS |
-| Secret scan | Two hits, both invented test values |
+| Full check, virtual display, repository freshly loaded from Maven Central | PASS, 639 tests in 59 suites plus the display scales 125, 150 and 200 %; 0 failed, 0 skipped, 0 warnings |
+| The suites that need no display, without one | PASS, 421 tests |
+| 32 deliberate faults in the rules for live sending, trust and outcomes, one at a time | All noticed |
+| The audit's 24 tests of the wanted behaviour | 18 pass. The other 6 belong to optional items that are not part of this round: CODE-09, 13, 15, 16, 18 and UI-11 |
+| Three clean builds, one in a path with a space | Identical: `5c089dacbaf5cc984dc3a177c25f1efc7b6567b07a2ac76204b903f53de32893` |
+| Dependencies | No drift, 218 entries; all match Maven Central; none of the 8 shipped jars has a known advisory |
+| Linux image: TLS, two starts, error log private and empty; source launcher | PASS |
+| `.deb` in a container: install, upgrade, removal, purge, reinstall | PASS. SHA-256 `37a4104503764c20d3f9d312f02b9fbf2d4ef5537a74f6abc2989e208cfee1c9` |
+| Secret scan | Two hits, both invented test values, as at B2 |
+| Workflow lint | One complaint: the local `actionlint` does not know the runner `macos-26` yet |
 
-**Same program:** whole suite in IntelliJ IDEA, Eclipse and VS Code (433 each, including the 100 % scale test) and NetBeans (432) on Linux ([ide.md](ide.md)). After the first three runs one line of a test changed; after all of them the click helper and two documents. On a Windows JDK under Wine, 27 suites with 381 tests passed (emulation).
-**From earlier candidates, inputs unchanged:** accessibility bus, PowerShell plan, Windows image steps under Wine.
+Faults, builds, package and container ran on the same program code as the full check; only tests, one script and documents changed in between.
 
 ## Not verified
-Windows, macOS (including a real MSI and DMG), hosted checks, a real desktop installation, screen readers, real providers and devices. How to close each: [completion-plan.md](completion-plan.md).
+Windows, macOS, hosted checks, a real desktop installation, screen readers, real providers and devices. How to close each: [completion-plan.md](completion-plan.md).
+
+## Known limits
+- An unsent text on Compose is not saved, and closing does not ask about it.
+- The optional items of the audit stay open; the next phases are in [roadmap.md](roadmap.md). Risks and debt: [risk.md](risk.md).
 
 ## Next
-An audit of the whole project, then an expansion in phases, each with its own approval. Miguel lifted the brief's limits on scope the same day. Open decisions: [b2-verification.md](b2-verification.md). Risks and debt: [risk.md](risk.md).
+Miguel reviews this round. A push needs a separate word. After it: turn on private vulnerability reporting on GitHub and look at the first hosted run. Then phase 1 of the [roadmap](roadmap.md), with its own approval.

@@ -25,7 +25,7 @@ fail=0
 if kill -0 "$pid" 2>/dev/null; then
   [ -z "$shot" ] || import -display "$NDISPLAY" -window root "$shot"
 else
-  echo "FAIL: exited early"; fail=1
+  echo "FAIL: exited early, its last output:"; tail -5 "$work/stdout.txt"; fail=1
 fi
 [ ! -s "$work/stderr.txt" ] || { echo "FAIL: stderr not empty:"; head -5 "$work/stderr.txt"; fail=1; }
 [ -f "$work/my data/sinyal.lock" ] || { echo "FAIL: --data-dir was not used (or the app did not reach startup)"; fail=1; }
