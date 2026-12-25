@@ -2,7 +2,7 @@
 
 Method: the Impeccable skill (native-desktop adaptation, Operate mode) set the direction contract (`ui-direction.md`). Screens were rendered with synthetic data in three themes and four window sizes, plus state captures. An `impeccable-finish-reviewer` pass (read-only) reviewed about 15 of the 60 matrix renders against the contract before the state captures existed. No external design service (Stitch, Figma) was used and nothing left this machine. Web-only tooling (browser shot, detector, live mode) was skipped because this is not a web surface.
 
-Before: `.tools/evidence/b0/` (16 images, B0 foundation). After: `.tools/evidence/b1-native-*`, `b1-maintained-final`, `b1-xephyr-final` (90 images per lane: 60 matrix + 30 states). Evidence folders are git-ignored; the test classes `ScreenshotMatrixTest` and `StatesScreenshotTest` regenerate them into `target/screenshots/`.
+Before: `.tools/evidence/b0/` (16 images, B0 foundation). After: `.tools/evidence/b1-native-*`, `b1-maintained-final`, `b1-xephyr-final` (90 images per lane: 60 matrix + 30 states). **Everything under `.tools/evidence/` in this document is private, local evidence of the author: it is not in the repository.** The test classes `ScreenshotMatrixTest` and `StatesScreenshotTest` make the same kind of pictures from today's program in `target/screenshots/`.
 
 ## Findings and what was done
 

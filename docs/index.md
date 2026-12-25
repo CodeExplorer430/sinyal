@@ -9,7 +9,7 @@
 | [privacy-and-recovery.md](privacy-and-recovery.md) | What is stored, costs, limitations, recovery |
 | [risk.md](risk.md) | Threat model, controls, technical debt |
 | [baseline.md](baseline.md) | Versions, dates, checksums, tools |
-| [advisories.md](advisories.md) | Per-artifact advisory register, options for the build tools, component and license lists |
+| [advisories.md](advisories.md) | Advisory register: what was found, what was fixed, component and license lists |
 | [design/DESIGN.md](design/DESIGN.md), [design/review.md](design/review.md) | Index of the design record; findings and fixes |
 | [verify](dependency-inventory-maintained.tsv), [start](dependency-inventory-maintained-launch.tsv), [packaging](dependency-inventory-maintained-package.tsv), [Maven itself](dependency-inventory-maven-3.10.3-distribution.tsv) | Every resolved artifact with SHA-256, one list per stage (drift-checked) |
 | [advisory-map.tsv](advisory-map.tsv) | One row per jar: path, coordinate, SHA-256, stages that use it, OSV advisories (`scripts/advisory-map.py`) |
@@ -26,8 +26,10 @@
 | [../LICENSE](../LICENSE), [../CONTRIBUTING.md](../CONTRIBUTING.md), [../SECURITY.md](../SECURITY.md), [../THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) | Working on it, reporting a problem, licenses |
 | [../AGENTS.md](../AGENTS.md) | Commands and rules for any coding agent |
 
+Some documents name files under `.tools/` or a "review archive". Those are private, local evidence of the author and not in the repository.
+
 ## Architecture decisions
-Each says what was decided at its time; a later one may replace it, and says so.
+Each says what was decided at its time. When a later one changed it, the older one names it in its status line.
 
 - [0001](adr/0001-modular-maven-javafx.md) One modular Maven application on JavaFX
 - [0002](adr/0002-gateway-contract.md) Gateway contract and injected boundaries

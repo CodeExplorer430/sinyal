@@ -16,6 +16,6 @@ The texts for the first two are kept in `packaging/legal/`, copied unchanged fro
 |---|---|
 | Apache Maven Wrapper scripts (`mvnw`, `mvnw.cmd`) | Apache License 2.0, stated in each file |
 
-Build plugins and JUnit are downloaded by Maven and are neither stored here nor shipped. Every resolved file is listed in `docs/dependency-inventory-*.tsv`.
+Build plugins and JUnit are downloaded by Maven and are neither stored here nor shipped. Every resolved file is listed in `docs/dependency-inventory-*.tsv`. JaCoCo (Eclipse Public License 2.0) is downloaded only by `scripts/coverage.sh`, and neither stored nor shipped either.
 
 Sinyal's own code is under the MIT License: [LICENSE](LICENSE). In a package the text is in `lib/runtime/legal/sinyal/`.

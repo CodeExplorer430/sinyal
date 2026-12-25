@@ -1,6 +1,6 @@
 # ADR 0008: Live authorization bound to one request, plus a session-only allow-list
 
-Status: accepted for B1 closeout (Miguel's decision 1). Supersedes the "masked destination confirmation" deviation in the B1 register.
+Status: accepted for B1 closeout (Miguel's decision 1). Supersedes the "masked destination confirmation" deviation in the B1 register. Amended below: the number is masked first, and every saved edit raises the revision.
 
 ## Context
 B1 gated live sending with a boolean `liveConfirmed` on the request. Nothing tied the confirmation to the exact body, number or profile state, and no list of permitted destinations existed. A stored list would persist full numbers, which SYN-06 forbids.
