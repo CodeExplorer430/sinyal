@@ -140,6 +140,45 @@ class HelpFlowTest {
             assertTrue(keys.contains(d.title()), d.title());
         }
         assertFalse(keys.contains("- "), "points are drawn, not typed");
+        assertTrue(keys.contains("F1 on any page"), "a question does not open the help: " + keys);
+    }
+
+    /** Only +15005550006 answers "accepted" for a test account; another one would fail, or belong to somebody. */
+    @Test
+    void theTextsGiveTheRightNumberVersionAndCosts() throws Exception {
+        ui.go(Destination.HELP);
+        String twilio = String.join("\n", part("Twilio Messages"));
+        assertEquals(List.of("+15005550006"), java.util.regex.Pattern.compile("\\+\\d{6,}").matcher(twilio).results()
+                .map(java.util.regex.MatchResult::group).toList());
+        assertTrue(String.join("\n", part("First steps")).contains("can cost money"));
+        assertTrue(String.join("\n", part("SMS Gateway for Android")).contains("1.39.0 or later"));
+        assertTrue(String.join("\n", part("Jasmin")).contains("cost"));
+        String results = String.join("\n", part("What the results mean"));
+        assertTrue(results.contains("the provider did not take the message") && !results.contains("never got"), results);
+    }
+
+    /** Asking again for the part that is already chosen must show it again. */
+    @Test
+    void theHelpScrollsToThePartAlsoWhenItIsAskedForAgain() throws Exception {
+        ui.show(800, 600);
+        FxSupport.runFx(() -> {
+            stage.setScene(ui.scene);
+            ui.context.prefs().largeTextProperty().set(true);
+        });
+        for (int round = 0; round < 2; round++) {
+            FxSupport.runFx(() -> ui.context.openHelp("Keys"));
+            assertEquals("Keys", openPart());
+            FxSupport.runFx(() -> {
+                TitledPane keys = ui.scene.getRoot().lookupAll(".titled-pane").stream().map(TitledPane.class::cast)
+                        .filter(TitledPane::isExpanded).findFirst().orElseThrow();
+                double top = keys.localToScene(0, 0).getY();
+                assertTrue(top >= 0 && top < 300, "the title is in sight: " + top);
+                assertEquals(keys, ui.scene.getFocusOwner());
+                keys.setExpanded(false); // the user closes it, scrolls up and asks again
+                ((ScrollPane) ((javafx.scene.layout.StackPane) ui.node0("content")).getChildren().get(0)).setVvalue(0);
+                ui.node0("nav-help").requestFocus();
+            });
+        }
     }
 
     private List<String> part(String title) throws Exception {

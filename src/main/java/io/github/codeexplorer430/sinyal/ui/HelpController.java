@@ -1,5 +1,6 @@
 package io.github.codeexplorer430.sinyal.ui;
 
+import io.github.codeexplorer430.sinyal.ui.components.Scrolling;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -53,11 +54,7 @@ public final class HelpController {
         parts.setExpandedPane(part);
         javafx.application.Platform.runLater(() -> { // the page is on screen only after this
             part.requestFocus();
-            page.applyCss();
-            page.layout();
-            double hidden = page.getContent().getLayoutBounds().getHeight() - page.getViewportBounds().getHeight();
-            double top = part.localToScene(0, 0).getY() - page.getContent().localToScene(0, 0).getY() - 12;
-            page.setVvalue(hidden <= 0 || part == parts.getPanes().get(0) ? 0 : Math.min(1, top / hidden));
+            Scrolling.toTop(page, part == parts.getPanes().get(0) ? page.getContent() : part);
         });
     }
 

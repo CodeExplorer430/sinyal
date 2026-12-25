@@ -63,6 +63,7 @@
 .notices { -fx-padding: 12 34 0 34; -fx-background-color: -sy-bg; -fx-max-width: 1180px; }
 .notice-area { -fx-border-color: transparent; -fx-border-width: 2; }
 .notice-area:focused { -fx-border-color: -sy-focus; }
+.notice-count { -fx-font-size: 0.87em; }
 .page-title { -fx-font-size: 1.75em; -fx-font-weight: bold; -fx-text-fill: -sy-text; }
 .page-lead { -fx-text-fill: -sy-muted; }
 .section-title { -fx-font-size: 1.07em; -fx-font-weight: bold; -fx-text-fill: -sy-text; }
@@ -228,6 +229,7 @@
 .list-view .empty-state { -fx-padding: 36 8 36 8; }
 .table-view .empty-state { -fx-padding: 12 8 12 8; }
 /* In em, so that larger text still fits. */
+#profileList { -fx-min-height: 9em; }
 .filter { -fx-pref-width: 11.4em; }
 .filter.short { -fx-pref-width: 8.7em; }
 .empty-title { -fx-font-weight: bold; -fx-font-size: 1.13em; }

@@ -118,6 +118,40 @@ class OverviewAndMenuTest {
         assertMenuSays("LIVE");
     }
 
+    /** The word alone does not say what it is about, and the narrow menu has only the word. */
+    @Test
+    void theModeIsReadAsAWholeSentenceWhateverTheMenuShows() throws Exception {
+        ProviderProfile twilio = FxSupport.onFx(() -> ui.twilio("Twilio"));
+        for (int width : new int[] {800, 1040}) {
+            ui.show(width, 720);
+            FxSupport.runFx(() -> {
+                ui.context.selectProfile(ProviderProfile.SIMULATOR_ID);
+                assertEquals("Simulation • nothing sent", ui.node0("modeBox").getAccessibleText());
+                ui.context.selectProfile(twilio.id());
+                assertEquals("Not armed • Twilio", ui.node0("modeBox").getAccessibleText());
+                ui.arm(twilio);
+                assertEquals("LIVE • Twilio", ui.node0("modeBox").getAccessibleText());
+            });
+        }
+    }
+
+    /** The wide table cuts a long name, so the line under it tells the whole one. */
+    @Test
+    void theLineUnderTheHistoryTableTellsTheWholeName() throws Exception {
+        String name = "Gateway in the kitchen, old spare phone1";
+        FxSupport.runFx(() -> ui.context.history().record(UiFixture.NOW, name, ProviderType.TWILIO, "+63•••••••567", 2,
+                io.github.codeexplorer430.sinyal.domain.DeliveryStatus.UNKNOWN));
+        for (int width : new int[] {800, 1040, 1366}) {
+            ui.show(width, 720);
+            ui.go(Destination.HISTORY);
+            FxSupport.runFx(() -> {
+                ((javafx.scene.control.TableView<?>) ui.node0("table")).getSelectionModel().select(0);
+                Label line = (Label) ui.node0("actionHint");
+                assertTrue(line.isVisible() && line.getText().contains(name), width + ": " + line.getText());
+            });
+        }
+    }
+
     private void assertMenuSays(String word) throws Exception {
         for (Theme theme : Theme.values()) {
             ui.theme(theme);

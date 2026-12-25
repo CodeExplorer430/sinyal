@@ -76,8 +76,8 @@ final class AllowListPanel extends VBox {
         refresh();
     }
 
-    void focusField() {
-        field.requestFocus();
+    TextField field() {
+        return field;
     }
 
     private ProviderProfile active() {

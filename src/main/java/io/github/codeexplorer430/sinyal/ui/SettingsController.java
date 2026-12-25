@@ -13,7 +13,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 
-/** Settings: seven tabs, each its own small class. All of them scroll as one page except the provider editor. */
+/** Settings: seven tabs, each its own small class. All of them scroll as one page; the provider editor also scrolls its two sides. */
 public final class SettingsController {
 
     static final String PROVIDERS = "SMS providers";
@@ -30,7 +30,7 @@ public final class SettingsController {
     private void initialize() {
         add("General", new GeneralPane(context));
         ProvidersPane providers = new ProvidersPane(context);
-        addFixed(PROVIDERS, providers);
+        tabs.getTabs().add(new Tab(PROVIDERS, providers));
         context.setSettingsHelp(() -> PROVIDERS.equals(tabs.getSelectionModel().getSelectedItem().getText()) ? providers.helpTitle() : "");
         add("Messaging", new MessagingPane());
         add("Appearance", new AppearancePane(context));
@@ -55,11 +55,5 @@ public final class SettingsController {
         content.getStyleClass().add("settings-section");
         content.setStyle("-fx-padding: 16 0 16 0;");
         tabs.getTabs().add(new Tab(title, scroll));
-    }
-
-    /** For a page that scrolls its own parts. */
-    private void addFixed(String title, Node content) {
-        content.setStyle("-fx-padding: 16 0 0 0;");
-        tabs.getTabs().add(new Tab(title, content));
     }
 }

@@ -4,6 +4,7 @@ import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.ui.AppContext;
 import io.github.codeexplorer430.sinyal.ui.components.Banner;
+import io.github.codeexplorer430.sinyal.ui.components.Scrolling;
 import java.util.Arrays;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
@@ -19,9 +20,10 @@ import javafx.scene.layout.VBox;
 
 /**
  * SMS providers: named profiles on the left, the selected profile's form on the right. The summary on top
- * stays put and the two sides scroll on their own, so it is always clear which profile is being edited.
+ * stays put and the two sides scroll on their own, so it is always clear which profile is being edited. Only where
+ * the window is too low for that does the whole tab scroll.
  */
-public final class ProvidersPane extends VBox {
+public final class ProvidersPane extends ScrollPane {
 
     private final AppContext context;
     private final ListView<ProviderProfile> list = new ListView<>();
@@ -32,7 +34,6 @@ public final class ProvidersPane extends VBox {
     private boolean switching;
 
     public ProvidersPane(AppContext context) {
-        super(12);
         this.context = context;
         list.setItems(context.profiles().profiles());
         form = new ProfileForm(context, list::refresh);
@@ -43,8 +44,7 @@ public final class ProvidersPane extends VBox {
     private void build() {
         list.setId("profileList");
         list.setAccessibleText("Provider profiles");
-        list.setPrefHeight(300);
-        list.setMinHeight(48);
+        list.setPrefSize(236, 300);
         VBox.setVgrow(list, Priority.ALWAYS);
         list.setCellFactory(v -> new ListCell<>() {
             { // as wide as the list, so a long name wraps and its LIVE or "in use" mark stays readable
@@ -77,9 +77,7 @@ public final class ProvidersPane extends VBox {
         remove.setOnAction(e -> removeSelected());
         VBox left = new VBox(8, new HBox(8, add), list, new HBox(8, duplicate, remove));
         left.getStyleClass().add("panel");
-        left.setMinWidth(270);
-        left.setPrefWidth(270);
-        left.setMaxWidth(290);
+        left.setMinWidth(Region.USE_PREF_SIZE); // as wide as its buttons need
         VBox right = new VBox(10, new Banner(Banner.Tone.INFO, "Saving does not turn live sending on",
                 "Switching providers, editing the one in use or removing any turns live sending off. Secrets stay in memory for this session."),
                 form, allowed);
@@ -91,11 +89,21 @@ public final class ProvidersPane extends VBox {
         HBox.setHgrow(scroll, Priority.ALWAYS);
         HBox columns = new HBox(16, left, scroll);
         VBox.setVgrow(columns, Priority.ALWAYS);
-        getChildren().addAll(form.summary(), columns);
+        VBox whole = new VBox(12, form.summary(), columns);
+        whole.setStyle("-fx-padding: 16 0 0 0;");
+        setContent(whole);
+        setId("providersScroll");
+        setFitToWidth(true);
+        setFitToHeight(true);
+        setHbarPolicy(ScrollBarPolicy.NEVER);
+        getStyleClass().add("page-scroll");
         context.setAllowListOpener(() -> {
             list.getSelectionModel().select(context.profiles().selected()); // the list belongs to the provider in use
-            allowed.focusField();
-            Platform.runLater(() -> scroll.setVvalue(1)); // the list is the last panel; wait for the page to be laid out
+            allowed.field().requestFocus();
+            Platform.runLater(() -> { // wait for the page to be laid out
+                scroll.setVvalue(1); // the list is the last panel
+                Scrolling.toTop(this, allowed.field());
+            });
         });
         list.getSelectionModel().selectedItemProperty().addListener((o, old, now) -> {
             if (now != null && !switching && !now.id().equals(form.profileId())) {
