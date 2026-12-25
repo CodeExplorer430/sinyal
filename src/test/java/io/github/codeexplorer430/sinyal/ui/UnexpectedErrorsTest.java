@@ -160,6 +160,7 @@ class UnexpectedErrorsTest {
     void oneMessageAtATimeAndAPauseAfterIt() throws Exception {
         try (AppContext context = context(install(dialogs, Duration.ofMinutes(1)))) {
             assertEquals(data.toString(), context.dataLocation());
+            var closed = new java.util.concurrent.atomic.AtomicBoolean();
             dialogs.whileOpen = () -> {
                 dialogs.whileOpen = () -> { };
                 Object end = new Object();
@@ -169,8 +170,11 @@ class UnexpectedErrorsTest {
                 // Two turns later, so that a second message would have its turn while this one is open.
                 Platform.runLater(() -> Platform.runLater(() -> Platform.exitNestedEventLoop(end, null)));
                 Platform.enterNestedEventLoop(end);
+                closed.set(true);
             };
             throwOnFx();
+            assertTrue(FxSupport.waitFor(closed::get));
+            assertEquals(1, dialogs.asked.size(), "while it was open");
             throwOnAnotherThread(); // right after it was closed
             assertEquals(1, dialogs.asked.size(), dialogs.asked.toString());
             assertEquals(3, log().split("unexpected error", -1).length - 1, "the log has them all");
