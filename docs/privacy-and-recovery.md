@@ -5,14 +5,16 @@
 |---|---|---|---|
 | Settings (theme, motion, profiles without secrets) | user data folder, `settings.json` | | secrets, selection, live mode |
 | Templates | `templates.json`, plain text (do not put secrets in them) | | |
-| History | memory only, gone when Sinyal closes | `history.json`: time, provider name, **masked** number, parts, result, for 1-365 days then deleted, also while Sinyal stays open. Only sends made **after** you turn it on; earlier ones of the session are not added | full number, message text, credentials, raw provider replies |
+| History | memory only, gone when Sinyal closes | `history.json`: an internal id, the time, provider name and type, **masked** number, number of parts and result, for 1-365 days then deleted, also while Sinyal stays open. Only sends made **after** you turn it on; earlier ones of the session are not added | full number, message text, credentials, raw provider replies |
 | Secrets | session memory only | a boolean "read from environment" (the variable name is derived, never typed). Saved with it, the typed value is wiped | disk, logs, history, URLs |
 | Allowed destinations, live state, approvals of a Gammu command, trusted server origins | session memory only | | disk, logs, history |
 | Live sends with an unknown outcome, to warn before a repeat | session memory only, as a hash that cannot be read back | | number, text, disk, logs |
 
 No accounts, no usage tracking, no sync. The Overview page counts your own history on this device; nothing about it is sent anywhere. Sinyal contacts a provider only when you press Send with live sending on, to a destination on your allowed list.
 
-You can delete one history entry, clear all (with confirmation), or switch persistence off (which deletes the file; this session's entries stay on screen until you close Sinyal and are not saved if you turn it on again). If a `history.json` is found while saving is off, Sinyal says so and leaves it alone. Clearing with saving off names such a file too. "Deleted" appears once the file on disk is changed; if that fails, a notice says so and Sinyal tries again.
+Each saved entry holds exactly those seven facts. The internal id is random and only tells entries apart; the type says which kind of provider it was, for example Twilio or the simulator.
+
+You can delete one history entry, clear all (with confirmation), or switch persistence off (which deletes the file; this session's entries stay on screen until you close Sinyal and are not saved if you turn it on again). If a `history.json` is found while saving is off, Sinyal says so and leaves it alone. Clearing with saving off names such a file too. Choosing a shorter age limit first says how many saved entries that deletes and asks; later, entries that reach the limit go without a question. "Deleted" appears once the file on disk is changed; if that fails, a notice says so and Sinyal tries again.
 
 "Reset appearance and providers" (Settings, General) leaves history, its settings and templates alone. "Forget credentials" (Settings, Privacy) wipes typed credentials, saved or not, but cannot unset an environment variable. Java may keep copies of text in memory for a while, so no complete erasure is promised.
 
@@ -32,6 +34,10 @@ Live providers may bill per segment and per carrier. Sinyal shows an estimate of
 
 ## Recovery
 - **Damaged file** (settings, templates, history): Sinyal moves it aside as `<name>.corrupt-<time>`, starts with defaults, and shows a notice. Nothing is deleted. **These copies are never touched again**: turning history off, clearing it or the age limit do not remove a `history.json.corrupt-…` file. Fix or delete it yourself.
+- **Damaged entries** in a file that is otherwise fine (templates, history): a notice says how many could not be used. Before Sinyal writes that file again it copies the whole file, unchanged, to `<name>.corrupt-<time>`; that copy can also hold entries that were too old. If the copy fails, the file is not written. Entries that are too old, or over the maximum of 1000 entries or 200 templates, are not damaged: they go with the next save, without a copy.
+- **File from a newer Sinyal**, for example after going back to an older version: it is not damaged and stays where it is. Sinyal starts without it, writes nothing to it, and says so. Install the newer version again to use it.
+- **File that cannot be read, or damaged and cannot be moved aside:** Sinyal leaves it alone in the same way. If the cause was short, for example a locked file, a restart is enough.
+- **While a file is left alone**, what you change lasts for the session only. Closing then asks, but only if you changed something. One thing still removes such a file: clearing history or turning saving off, for `history.json`. The question before it says that entries you cannot see are deleted too.
 - **"Address that is no longer allowed" notice after an update:** a provider used `http://` on your network. It is kept but blocked; see the setup guide for the two ways to connect.
 - **Simulation-only build:** a build without the profile `maintained` cannot send and keeps its files in a separate `sinyal-replay` folder.
 - **Full disk or read-only folder:** edits stay in memory for the session and a notice says they were not saved. The previous file is untouched because writes go to a temporary file and are moved into place.

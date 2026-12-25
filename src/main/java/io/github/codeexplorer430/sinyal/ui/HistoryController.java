@@ -71,7 +71,7 @@ public final class HistoryController {
         Button compose = new Button("Compose a message");
         compose.setOnAction(e -> context.destinationProperty().set(Destination.COMPOSE));
         table.setPlaceholder(new EmptyState(Icons.HISTORY, "Nothing in history",
-                "Masked number and result only, never the message text.", compose));
+                "Numbers are masked, and the message text is never kept.", compose));
         providerFilter.setConverter(new LabelConverter<>(ProviderChoice::label));
         providerFilter.getItems().setAll(ProviderChoice.ANY);
         dates.put(ALL, null);
@@ -118,7 +118,7 @@ public final class HistoryController {
     private void lead() {
         lead.setText(context.prefs().persistHistoryProperty().get()
                 ? "Sends made while saving is on are kept on this device for " + context.prefs().retentionDaysProperty().get()
-                        + " days. Only masked numbers and results are stored."
+                        + " days. Numbers are masked, and the message text is never stored."
                 : "Kept for this session only and forgotten when Sinyal closes. Turn on saving in Settings, under Privacy.");
     }
 
@@ -249,8 +249,9 @@ public final class HistoryController {
         boolean leftover = context.history().hasLeftoverFile();
         if (context.dialogs().confirm(clearButton, "Clear all history?",
                 "Every history entry is removed" + (context.history().isPersistent() ? " from this device" : "")
-                        + ". This cannot be undone." + (leftover ? "\n\nAn older history.json stays in the data folder, because saving is "
-                                + "off. Delete it by hand if you do not want to keep it." : ""), "Clear history")) {
+                        + "." + context.history().hiddenEntriesWarning() + " This cannot be undone."
+                        + (leftover ? "\n\nAn older history.json stays in the data folder, because saving is off. "
+                                + "Delete it by hand if you do not want to keep it." : ""), "Clear history")) {
             context.history().clear(() -> context.toast(leftover ? "This session's history cleared" : "History cleared"));
         }
     }

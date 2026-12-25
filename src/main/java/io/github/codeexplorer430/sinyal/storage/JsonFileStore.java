@@ -20,6 +20,8 @@ import java.util.function.Consumer;
 /**
  * One versioned JSON file. Reads are strict: oversized, malformed, wrong-schema or non-object
  * files are moved aside (never deleted) and reported as RECOVERED so the app starts on defaults.
+ * A file that a newer Sinyal wrote, that cannot be read or that cannot be moved aside is PROTECTED:
+ * every save of it fails until it is loaded again or the user deletes it.
  */
 public final class JsonFileStore {
 
@@ -31,6 +33,10 @@ public final class JsonFileStore {
     private final Clock clock;
     private final int schema;
     private final OrderedWriter writer;
+    /** Why this file must not be written in this session; empty when it may be. */
+    private volatile String protection = "";
+    /** The file holds entries that the next save would drop. */
+    private volatile boolean copyFirst;
 
     public JsonFileStore(Path file, FileOps ops, Clock clock, int schema) {
         this(file, ops, clock, schema, null);
@@ -50,28 +56,63 @@ public final class JsonFileStore {
     }
 
     public LoadResult load() {
-        if (!Files.exists(file)) {
+        lift();
+        if (Files.notExists(file)) { // not "!exists": that is also the answer when nobody can tell
             return LoadResult.missing();
         }
+        byte[] bytes;
         try {
-            String text = decode(ops.read(file, MAX_BYTES));
-            JsonElement root = JsonParser.parseString(text);
+            bytes = ops.read(file, MAX_BYTES);
+        } catch (FileOps.TooLargeException e) {
+            return setAside("it is larger than any file Sinyal writes");
+        } catch (IOException e) {
+            return protect(file.getFileName() + " could not be read.");
+        }
+        try {
+            JsonElement root = JsonParser.parseString(decode(bytes));
             if (!root.isJsonObject()) {
                 return setAside("the file is not a JSON object");
             }
             JsonObject object = root.getAsJsonObject();
-            JsonElement version = object.get("schema");
-            if (version == null || !version.isJsonPrimitive() || !version.getAsJsonPrimitive().isNumber()
-                    || !version.getAsString().equals(String.valueOf(schema))) { // as written: 1.9 is not version 1
+            String version = numberAsWritten(object.get("schema")); // 1.9 is not version 1
+            if (version.matches("[1-9]\\d*") && (version.length() > 9 || Integer.parseInt(version) > schema)) {
+                return protect(file.getFileName() + " was written by a newer Sinyal, and this version cannot use it.");
+            }
+            if (!version.equals(String.valueOf(schema))) {
                 return setAside("unsupported or missing schema version");
             }
             return LoadResult.ok(object);
-        } catch (IOException | JsonParseException | IllegalStateException | NumberFormatException e) {
+        } catch (CharacterCodingException | JsonParseException | IllegalStateException | NumberFormatException e) {
             return setAside("the file could not be read as valid JSON");
         }
     }
 
+    private static String numberAsWritten(JsonElement e) {
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsString() : "";
+    }
+
+    /** Why nothing is written to this file in this session, for the user; empty when it is written as usual. */
+    public String protection() {
+        return protection;
+    }
+
+    /**
+     * Tells the store how many entries of the loaded file could not be used. The next save would drop them, so it
+     * first copies the file.
+     *
+     * @return what to tell the user; empty when every entry was used
+     */
+    public String leftOut(int count) {
+        copyFirst = count > 0;
+        return count == 0 ? "" : count + (count == 1 ? " entry in " : " entries in ") + file.getFileName()
+                + " could not be used and " + (count == 1 ? "is" : "are") + " not shown. Before Sinyal writes this file again, it "
+                + "keeps a copy of it, named " + file.getFileName() + ".corrupt-<time>.";
+    }
+
     public void save(JsonObject data) throws IOException {
+        if (!protection.isEmpty()) {
+            throw new IOException(protection);
+        }
         JsonObject out = new JsonObject();
         out.addProperty("schema", schema);
         data.entrySet().forEach(e -> {
@@ -83,10 +124,22 @@ public final class JsonFileStore {
         if (bytes.length > MAX_BYTES) {
             throw new IOException("Too large to be read back, so it was not written.");
         }
+        if (copyFirst) {
+            try {
+                ops.writeAtomically(aside(), ops.read(file, MAX_BYTES));
+            } catch (IOException e) {
+                protect("Some entries in " + file.getFileName() + " could not be used, and the file could not be copied before "
+                        + "saving.");
+                throw e;
+            }
+            copyFirst = false;
+        }
         ops.writeAtomically(file, bytes);
     }
 
+    /** Only for a deletion the user asked for: it also removes a protected file. */
     public void delete() throws IOException {
+        lift();
         ops.deleteIfExists(file);
     }
 
@@ -109,8 +162,9 @@ public final class JsonFileStore {
         }
     }
 
-    /** Queues removal of the file; it replaces any write still waiting for this file. */
+    /** Queues {@link #delete}; it replaces any write still waiting for this file. */
     public void deleteLater(Runnable onSuccess, Consumer<IOException> onFailure) {
+        lift(); // now, not when it runs: a save may replace it in the queue and must then be allowed to overwrite the file
         if (writer != null) {
             writer.delete(this, onSuccess, onFailure);
             return;
@@ -124,15 +178,29 @@ public final class JsonFileStore {
     }
 
     private LoadResult setAside(String reason) {
-        Path aside = file.resolveSibling(file.getFileName() + ".corrupt-" + clock.millis());
+        Path aside = aside();
         try {
             ops.moveAside(file, aside);
             return LoadResult.recovered("Ignored a damaged " + file.getFileName() + " (" + reason
                     + "). It was kept as " + aside.getFileName() + ".");
         } catch (IOException e) {
-            return LoadResult.recovered("Ignored a damaged " + file.getFileName() + " (" + reason
-                    + ") and could not move it aside.");
+            return protect(file.getFileName() + " is damaged (" + reason + ") and could not be moved aside.");
         }
+    }
+
+    private Path aside() {
+        return file.resolveSibling(file.getFileName() + ".corrupt-" + clock.millis());
+    }
+
+    private LoadResult protect(String why) {
+        protection = why + " Sinyal leaves it as it is and writes nothing to it in this session. What you change now lasts only "
+                + "until you close Sinyal.";
+        return LoadResult.protectedFile(protection);
+    }
+
+    private void lift() {
+        protection = "";
+        copyFirst = false;
     }
 
     private static String decode(byte[] data) throws CharacterCodingException {

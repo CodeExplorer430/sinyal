@@ -22,7 +22,7 @@ public final class NioFileOps implements FileOps {
         try (InputStream in = Files.newInputStream(file)) {
             byte[] data = in.readNBytes(maxBytes + 1);
             if (data.length > maxBytes) {
-                throw new IOException("File is larger than " + maxBytes + " bytes");
+                throw new TooLargeException(maxBytes);
             }
             return data;
         }

@@ -36,6 +36,7 @@ class OrderedWriterTest {
         final List<String> log = new CopyOnWriteArrayList<>();
         final List<String> threads = new CopyOnWriteArrayList<>();
         volatile boolean gate = true;
+        volatile boolean gateDeletes;
         volatile boolean fail;
 
         @Override
@@ -47,19 +48,23 @@ class OrderedWriterTest {
         public void writeAtomically(Path target, byte[] data) throws IOException {
             threads.add(Thread.currentThread().getName());
             if (gate) {
-                gate = false;
-                firstStarted.countDown();
-                try {
-                    release.await(5, TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
+                hold();
             }
             if (fail) {
                 throw new IOException("disk full");
             }
             log.add("write:" + new String(data, StandardCharsets.UTF_8).replaceAll("\\s", ""));
             real.writeAtomically(target, data);
+        }
+
+        private void hold() {
+            gate = false;
+            firstStarted.countDown();
+            try {
+                release.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
 
         @Override
@@ -69,6 +74,9 @@ class OrderedWriterTest {
 
         @Override
         public void deleteIfExists(Path file) throws IOException {
+            if (gate && gateDeletes) {
+                hold();
+            }
             log.add("delete");
             real.deleteIfExists(file);
         }
@@ -251,5 +259,102 @@ class OrderedWriterTest {
         }
         assertEquals(List.of("B 2", "C 2"), told, "both, in order, after A and C were written");
         assertTrue(Files.readString(dir.resolve("f.json")).contains("\"C\""));
+    }
+
+    /** CODE-01: a write failed, a newer change of the same file is running, and the window closes. */
+    private static List<String> closeWhileTheNewerOneRuns(GatedOps ops, OrderedWriter w, JsonFileStore s, Runnable newer)
+            throws Exception {
+        List<String> told = new CopyOnWriteArrayList<>();
+        ops.gate = false;
+        ops.fail = true;
+        s.saveLater(json("OLD"), List.of(() -> told.add("old")), e -> { });
+        assertTrue(w.flush(Duration.ofSeconds(5)));
+        ops.fail = false;
+        ops.gate = true;
+        ops.gateDeletes = true;
+        newer.run();
+        assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+        assertEquals(List.of("f.json"), w.unsaved(Duration.ofMillis(100)), "TEST-08: a running write is not saved yet");
+        ops.release.countDown();
+        assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
+        w.close();
+        return told;
+    }
+
+    @Test
+    void closingNeverPutsAnOlderVersionOverANewerOne(@TempDir Path dir) throws Exception {
+        GatedOps ops = new GatedOps();
+        OrderedWriter w = new OrderedWriter(Runnable::run, () -> { });
+        JsonFileStore s = store(dir, ops, w);
+        List<String> told = closeWhileTheNewerOneRuns(ops, w, s, () -> s.saveLater(json("NEW"), e -> { }));
+        assertTrue(Files.readString(dir.resolve("f.json")).contains("\"NEW\""), ops.log.toString());
+        assertEquals(1, ops.log.size(), ops.log.toString());
+        assertEquals(List.of("old"), told, "the newer file settles what the older one was asked to do");
+    }
+
+    @Test
+    void closingNeverBringsBackADeletedFile(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("f.json"), "{}");
+        GatedOps ops = new GatedOps();
+        OrderedWriter w = new OrderedWriter(Runnable::run, () -> { });
+        JsonFileStore s = store(dir, ops, w);
+        List<String> told = closeWhileTheNewerOneRuns(ops, w, s, () -> s.deleteLater(() -> { }, e -> { }));
+        assertFalse(Files.exists(dir.resolve("f.json")), "deleted stays deleted: " + ops.log);
+        assertEquals(List.of("old"), told);
+    }
+
+    /** The other order: the older one fails only after the newer one was queued. */
+    @Test
+    void whoWaitedOnAFailedWriteIsToldByTheOneAlreadyWaiting(@TempDir Path dir) throws Exception {
+        GatedOps ops = new GatedOps();
+        List<String> told = new CopyOnWriteArrayList<>();
+        try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
+            JsonFileStore s = store(dir, ops, w);
+            ops.fail = true;
+            s.saveLater(json("A"), List.of(() -> told.add("A")), e -> {
+                told.add("A failed");
+                ops.fail = false;
+            });
+            assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+            s.saveLater(json("B"), List.of(() -> told.add("B")), e -> { });
+            ops.release.countDown();
+            assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
+        }
+        assertEquals(List.of("A failed", "A", "B"), told);
+        assertEquals(1, ops.log.size(), "A is never tried again: " + ops.log);
+    }
+
+    /** TEST-08 */
+    @Test
+    void anUnexpectedExceptionIsReportedAndDoesNotEndTheWriter(@TempDir Path dir) throws Exception {
+        AtomicReference<IOException> seen = new AtomicReference<>();
+        NioFileOps real = new NioFileOps();
+        FileOps broken = (FileOps) java.lang.reflect.Proxy.newProxyInstance(FileOps.class.getClassLoader(),
+                new Class<?>[] {FileOps.class}, (p, m, a) -> {
+                    throw new IllegalStateException("private detail");
+                });
+        try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
+            new JsonFileStore(dir.resolve("f.json"), broken, CLOCK, 1, w).saveLater(json("A"), seen::set);
+            assertTrue(w.flush(Duration.ofSeconds(5)));
+            assertEquals("Write failed.", seen.get().getMessage(), "without the foreign text");
+            new JsonFileStore(dir.resolve("f.json"), real, CLOCK, 1, w).saveLater(json("B"), e -> { });
+            assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
+            assertTrue(Files.readString(dir.resolve("f.json")).contains("\"B\""));
+        }
+    }
+
+    /** CODE-03: loading alone gives nothing to ask about at closing; a change that cannot be saved does. */
+    @Test
+    void aProtectedFileCountsAsUnsavedOnlyAfterAChange(@TempDir Path dir) throws Exception {
+        String newer = "{\"schema\":2}";
+        Files.writeString(dir.resolve("f.json"), newer);
+        try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
+            JsonFileStore s = store(dir, new GatedOps(), w);
+            s.load();
+            assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
+            s.saveLater(json("A"), e -> { });
+            assertEquals(List.of("f.json"), w.unsaved(Duration.ofSeconds(5)));
+        }
+        assertEquals(newer, Files.readString(dir.resolve("f.json")));
     }
 }

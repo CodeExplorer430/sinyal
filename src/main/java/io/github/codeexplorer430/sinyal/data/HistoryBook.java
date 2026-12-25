@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -150,11 +151,26 @@ public final class HistoryBook {
 
     /** Drops entries older than the retention window. */
     public void expire() {
-        Instant cutoff = clock.instant().minus(Duration.ofDays(retentionDays));
-        if (entries.removeIf(e -> e.at().isBefore(cutoff))) {
+        if (entries.removeIf(olderThan(retentionDays))) {
             forgetRemoved();
             save(List.of());
         }
+    }
+
+    /** How many saved entries an age limit of so many days would delete now. */
+    public long savedOlderThan(int days) {
+        return entries.stream().filter(olderThan(days)).filter(e -> !sessionOnly.contains(e.id())).count();
+    }
+
+    private Predicate<HistoryEntry> olderThan(int days) {
+        Instant cutoff = clock.instant().minus(Duration.ofDays(days));
+        return e -> e.at().isBefore(cutoff);
+    }
+
+    /** For a question before deleting: the file holds entries that are not on the screen. Empty when it does not. */
+    public String hiddenEntriesWarning() {
+        return !persistent || file == null || file.protection().isEmpty() ? ""
+                : " This also deletes what " + file.file().getFileName() + " holds and Sinyal cannot show.";
     }
 
     private void forgetRemoved() {
@@ -171,21 +187,34 @@ public final class HistoryBook {
             notice.set(result.note() + " History starts empty.");
             return;
         }
-        if (result.status() == LoadResult.Status.OK) {
-            JsonElement list = result.data().get("entries");
-            if (list != null && list.isJsonArray()) {
-                for (JsonElement e : list.getAsJsonArray()) {
-                    if (entries.size() < MAX_ENTRIES && e.isJsonObject()) {
-                        restore(e.getAsJsonObject());
-                    }
+        if (result.status() != LoadResult.Status.OK) {
+            notice.set(result.note());
+            return;
+        }
+        JsonElement list = result.data().get("entries");
+        int damaged = 0;
+        if (list != null && list.isJsonArray()) {
+            for (JsonElement e : list.getAsJsonArray()) {
+                HistoryEntry entry = e.isJsonObject() ? restore(e.getAsJsonObject()) : null;
+                if (entry == null) {
+                    damaged++;
+                } else if (entries.size() < MAX_ENTRIES) {
+                    entries.add(entry);
                 }
             }
-            entries.sort(Comparator.comparing(HistoryEntry::at).reversed());
-            expire();
+        } else if (list != null) {
+            damaged = 1;
+        }
+        entries.sort(Comparator.comparing(HistoryEntry::at).reversed());
+        String leftOut = file.leftOut(damaged); // before expiry, which may save at once
+        expire();
+        if (notice.get().isEmpty()) {
+            notice.set(leftOut);
         }
     }
 
-    private void restore(JsonObject o) {
+    /** Null when it cannot be used. */
+    private HistoryEntry restore(JsonObject o) {
         try {
             String id = text(o, "id");
             ProviderType type = ProviderType.valueOf(text(o, "type"));
@@ -200,11 +229,11 @@ public final class HistoryBook {
                     || alias.length() > 40
                     || alias.chars().anyMatch(Character::isISOControl) || segments < 1 || segments > 10 || id.isBlank()
                     || entries.stream().anyMatch(x -> x.id().equals(id))) {
-                return;
+                return null;
             }
-            entries.add(new HistoryEntry(id, at, alias, type, masked, segments, status));
+            return new HistoryEntry(id, at, alias, type, masked, segments, status);
         } catch (RuntimeException e) {
-            // damaged record: skipped
+            return null; // damaged record
         }
     }
 
@@ -247,7 +276,7 @@ public final class HistoryBook {
                 notice.set(""); // a retry worked
             }
         });
-        file.saveLater(root, done, e -> notice.set(SAVE_FAILED));
+        file.saveLater(root, done, e -> notice.set(file.protection().isEmpty() ? SAVE_FAILED : file.protection()));
     }
 
     private void deleteFile(Runnable onDeleted) {

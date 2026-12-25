@@ -68,6 +68,30 @@ class AppPersistenceTest {
         }
     }
 
+    /** CODE-03, CODE-04: one notice per file, no question for a start alone, and no change is passed off as saved. */
+    @Test
+    void filesOfANewerSinyalAreNamedOnceAndAskedAboutOnlyAfterAChange() throws Exception {
+        String newer = "{\"schema\":2}";
+        for (String name : new String[] {"settings.json", "templates.json"}) {
+            Files.writeString(data.resolve(name), newer);
+        }
+        try (UiFixture ui = new UiFixture(data)) {
+            FxSupport.runFx(() -> {
+                assertTrue(ui.context.readyToClose(new javafx.scene.control.Label()));
+                assertEquals(java.util.List.of(), ui.dialogs.asked);
+                ui.context.prefs().themeProperty().set(Theme.DARK);
+                ui.context.prefs().themeProperty().set(Theme.CLASSIC);
+                ui.context.templates().add("Late", "Running late.");
+                ui.dialogs.answer = false;
+                assertFalse(ui.context.readyToClose(new javafx.scene.control.Label()));
+            });
+            assertTrue(ui.dialogs.asked.get(0).contains("settings.json, templates.json"), ui.dialogs.asked.toString());
+            FxSupport.runFx(() -> assertEquals(2, ui.context.notices().size(), ui.context.notices().toString()));
+        }
+        assertEquals(newer, Files.readString(data.resolve("settings.json")));
+        assertEquals(newer, Files.readString(data.resolve("templates.json")));
+    }
+
     @Test
     void aDamagedHistoryFileIsAnnouncedAtStartup() throws Exception {
         try (UiFixture first = new UiFixture(data)) {

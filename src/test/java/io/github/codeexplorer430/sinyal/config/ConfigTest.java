@@ -343,6 +343,20 @@ class ConfigTest {
         assertFalse(ProviderSchema.validate(ProviderType.GAMMU, b.profiles().get(1).settings()).isEmpty());
     }
 
+    /** CODE-03 */
+    @Test
+    void settingsOfANewerSinyalAreLeftAloneAndNamed(@TempDir Path dir) throws IOException {
+        String newer = "{\"schema\":2,\"theme\":\"DARK\"}";
+        Files.writeString(dir.resolve("settings.json"), newer);
+        SettingsRepository r = repo(dir);
+        Preferences prefs = new Preferences();
+        r.load(prefs, book());
+        assertEquals(Theme.LIGHT, prefs.themeProperty().get());
+        assertTrue(r.notice().contains("settings.json was written by a newer Sinyal"), r.notice());
+        assertThrows(IOException.class, () -> r.save(prefs, book()));
+        assertEquals(newer, Files.readString(dir.resolve("settings.json")));
+    }
+
     /** SIN-01: upgrading keeps a LAN profile that used plain http, says so, and never uses it. */
     @Test
     void aSavedInsecureAddressIsKeptFlaggedAndUnusable(@TempDir Path dir) throws IOException {

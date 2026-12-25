@@ -6,7 +6,7 @@ Scope: personal educational desktop app, one user, local data only. Controls are
 Message text; recipient numbers; provider credentials; settings and history files; the user's carrier balance (a live send costs money).
 
 ## Trust boundaries
-1. Local files read at start (settings, templates, history): untrusted until validated; a bad file is set aside, never executed or trusted for credentials or executable paths.
+1. Local files read at start (settings, templates, history): untrusted until validated; a bad file is set aside or left alone, never executed or trusted for credentials or executable paths.
 2. HTTP responses from gateways: untrusted; strict schema, size limit, timeout, no redirects.
 3. External process output (Gammu): untrusted; bounded streams, timeout, no shell.
 4. User input in the UI: validated in the domain layer, not only in controls.

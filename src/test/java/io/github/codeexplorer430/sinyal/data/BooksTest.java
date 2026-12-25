@@ -23,9 +23,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 class BooksTest {
 
-    private static final Instant NOW = Instant.parse("2026-12-23T00:00:00Z");
+    static final Instant NOW = Instant.parse("2026-12-23T00:00:00Z");
 
-    private static final class MutableClock extends Clock {
+    static final class MutableClock extends Clock {
         Instant now = NOW;
 
         @Override
@@ -44,11 +44,11 @@ class BooksTest {
         }
     }
 
-    private static JsonFileStore file(Path dir, String name, Clock clock) {
+    static JsonFileStore file(Path dir, String name, Clock clock) {
         return new JsonFileStore(dir.resolve(name), new NioFileOps(), clock, 1);
     }
 
-    private static Supplier<String> ids() {
+    static Supplier<String> ids() {
         AtomicInteger n = new AtomicInteger();
         return () -> "id" + n.incrementAndGet();
     }
@@ -143,7 +143,7 @@ class BooksTest {
     }
 
     // -------------------------------------------------------------- history
-    private static HistoryEntry add(HistoryBook h, Instant at, ProviderType type, DeliveryStatus status) {
+    static HistoryEntry add(HistoryBook h, Instant at, ProviderType type, DeliveryStatus status) {
         return h.record(at, "Fixture", type, "+63•••••••567", 1, status);
     }
 
@@ -243,7 +243,7 @@ class BooksTest {
         h.start(true, 30);
         assertEquals(java.util.List.of("ok"), h.entries().stream().map(HistoryEntry::id).toList(), "only the sound one, once");
         assertEquals(DeliveryStatus.ACCEPTED, h.entries().get(0).status(), "the first record with an id wins");
-        assertEquals("", h.noticeProperty().get(), "one bad record is not a damaged file");
+        assertTrue(h.noticeProperty().get().startsWith("12 entries in h.json could not be used"), h.noticeProperty().get());
     }
 
     @Test
@@ -309,7 +309,7 @@ class BooksTest {
         assertEquals(3, h.entries().size(), "all of it is still visible in this session");
     }
 
-    private static java.util.List<String> saved(Path dir) throws IOException {
+    static java.util.List<String> saved(Path dir) throws IOException {
         var out = new java.util.ArrayList<String>();
         var root = com.google.gson.JsonParser.parseString(Files.readString(dir.resolve("h.json"))).getAsJsonObject();
         root.getAsJsonArray("entries").forEach(e -> out.add(e.getAsJsonObject().get("id").getAsString()));
