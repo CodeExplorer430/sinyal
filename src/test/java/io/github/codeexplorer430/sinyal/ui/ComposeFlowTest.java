@@ -136,6 +136,7 @@ class ComposeFlowTest {
             press(ui.node0("sendButton"), KeyCode.SPACE);
             assertTrue(ui.context.sendingProperty().get(), "this message could have been sent");
         });
+        assertTrue(FxSupport.waitFor(() -> !ui.context.sendingProperty().get()), "its result comes before the window goes");
     }
 
     @Test
