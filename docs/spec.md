@@ -238,14 +238,14 @@ The remaining optional items of the audit, and two changes the owner asked for w
 ### Data and providers
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| CODE-16 | P1 | Sinyal restricts the rights only of a data folder it created itself. The files are always owner-only | OPEN | |
-| CODE-18 | P1 | Loading an old history file adds all entries at once; Overview and History refresh once | OPEN | |
-| REQ-08 | P1 | Local files and provider replies are read as strict JSON: no comments, no single quotes, no unquoted names, no repeated key | OPEN | |
-| REQ-10 | P2 | The documents state the real rule for refused addresses and what a server version would need | OPEN | |
-| PROV-05, PROV-06 | P2 | Jasmin: a 403 names credentials, rate limit and balance as possible reasons; the form says that Jasmin takes 1 to 16 characters for username and password | OPEN | |
-| PROV-19 | P2 | Twilio: a refusal shows Twilio's own numeric code, never its text; the sender for test credentials is called a test sender | OPEN | |
-| REQ-14, TEST-13 | P1 | One table tests every provider with every class of failure reply; time limits and malformed answers have tests that fail when the rule is removed | OPEN | |
-| TEST-16 | P2 | No test depends on the speed of the machine: waits are for conditions, limits are generous | OPEN | |
+| CODE-16 | P1 | Sinyal restricts the rights only of a data folder it created itself. The files are always owner-only | PASS | `StorageTest`, `ErrorLogTest`. That no other user can read in the instant before the first byte is by design (files are created with owner-only rights), not by a test. Windows and macOS NOT VERIFIED |
+| CODE-18 | P1 | Loading an old history file adds all entries at once; Overview and History refresh once | PASS | `BooksTest` |
+| REQ-08 | P1 | Local files and provider replies are read as strict JSON: no comments, no single quotes, no unquoted names, no repeated key | PASS | `StrictJsonTest`, `StorageTest`, `OutcomeEvidenceTest` ([ADR 0003](adr/0003-json-gson-strict.md)) |
+| REQ-10 | P2 | The documents state the real rule for refused addresses and what a server version would need | PASS | By reading: `docs/risk.md` |
+| PROV-05, PROV-06 | P2 | Jasmin: a 403 names credentials, rate limit and balance as possible reasons; the form says that Jasmin takes 1 to 16 characters for username and password | PASS | `ProviderOptionsTest` |
+| PROV-19 | P2 | Twilio: a refusal shows Twilio's own numeric code, never its text; the sender for test credentials is called a test sender | PASS | `OutcomeEvidenceTest`, `ProviderOptionsTest`; real Twilio replies NOT VERIFIED |
+| REQ-14, TEST-13 | P1 | One table tests every provider with every class of failure reply; time limits and malformed answers have tests that fail when the rule is removed | PASS | `FailureTableTest` (4 providers, 19 cases each), `JdkHttpTransportTest`. The connect limit itself is checked by reading |
+| TEST-16 | P2 | No test depends on the speed of the machine: waits are for conditions, limits are generous | PASS | `FxSupport.settle`; whole suite passed under heavy load |
 
 ### Compose, templates and window
 | ID | Pri | Requirement | Status | Evidence |
@@ -261,21 +261,21 @@ The remaining optional items of the audit, and two changes the owner asked for w
 ### History and settings
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| CODE-13 | P1 | Choosing a simulated outcome keeps the simulator shown as the provider in use | OPEN | |
-| CODE-19 | P2 | Typing in the Gammu form does not read and hash the program again; every send still does | OPEN | |
-| TEST-12 | P1 | The answer "No" of every confirmation has a test that fails when the question is skipped | OPEN | |
-| UI-11 | P1 | History sorts by every column, "When" by time | OPEN | |
-| UI-15 (provider form) | P1 | A check or save that fails marks every wrong field, ties the reason to it and focuses the first | OPEN | |
-| UI-17 | P2 | Settings can open the data folder, copy its path, and delete leftover files after a question | OPEN | |
-| UI-22 | P2 | A result and selected history rows can be copied; history can be exported as CSV with masked numbers. "Write again" waits for contacts (phase 1) | OPEN | |
-| UI-24 | P2 | The motion choice says what it really follows. Following the system theme needs a newer JavaFX and stays open | OPEN | |
+| CODE-13 | P1 | Choosing a simulated outcome keeps the simulator shown as the provider in use | PASS | `ProvidersFlowTest` |
+| CODE-19 | P2 | Typing in the Gammu form does not read and hash the program again; every send still does | PASS | `GammuApprovalFlowTest` |
+| TEST-12 | P1 | The answer "No" of every confirmation has a test that fails when the question is skipped | PASS | `AnswerNoTest`, `ClosingFlowTest` |
+| UI-11 | P1 | History sorts by every column, "When" by time | PASS | `HistoryFlowTest` |
+| UI-15 (provider form) | P1 | A check or save that fails marks every wrong field, ties the reason to it and focuses the first | PASS | `ProviderFormErrorsTest`; a real screen reader NOT VERIFIED |
+| UI-17 | P2 | Settings can open the data folder, copy its path, and delete leftover files after a question | PASS | `LeftoverFilesTest`, `DataFolderFlowTest`; the real file manager NOT VERIFIED |
+| UI-22 | P2 | A result and selected history rows can be copied; history can be exported as CSV with masked numbers. "Write again" waits for contacts (phase 1) | PASS | `HistoryTextTest`, `HistoryFlowTest`; a real spreadsheet program NOT VERIFIED |
+| UI-24 | P2 | The motion choice says what it really follows. Following the system theme needs a newer JavaFX and stays open | PASS | `ConfigTest`; versions in [risk.md](risk.md), D-11 |
 
 ### Scripts, documents and GitHub
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
 | BUILD-02, REQ-16 | P2 | References to private evidence are marked as such; older decisions carry a line that names what replaced them | OPEN | |
 | BUILD-05 | P2 | The README starts with a picture, what Sinyal does, and one command per system | OPEN | |
-| BUILD-07 | P1 | Private vulnerability reporting is on | OPEN | |
+| BUILD-07 | P1 | Private vulnerability reporting is on | PASS | GitHub answered `{"enabled":true}` on 2026-12-26 |
 | BUILD-08 | P1 | The bug form warns before a number, a text or a credential is posted | OPEN | |
 | BUILD-12, BUILD-16 | P2 | Scripts that cannot work on a system say so at the start and name the right one | OPEN | |
 | BUILD-14 | P2 | The PowerShell scripts check Maven's version; the MSI carries license, description and a fixed upgrade code | OPEN | |

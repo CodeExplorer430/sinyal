@@ -14,7 +14,7 @@ Agreed with the owner on 2026-12-24 and 2026-12-25. The brief ruled most of this
 ## Fixed choices
 - Free and open-source parts first. Java 17 is the minimum, Java 25 is tested too.
 - SQLite on one computer. PostgreSQL **and** MySQL on the server, with HikariCP. SLF4J and Logback for logs.
-- **Retries and failover only when it is certain that nothing was sent.** After "unknown" Sinyal stops and asks.
+- **Retries and failover only when it is certain that nothing was sent.** After "Not confirmed" Sinyal stops and asks.
 - Registration is mandatory for the shared server only. Working alone and the simulator need no account.
 - A campaign is confirmed once; the approval covers exactly that text, list, provider and time.
 - Passwords may be kept only in the system's password store. Contacts are never given to an AI model.
