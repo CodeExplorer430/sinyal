@@ -1,6 +1,7 @@
 package io.github.codeexplorer430.sinyal.ui.components;
 
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -44,6 +45,19 @@ public final class Banner extends HBox {
         HBox.setHgrow(text, Priority.ALWAYS);
         getChildren().addAll(tone.icon(), text);
         set(titleText, bodyText);
+    }
+
+    /** Adds a button that copies title and text, so that they can be passed on. */
+    public Banner copyable() {
+        Button copy = new Button("Copy");
+        copy.setId("copyBannerButton");
+        copy.setMinWidth(USE_PREF_SIZE);
+        copy.setOnAction(e -> {
+            Copying.text((title.getText() + "\n" + body.getText()).strip());
+            copy.setText("Copied");
+        });
+        getChildren().add(copy);
+        return this;
     }
 
     public void set(String titleText, String bodyText) {

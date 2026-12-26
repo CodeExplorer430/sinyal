@@ -30,7 +30,6 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
-import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import javafx.beans.property.ObjectProperty;
@@ -81,7 +80,12 @@ public final class AppContext implements AutoCloseable {
     private final StringProperty settingsTab = new SimpleStringProperty("");
     private final ReadOnlyIntegerWrapper clockTicks = new ReadOnlyIntegerWrapper();
     private boolean loading = true;
-    private BiConsumer<Banner.Tone, String> toaster = (tone, message) -> { };
+    private Toaster toaster = (tone, message, actionLabel, action) -> { };
+
+    /** Shows a short message; without an action label it has no button. */
+    interface Toaster {
+        void show(Banner.Tone tone, String message, String actionLabel, Runnable action);
+    }
 
     /**
      * @param dataDir folder for settings, templates and history; null keeps everything in memory only
@@ -309,10 +313,18 @@ public final class AppContext implements AutoCloseable {
 
     /** The same for news that is not a success. */
     public void toast(Banner.Tone tone, String message) {
-        toaster.accept(tone, message);
+        toaster.show(tone, message, null, null);
     }
 
-    void setToaster(BiConsumer<Banner.Tone, String> toaster) {
+    /**
+     * A confirmation with one button, such as "Undo". It stays for at least ten seconds, and as long as the button has the focus.
+     * Pressing the button takes the message away and runs the action; the next message with a button replaces this one.
+     */
+    public void toast(String text, String actionLabel, Runnable action) {
+        toaster.show(Banner.Tone.OK, text, actionLabel, action);
+    }
+
+    void setToaster(Toaster toaster) {
         this.toaster = toaster;
     }
 
@@ -439,6 +451,16 @@ public final class AppContext implements AutoCloseable {
 
     public void setAllowListOpener(Runnable opener) {
         allowListOpener = opener;
+    }
+
+    /** The folder in use; empty when this window keeps everything in memory. */
+    public Optional<Path> dataFolder() {
+        return Optional.ofNullable(dataDir);
+    }
+
+    /** What a notice says about a file that is gone is out of date. */
+    public void forgetNoticesAbout(String fileName) {
+        notices.dismissNaming(fileName);
     }
 
     /** Where files are kept, or a plain statement that they are not. */

@@ -29,22 +29,21 @@ final class ProfileSummary extends VBox {
         getChildren().addAll(name, facts);
     }
 
-    void show(ProviderProfile profile, boolean dirty) {
-        boolean selected = profile.equals(context.profiles().selected());
+    /** @param approved what the form last found out about its Gammu command */
+    void show(ProviderProfile profile, boolean dirty, boolean approved) {
+        boolean selected = profile.id().equals(context.profiles().selected().id());
         name.setText(profile.alias() + (dirty ? "  • unsaved changes" : ""));
-        facts.setText(profile.type().displayName() + " • " + target(profile) + " • "
+        facts.setText(profile.type().displayName() + " • " + target(profile, approved) + " • "
                 + (profile.type().isSimulated() ? "never sends"
                         : context.liveMode().isArmedFor(profile) ? "live sending is ON" : "live sending is off")
                 + (selected ? " • in use" : " • not in use"));
         setAccessibleText("Selected profile: " + name.getText() + ". " + facts.getText());
     }
 
-    private String target(ProviderProfile profile) {
+    private String target(ProviderProfile profile, boolean approved) {
         return switch (profile.type()) {
             case SIMULATOR -> "no server";
-            case GAMMU -> context.secrets().processTrust().isApproved(profile.id(),
-                    profile.settings().getOrDefault("executable", ""), profile.settings().getOrDefault("config", ""))
-                    ? "local command, approved" : "local command, not approved";
+            case GAMMU -> approved ? "local command, approved" : "local command, not approved";
             case TWILIO -> "https://api.twilio.com";
             case VONAGE -> "https://rest.nexmo.com";
             case ANDROID_GATEWAY, JASMIN -> {

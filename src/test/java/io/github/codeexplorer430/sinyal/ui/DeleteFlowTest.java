@@ -163,29 +163,30 @@ class DeleteFlowTest {
     }
 
     @Test
-    void aHistoryEntryIsDeletedOnlyByTheActionButton() throws Exception {
+    void aDeletedHistoryEntryIsGoneAfterARestartAndAnUndoneOneIsNot() throws Exception {
         openEntry(1);
-        for (Consumer<DialogPane> no : List.of(CANCEL, ESCAPE, CLOSE)) {
-            press("deleteButton", no);
-            assertEquals(3, entries().size());
-        }
-        press("deleteButton", CONFIRM);
+        ui.click("deleteButton");
         assertEquals(List.of("entry 1", "entry 3"), entries());
         assertTrue(FxSupport.waitFor(() -> said("Entry deleted")));
+        ui.click("toastAction");
+        assertEquals(3, entries().size());
+        openEntry(2);
+        ui.click("deleteButton");
+        assertTrue(FxSupport.waitFor(() -> said("Entry deleted")));
         restart();
-        assertEquals(List.of("entry 1", "entry 3"), entries());
+        assertEquals(List.of("entry 2", "entry 3"), entries());
     }
 
     @Test
     void anEntryThatCouldNotBeDeletedOnDiskIsNotCalledDeletedUntilItIs() throws Exception {
         openEntry(1);
         block("history.json");
-        press("deleteButton", CONFIRM);
+        ui.click("deleteButton");
         assertTrue(FxSupport.waitFor(() -> notes("may come back")));
         assertFalse(FxSupport.onFx(() -> said("Entry deleted")));
         unblock("history.json");
         openEntry(0);
-        press("deleteButton", CONFIRM); // the next change writes everything
+        ui.click("deleteButton"); // the next change writes everything
         assertTrue(FxSupport.waitFor(() -> said("Entry deleted") && !notes("may come back")), "recovered, and the warning is gone");
         restart();
         assertEquals(List.of("entry 1"), entries());

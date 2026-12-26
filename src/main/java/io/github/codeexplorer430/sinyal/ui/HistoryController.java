@@ -2,29 +2,42 @@ package io.github.codeexplorer430.sinyal.ui;
 
 import io.github.codeexplorer430.sinyal.data.HistoryEntry;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.storage.NioFileOps;
+import io.github.codeexplorer430.sinyal.ui.components.Copying;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.StatusChip;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 
-/** History: minimized records with provider, result and date filters; delete one or clear all (confirmed). */
+/** History: minimized records with provider, result and date filters; copy, export, delete with Undo, or clear all (confirmed). */
 public final class HistoryController {
 
     private static final String ALL = "All";
@@ -42,6 +55,8 @@ public final class HistoryController {
     private static final double ALL_COLUMNS = 118 + 100 + 118 + 46 + 290 + 20;
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MMM d HH:mm");
 
+    private static final KeyCombination COPY = new KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN);
+
     private final AppContext context;
     private FilteredList<HistoryEntry> filtered;
     /** Too narrow for five columns: Provider and Parts move to the line below, so number and result need no scrolling. */
@@ -58,6 +73,8 @@ public final class HistoryController {
     @FXML private TableView<HistoryEntry> table;
     @FXML private Label count;
     @FXML private Label actionHint;
+    @FXML private Button copyButton;
+    @FXML private Button exportButton;
     @FXML private Button deleteButton;
     @FXML private Button clearButton;
 
@@ -72,7 +89,16 @@ public final class HistoryController {
         dateLabel.setLabelFor(dateFilter);
         columns();
         filtered = new FilteredList<>(context.history().entries());
-        table.setItems(filtered);
+        SortedList<HistoryEntry> sorted = new SortedList<>(filtered); // without a chosen column: as in history, newest first
+        sorted.comparatorProperty().bind(table.comparatorProperty());
+        table.setItems(sorted);
+        table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        table.setOnKeyPressed(e -> {
+            if (COPY.match(e)) {
+                copySelected();
+                e.consume();
+            }
+        });
         Button compose = new Button("Compose a message");
         compose.setOnAction(e -> context.destinationProperty().set(Destination.COMPOSE));
         table.setPlaceholder(new EmptyState(Icons.HISTORY, "Nothing in history",
@@ -90,7 +116,7 @@ public final class HistoryController {
                 statusFilter.getItems().add(s.label());
             }
         }
-        for (ComboBox<?> box : java.util.List.of(providerFilter, statusFilter, dateFilter)) {
+        for (ComboBox<?> box : List.of(providerFilter, statusFilter, dateFilter)) {
             box.getSelectionModel().selectFirst();
             box.valueProperty().addListener((o, a, b) -> applyFilters());
         }
@@ -99,16 +125,21 @@ public final class HistoryController {
             applyFilters();
         });
         refreshProviders();
-        deleteButton.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        for (Button b : List.of(copyButton, deleteButton)) {
+            b.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        }
+        exportButton.disableProperty().bind(javafx.beans.binding.Bindings.isEmpty(filtered));
         clearButton.disableProperty().bind(javafx.beans.binding.Bindings.isEmpty(context.history().entries()));
         actionHint.textProperty().bind(javafx.beans.binding.Bindings.createStringBinding(
                 () -> context.history().entries().isEmpty()
                         ? "No entries yet. Simulating or sending a message adds one."
                         : table.getSelectionModel().getSelectedItem() == null
-                                ? narrow.get() ? "Select a row for its provider and parts, or to delete it."
-                                        : "Select a row to delete just that entry."
-                                : details(table.getSelectionModel().getSelectedItem()), // a long name is cut in the table
-                context.history().entries(), table.getSelectionModel().selectedItemProperty(), narrow));
+                                ? narrow.get() ? "Select a row for its provider and parts, or several to copy or delete them."
+                                        : "Select a row, or several, to copy or delete them."
+                                : selected().size() > 1 ? selected().size() + " entries selected."
+                                        : details(table.getSelectionModel().getSelectedItem()), // a long name is cut in the table
+                context.history().entries(), table.getSelectionModel().selectedItemProperty(),
+                table.getSelectionModel().getSelectedItems(), narrow));
         actionHint.managedProperty().bind(actionHint.textProperty().isNotEmpty());
         actionHint.visibleProperty().bind(actionHint.managedProperty());
         context.clockTicksProperty().addListener((o, a, b) -> dropAged());
@@ -138,8 +169,15 @@ public final class HistoryController {
     }
 
     private void columns() {
-        TableColumn<HistoryEntry, String> when = new TableColumn<>("When");
-        when.setCellValueFactory(c -> new ReadOnlyStringWrapper(when(c.getValue().at(), context.clock())));
+        TableColumn<HistoryEntry, Instant> when = new TableColumn<>("When");
+        when.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().at()));
+        when.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Instant at, boolean empty) {
+                super.updateItem(at, empty);
+                setText(empty || at == null ? null : when(at, context.clock()));
+            }
+        });
         when.setPrefWidth(118);
         when.setMinWidth(118);
         TableColumn<HistoryEntry, String> provider = new TableColumn<>("Provider");
@@ -150,12 +188,13 @@ public final class HistoryController {
         to.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().maskedRecipient()));
         to.setPrefWidth(118);
         to.setMinWidth(118);
-        TableColumn<HistoryEntry, String> parts = new TableColumn<>("Parts");
-        parts.setCellValueFactory(c -> new ReadOnlyStringWrapper(String.valueOf(c.getValue().segments())));
+        TableColumn<HistoryEntry, Integer> parts = new TableColumn<>("Parts");
+        parts.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().segments()));
         parts.setPrefWidth(60);
         parts.setMinWidth(46);
         TableColumn<HistoryEntry, HistoryEntry> result = new TableColumn<>("Result");
         result.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue()));
+        result.setComparator(Comparator.comparing(e -> StatusChip.text(e.status(), e.simulated())));
         result.setPrefWidth(290);
         result.setMinWidth(290); // "Simulated: accepted by provider" chip plus its padding
         result.setCellFactory(col -> new TableCell<>() {
@@ -211,9 +250,14 @@ public final class HistoryController {
     private void dropAged() {
         if (dates.get(dateFilter.getValue()) != null
                 && context.history().entries().stream().filter(chosen()).count() != filtered.size()) {
-            HistoryEntry selected = table.getSelectionModel().getSelectedItem();
+            Set<HistoryEntry> selected = new HashSet<>(selected());
             applyFilters();
-            table.getSelectionModel().select(selected != null && filtered.contains(selected) ? selected : null);
+            table.getSelectionModel().clearSelection();
+            for (int i = 0; i < table.getItems().size(); i++) {
+                if (selected.contains(table.getItems().get(i))) {
+                    table.getSelectionModel().select(i);
+                }
+            }
         }
     }
 
@@ -231,13 +275,50 @@ public final class HistoryController {
                 && (window == null || e.at().isAfter(context.clock().instant().minus(window)));
     }
 
+    /** The chosen rows, in the order of the table. */
+    private List<HistoryEntry> selected() {
+        return table.getItems().stream().filter(new HashSet<>(table.getSelectionModel().getSelectedItems())::contains).toList();
+    }
+
+    private static String entries(int count) {
+        return count + (count == 1 ? " entry" : " entries");
+    }
+
+    @FXML
+    private void copySelected() {
+        List<HistoryEntry> chosen = selected();
+        if (!chosen.isEmpty()) {
+            Copying.text(HistoryText.tabbed(chosen, context.clock().getZone()));
+            context.toast(entries(chosen.size()) + " copied");
+        }
+    }
+
+    @FXML
+    private void exportCsv() {
+        List<HistoryEntry> shown = List.copyOf(table.getItems());
+        context.dialogs().saveFile(exportButton, "Export the entries shown", "sinyal-history.csv").ifPresent(target -> {
+            try { // shortcut: on this thread, at most 1000 short lines; use a Task if a slow network folder ever matters
+                new NioFileOps().writeAtomically(target, HistoryText.csv(shown, context.clock().getZone()).getBytes(StandardCharsets.UTF_8));
+                context.toast(entries(shown.size()) + " exported");
+            } catch (IOException e) {
+                context.dialogs().inform(exportButton, "The file could not be written",
+                        "Nothing was exported, and a file that was there before is unchanged. Try another folder or name.");
+            }
+        });
+    }
+
     @FXML
     private void deleteSelected() {
-        HistoryEntry selected = table.getSelectionModel().getSelectedItem();
-        if (selected != null && context.dialogs().confirm(deleteButton, "Delete this entry?",
-                "The entry for " + selected.maskedRecipient() + " is removed from history.", "Delete entry")) {
-            context.history().delete(selected.id(), () -> context.toast("Entry deleted"));
-        }
+        List<HistoryEntry> chosen = selected();
+        table.getSelectionModel().clearSelection(); // or a neighbour would be chosen, one key press from going too
+        table.requestFocus();
+        context.history().delete(chosen.stream().map(HistoryEntry::id).toList(), undo -> context.toast(
+                chosen.size() == 1 ? "Entry deleted" : entries(chosen.size()) + " deleted", "Undo", () -> {
+                    undo.run();
+                    long back = chosen.stream().filter(context.history().entries()::contains).count();
+                    context.toast(back == 1 ? "Entry restored" : entries((int) back) + " restored");
+                    table.requestFocus(); // the button that had it is gone
+                }));
     }
 
     @FXML
@@ -247,7 +328,7 @@ public final class HistoryController {
                 "Every history entry is removed" + (context.history().isPersistent() ? " from this device" : "")
                         + "." + context.history().hiddenEntriesWarning() + " This cannot be undone."
                         + (leftover ? "\n\nAn older history.json stays in the data folder, because saving is off. "
-                                + "Delete it by hand if you do not want to keep it." : ""), "Clear history")) {
+                                + "Settings, Privacy, \"Delete leftover files\" deletes it." : ""), "Clear history")) {
             context.history().clear(() -> context.toast(leftover ? "This session's history cleared" : "History cleared"));
         }
     }

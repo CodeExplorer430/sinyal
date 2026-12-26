@@ -177,4 +177,18 @@ class ProvidersFlowTest {
         TextField field = ui.node("field-accountSid");
         assertEquals("AC" + "b".repeat(32), FxSupport.onFx(field::getText));
     }
+
+    /** CODE-13: choosing an outcome replaces the simulator's profile, and it stays the one in use. */
+    @Test
+    void theSimulatorStaysInUseAfterChoosingAnOutcome() throws Exception {
+        ListView<ProviderProfile> list = ui.node("profileList");
+        FxSupport.runFx(() -> list.getSelectionModel().select(0));
+        javafx.scene.control.ComboBox<io.github.codeexplorer430.sinyal.provider.SimulatorScenario> outcome = ui.node("scenarioCombo");
+        FxSupport.runFx(() -> outcome.setValue(io.github.codeexplorer430.sinyal.provider.SimulatorScenario.TIMEOUT));
+        javafx.scene.control.Button use = ui.node("useProfileButton");
+        assertEquals("In use", use.getText());
+        assertTrue(use.isDisabled());
+        javafx.scene.control.Label facts = ui.node("summaryFacts");
+        assertTrue(facts.getText().endsWith("• in use"), facts.getText());
+    }
 }

@@ -1,5 +1,6 @@
 package io.github.codeexplorer430.sinyal.config;
 
+import io.github.codeexplorer430.sinyal.provider.FieldProblem;
 import io.github.codeexplorer430.sinyal.provider.ProfileCheck;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
@@ -76,14 +77,26 @@ public final class ProfileDraft {
     }
 
     /** Local checks only: shapes, required fields and, once saved, trust and approval. No network, no credential test. */
-    public List<String> validate(ProfileBook book, SecretStore store) {
-        List<String> problems = new ArrayList<>();
-        String aliasProblem = book.checkAlias(alias, base.id());
-        if (aliasProblem != null) {
-            problems.add(aliasProblem);
-        }
+    public List<FieldProblem> validate(ProfileBook book, SecretStore store) {
+        List<FieldProblem> problems = nameProblems(book);
         problems.addAll(isDirty() ? ProfileCheck.incomplete(base, normalized(), store, secrets::containsKey)
-                : ProfileCheck.problems(base, store));
+                : ProfileCheck.fieldProblems(base, store));
+        return problems;
+    }
+
+    /** What {@link #save} refuses: the name and the shape of the values. Credentials may still be missing. */
+    public List<FieldProblem> refusals(ProfileBook book) {
+        List<FieldProblem> problems = nameProblems(book);
+        problems.addAll(ProviderSchema.problems(base.type(), normalized()));
+        return problems;
+    }
+
+    private List<FieldProblem> nameProblems(ProfileBook book) {
+        List<FieldProblem> problems = new ArrayList<>();
+        String problem = book.checkAlias(alias, base.id());
+        if (problem != null) {
+            problems.add(new FieldProblem(FieldProblem.NAME, problem));
+        }
         return problems;
     }
 
@@ -92,13 +105,9 @@ public final class ProfileDraft {
         if (book.revision() != baseRevision && !book.find(base.id()).map(p -> p.equals(base)).orElse(false)) {
             throw new StaleDraftException();
         }
-        String aliasProblem = book.checkAlias(alias, base.id());
-        if (aliasProblem != null) {
-            throw new IllegalArgumentException(aliasProblem);
-        }
-        List<String> shape = ProviderSchema.validate(base.type(), normalized());
-        if (!shape.isEmpty()) {
-            throw new IllegalArgumentException(shape.get(0));
+        List<FieldProblem> refusals = refusals(book);
+        if (!refusals.isEmpty()) {
+            throw new IllegalArgumentException(refusals.get(0).text());
         }
         ProviderProfile updated = new ProviderProfile(base.id(), alias.strip(), base.type(), normalized());
         book.replace(updated);
