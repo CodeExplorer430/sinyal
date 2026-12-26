@@ -148,6 +148,21 @@ public final class TemplateBook {
         return persisted(removed, onDeleted);
     }
 
+    /**
+     * Takes back a deletion: the same template with its id, at the place it had or as near as the list allows.
+     *
+     * @param onSaved as in {@link #add(String, String, Runnable)}
+     */
+    public ValidationResult<Template> putBack(Template deleted, int index, Runnable onSaved) {
+        String problem = items.size() >= MAX_TEMPLATES ? "You can keep up to " + MAX_TEMPLATES + " templates."
+                : checkName(deleted.name(), null);
+        if (problem != null) {
+            return ValidationResult.fail(problem);
+        }
+        items.add(Math.min(index, items.size()), deleted);
+        return persisted(deleted, onSaved);
+    }
+
     public Optional<Template> find(String id) {
         return items.stream().filter(t -> t.id().equals(id)).findFirst();
     }

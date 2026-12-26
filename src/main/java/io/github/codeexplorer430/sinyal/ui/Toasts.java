@@ -14,6 +14,11 @@ import javafx.util.Duration;
 /** The short messages at the bottom right. At most one of them has a button, and it is always the newest offer. */
 final class Toasts {
 
+    /** Shows a short message; without an action label it has no button. */
+    interface Toaster {
+        void show(Banner.Tone tone, String message, String actionLabel, Runnable action);
+    }
+
     private final Pane layer;
     private final Motion motion;
     private Node offer;

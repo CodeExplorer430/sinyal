@@ -25,6 +25,8 @@ import javafx.beans.property.SimpleIntegerProperty;
  */
 public final class LiveMode {
 
+    /** How many numbers can be allowed at a time. */
+    public static final int MAX_DESTINATIONS = DestinationAllowList.MAX;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final ReadOnlyStringWrapper armed = new ReadOnlyStringWrapper("");

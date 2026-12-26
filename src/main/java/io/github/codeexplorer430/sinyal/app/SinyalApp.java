@@ -37,9 +37,8 @@ public final class SinyalApp extends Application {
         stage.setTitle("Sinyal — JavaFX SMS Client");
         stage.getIcons().add(new javafx.scene.image.Image(
                 SinyalApp.class.getResourceAsStream("/io/github/codeexplorer430/sinyal/icons/sinyal-icon-256.png")));
-        stage.setMinWidth(800);
-        stage.setMinHeight(600);
         stage.setScene(scene);
+        WindowPlacement.restore(stage, context.prefs());
         stage.setOnCloseRequest(e -> {
             if (!context.readyToClose(scene.getRoot())) {
                 e.consume();
@@ -52,6 +51,7 @@ public final class SinyalApp extends Application {
     @Override
     public void stop() {
         if (context != null) {
+            context.saveWindow();
             context.close();
         }
     }

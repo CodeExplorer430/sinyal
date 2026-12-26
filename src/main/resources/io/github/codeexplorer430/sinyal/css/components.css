@@ -76,7 +76,6 @@
   -fx-background-color: -sy-surface; -fx-background-radius: 12; -fx-border-color: -sy-line;
   -fx-border-radius: 12; -fx-padding: 18; -fx-spacing: 10;
 }
-.panel.flush { -fx-padding: 0; -fx-spacing: 0; }
 .divider { -fx-background-color: -sy-line; -fx-min-height: 1; -fx-pref-height: 1; -fx-max-height: 1; }
 
 /* ---- mode band (compose, overview) ---- */
@@ -90,7 +89,7 @@
 .mode-band.live .hyperlink:focused { -fx-border-color: -sy-on-live; }
 
 /* ---- fields ---- */
-.text-field, .text-area, .combo-box-base, .spinner .text-field {
+.text-field, .text-area, .combo-box-base {
   -fx-background-color: -sy-surface; -fx-text-fill: -sy-text; -fx-prompt-text-fill: -sy-muted;
   -fx-border-color: -sy-line-strong; -fx-border-radius: 8; -fx-background-radius: 8;
   -fx-highlight-fill: -sy-accent; -fx-highlight-text-fill: -sy-on-accent;

@@ -61,7 +61,7 @@ public final class AppContext implements AutoCloseable {
     private final HistoryBook history;
     private final SettingsRepository settingsRepo;
     private final Motion motion = new Motion(prefs);
-    private final ThemeManager theme = new ThemeManager(prefs, motion);
+    private final ThemeManager theme = new ThemeManager(prefs);
     private final Dialogs dialogs;
     private final Path dataDir;
     private final OrderedWriter writer;
@@ -80,12 +80,7 @@ public final class AppContext implements AutoCloseable {
     private final StringProperty settingsTab = new SimpleStringProperty("");
     private final ReadOnlyIntegerWrapper clockTicks = new ReadOnlyIntegerWrapper();
     private boolean loading = true;
-    private Toaster toaster = (tone, message, actionLabel, action) -> { };
-
-    /** Shows a short message; without an action label it has no button. */
-    interface Toaster {
-        void show(Banner.Tone tone, String message, String actionLabel, Runnable action);
-    }
+    private Toasts.Toaster toaster = (tone, message, actionLabel, action) -> { };
 
     /**
      * @param dataDir folder for settings, templates and history; null keeps everything in memory only
@@ -116,7 +111,7 @@ public final class AppContext implements AutoCloseable {
                     NioFileOps ops = new NioFileOps();
                     writer = new OrderedWriter(AppContext::onFxThread, () -> {
                         errors.closeLog();
-                        release(lock);
+                        lock.release();
                     });
                     settingsFile = new JsonFileStore(dataDir.resolve("settings.json"), ops, clock, SCHEMA, writer);
                     templatesFile = new JsonFileStore(dataDir.resolve("templates.json"), ops, clock, SCHEMA, writer);
@@ -162,14 +157,6 @@ public final class AppContext implements AutoCloseable {
         context.notices.set("Simulation-only build", "Made with " + build.lane() + " dependencies. It cannot send real messages, and it "
                 + "keeps its own data folder.");
         return context;
-    }
-
-    private static void release(DataDirLock lock) {
-        try {
-            lock.close();
-        } catch (IOException e) {
-            // the OS drops the lock when the process ends
-        }
     }
 
     /** Age limits and dates also move while Sinyal stays open. A Timer, not a Timeline: that would keep the renderer awake. */
@@ -274,7 +261,16 @@ public final class AppContext implements AutoCloseable {
 
     /** For a change that was written, or that this window can only keep in memory. */
     void toastSaved(String message) {
-        toast(writer == null ? message + " for this session only" : message);
+        toast(sessionNote(message));
+    }
+
+    /** The same with a button, see {@link #toast(String, String, Runnable)}. */
+    void toastSaved(String message, String actionLabel, Runnable action) {
+        toast(sessionNote(message), actionLabel, action);
+    }
+
+    private String sessionNote(String message) {
+        return writer == null ? message + " for this session only" : message;
     }
 
     private void persistSettings() {
@@ -284,6 +280,16 @@ public final class AppContext implements AutoCloseable {
         if (settingsRepo == null) {
             closing.changedInMemory("settings");
         } else {
+            settingsRepo.saveLater(prefs, profiles);
+        }
+    }
+
+    /**
+     * Writes where the window was, when Sinyal ends. Not in a window that saves nothing, and not while the settings have a notice:
+     * nobody asked for this write, and it could remove from the file what the notice is about.
+     */
+    public void saveWindow() {
+        if (settingsRepo != null && settingsRepo.notice().isEmpty()) {
             settingsRepo.saveLater(prefs, profiles);
         }
     }
@@ -321,10 +327,14 @@ public final class AppContext implements AutoCloseable {
      * Pressing the button takes the message away and runs the action; the next message with a button replaces this one.
      */
     public void toast(String text, String actionLabel, Runnable action) {
-        toaster.show(Banner.Tone.OK, text, actionLabel, action);
+        toast(Banner.Tone.OK, text, actionLabel, action);
     }
 
-    void setToaster(Toaster toaster) {
+    void toast(Banner.Tone tone, String text, String actionLabel, Runnable action) {
+        toaster.show(tone, text, actionLabel, action);
+    }
+
+    void setToaster(Toasts.Toaster toaster) {
         this.toaster = toaster;
     }
 

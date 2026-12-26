@@ -55,6 +55,30 @@ class AppPersistenceTest {
         assertTrue(Files.readString(data.resolve("settings.json")).contains("DARK"));
     }
 
+    /** UI-21: a write that nobody asked for must not remove what a notice is about, and a second window writes nothing. */
+    @Test
+    void theWindowPlaceIsWrittenOnlyWhereNothingCanBeLost() throws Exception {
+        Path settings = data.resolve("settings.json");
+        String odd = "{\"schema\":1,\"history\":{\"persist\":false,\"retentionDays\":\"many\"}}";
+        Files.writeString(settings, odd);
+        try (UiFixture ui = new UiFixture(data)) {
+            FxSupport.runFx(() -> ui.context.prefs().menuCollapsedProperty().set(true));
+            FxSupport.runFx(ui.context::saveWindow);
+        }
+        assertEquals(odd, Files.readString(settings), "the notice about the age limit comes again");
+        try (UiFixture ui = new UiFixture(data); UiFixture second = new UiFixture(data)) {
+            FxSupport.runFx(() -> {
+                second.context.prefs().menuCollapsedProperty().set(true);
+                second.context.saveWindow();
+                assertTrue(second.context.readyToClose(new javafx.scene.control.Label()));
+                assertEquals(java.util.List.of(), second.dialogs.asked, "the window is not worth a question");
+                ui.context.notices().dismiss("Settings");
+                ui.context.saveWindow();
+            });
+        }
+        assertTrue(Files.readString(settings).replaceAll("\\s", "").contains("\"window\":{\"menuCollapsed\":false}"), Files.readString(settings));
+    }
+
     /** SIN-11: retention applies while the window stays open, not only at the next start. */
     @Test
     void oldEntriesExpireWithoutAnyActivity() throws Exception {

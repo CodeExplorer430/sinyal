@@ -20,8 +20,6 @@ import io.github.codeexplorer430.sinyal.ui.components.TemplatePicker;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.fxml.FXML;
@@ -46,6 +44,8 @@ public final class ComposeController {
     private final SegmentRuler ruler = new SegmentRuler();
     private final StatusLadder ladder = new StatusLadder();
     private TemplatePicker picker;
+    private FieldProblem recipientProblem;
+    private FieldProblem bodyProblem;
     /** A result arrived while another page was open. */
     private boolean unseen;
     /** The draft as it was sent or simulated, while that is running or worked. Closing asks about any other text. */
@@ -102,8 +102,8 @@ public final class ComposeController {
         var parts = ((VBox) modeBand.getParent()).getChildren();
         parts.add(parts.indexOf(modeBand) + 1, new LastUsedOffer(context));
         buildFacts();
-        picker = new TemplatePicker(context.templates());
-        picker.onChoose(this::insertTemplate);
+        picker = new TemplatePicker(context.templates(), this::insertTemplate,
+                () -> context.destinationProperty().set(Destination.TEMPLATES));
         var selected = context.profiles().selectedProperty();
         selected.addListener((o, a, b) -> {
             outcomeHost.getChildren().clear(); // an outcome belongs to the provider that produced it
@@ -115,8 +115,8 @@ public final class ComposeController {
         for (StringProperty edited : List.of(context.recipientProperty(), context.bodyProperty())) {
             edited.addListener((o, a, b) -> {
                 refreshDraft();
-                if (recipientError.isVisible() || bodyError.isVisible()) {
-                    check(recipientError.isVisible(), bodyError.isVisible());
+                if (recipientProblem.isShown() || bodyProblem.isShown()) {
+                    check(recipientProblem.isShown(), bodyProblem.isShown());
                 }
             });
         }
@@ -135,9 +135,12 @@ public final class ComposeController {
         allowLink.managedProperty().bind(allowLink.visibleProperty());
         allowLink.accessibleTextProperty().bind(blocked.concat(" Open allowed destinations."));
         clearButton.disableProperty().bind(context.sendingProperty());
-        templateButton.disableProperty().bind(Bindings.isEmpty(context.templates().items()));
         recipientField.setAccessibleHelp("One phone number, for example 09171234567 or +639171234567.");
         bodyArea.setAccessibleHelp("Up to 160 characters. Press Tab to leave the field.");
+        recipientProblem = new FieldProblem(recipientField, recipientError);
+        bodyProblem = new FieldProblem(bodyArea, bodyError);
+        // For the start of the program; when the page is opened later, the shell moves the focus on to the page itself.
+        recipientField.sceneProperty().addListener((o, a, scene) -> recipientField.requestFocus());
         context.setUnsavedEdits("compose", () -> bodyArea.getText().isBlank() || bodyArea.getText().equals(EXAMPLE)
                 || draft().equals(handedOver) ? "" : "a message that was not sent");
         refreshMode();
@@ -268,7 +271,7 @@ public final class ComposeController {
     private void send() {
         outcomeHost.getChildren().clear();
         if (!check(true, true)) {
-            (recipientError.isVisible() ? recipientField : bodyArea).requestFocus();
+            (recipientProblem.isShown() ? recipientProblem : bodyProblem).focus();
             return;
         }
         ValidationResult<PhoneNumber> number = PhoneNumber.parse(recipientField.getText());
@@ -300,14 +303,14 @@ public final class ComposeController {
         List<String> problems = new ArrayList<>();
         if (recipient) {
             ValidationResult<PhoneNumber> number = PhoneNumber.parse(recipientField.getText());
-            fieldError(recipientField, recipientError, number.error());
+            recipientProblem.set(number.error());
             if (!number.isValid()) {
                 problems.add("Recipient: " + number.error());
             }
         }
         if (body) {
             ValidationResult<String> text = MessageBody.validate(bodyArea.getText());
-            fieldError(bodyArea, bodyError, text.error());
+            bodyProblem.set(text.error());
             if (!text.isValid()) {
                 problems.add("Message: " + text.error());
             }
@@ -416,8 +419,8 @@ public final class ComposeController {
         recipientField.clear();
         bodyArea.clear();
         showProblems(List.of());
-        fieldError(recipientField, recipientError, null);
-        fieldError(bodyArea, bodyError, null);
+        recipientProblem.set(null);
+        bodyProblem.set(null);
         outcomeHost.getChildren().clear();
         recipientField.requestFocus();
     }
@@ -460,16 +463,6 @@ public final class ComposeController {
             Banner banner = new Banner(Banner.Tone.DANGER, "Fix this before sending", String.join("\n", problems));
             banner.setId("errorBanner");
             errorBox.getChildren().add(banner);
-        }
-    }
-
-    private static void fieldError(javafx.scene.control.Control field, Label label, String error) {
-        field.getStyleClass().remove("invalid");
-        label.setVisible(error != null);
-        label.setManaged(error != null);
-        label.setText(Objects.requireNonNullElse(error, ""));
-        if (error != null) {
-            field.getStyleClass().add("invalid");
         }
     }
 }

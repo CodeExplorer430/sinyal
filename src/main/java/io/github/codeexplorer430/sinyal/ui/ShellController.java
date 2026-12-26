@@ -44,7 +44,6 @@ public final class ShellController {
     private final Map<Destination, ToggleButton> buttons = new EnumMap<>(Destination.class);
     private final ToggleGroup group = new ToggleGroup();
     private final DoubleProperty railWidth = new SimpleDoubleProperty(WIDE);
-    private boolean manualCollapse;
     private boolean narrowWindow;
     private Label brandName;
     private StackPane modeBox;
@@ -161,7 +160,7 @@ public final class ShellController {
     }
 
     private void toggleCollapse() {
-        manualCollapse = !manualCollapse;
+        context.prefs().menuCollapsedProperty().set(!context.prefs().menuCollapsedProperty().get());
         updateRail();
     }
 
@@ -175,6 +174,7 @@ public final class ShellController {
     }
 
     private void updateRail(boolean animate) {
+        boolean manualCollapse = context.prefs().menuCollapsedProperty().get();
         boolean collapsed = manualCollapse || narrowWindow;
         double target = collapsed ? NARROW : context.prefs().largeTextProperty().get() ? WIDE_LARGE_TEXT : WIDE;
         if (animate) {

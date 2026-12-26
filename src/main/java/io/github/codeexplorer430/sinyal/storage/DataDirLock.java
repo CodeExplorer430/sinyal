@@ -44,4 +44,13 @@ public final class DataDirLock implements AutoCloseable {
         lock.release();
         channel.close();
     }
+
+    /** For the end of the program: if it fails, the system drops the lock with the process. */
+    public void release() {
+        try {
+            close();
+        } catch (IOException e) {
+            // see above
+        }
+    }
 }

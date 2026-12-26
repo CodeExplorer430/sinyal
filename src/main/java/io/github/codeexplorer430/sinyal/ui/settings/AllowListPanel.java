@@ -2,7 +2,7 @@ package io.github.codeexplorer430.sinyal.ui.settings;
 
 import io.github.codeexplorer430.sinyal.domain.PhoneNumber;
 import io.github.codeexplorer430.sinyal.domain.ValidationResult;
-import io.github.codeexplorer430.sinyal.provider.DestinationLimits;
+import io.github.codeexplorer430.sinyal.provider.LiveMode;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.ui.AppContext;
 import javafx.collections.FXCollections;
@@ -114,7 +114,7 @@ final class AllowListPanel extends VBox {
             return;
         }
         if (!context.liveMode().allowDestination(active(), parsed.value().e164())) {
-            showError("The list is full (" + DestinationLimits.ALLOW_LIST_MAX + " numbers). Remove one first.");
+            showError("The list is full (" + LiveMode.MAX_DESTINATIONS + " numbers). Remove one first.");
             return;
         }
         showError(null);

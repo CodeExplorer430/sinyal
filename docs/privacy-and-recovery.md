@@ -3,7 +3,7 @@
 ## What is stored, where
 | Data | Default | If you opt in | Never |
 |---|---|---|---|
-| Settings (theme, motion, text size, history settings, profiles without secrets, and the internal id of the provider a send was last started with) | user data folder, `settings.json` | | secrets, live mode, which provider is selected |
+| Settings (theme, motion, text size, history settings, profiles without secrets, size and position of the window, whether it fills the screen and whether the menu is collapsed, and the internal id of the provider a send was last started with) | user data folder, `settings.json` | | secrets, live mode, which provider is selected |
 | Templates | `templates.json`, plain text (do not put secrets in them) | | |
 | History | memory only, gone when Sinyal closes | `history.json`: an internal id, the time, provider name and type, **masked** number, number of parts, result and, if it was not confirmed, why (a short code), for 1-365 days then deleted, also while Sinyal stays open. Only sends made **after** you turn it on; earlier ones of the session are not added | full number, message text, credentials, raw provider replies |
 | Unexpected errors | `error.log`, `error.1.log` and `error.2.log` in the user data folder, about 256 KB each, readable only by you: the time, the name of the thread, a fixed word, the class names of the errors and the places in the program | | the text of any error message, numbers, message text, provider names, addresses, credentials; nothing is sent anywhere |
@@ -17,6 +17,8 @@ No accounts, no usage tracking, no sync. The Overview page counts your own histo
 
 Each saved entry holds exactly those facts. The internal id is random and only tells entries apart; the type says which kind of provider it was, for example Twilio or the simulator.
 
+A template is deleted without a question, also in the file. "Undo" in the message about it writes the same template again; after that message only a copy of the file helps.
+
 You can delete one or several history entries (no question, but "Undo" for a few seconds), clear all (with confirmation), or switch persistence off (which deletes the file; this session's entries stay on screen until you close Sinyal and are not saved if you turn it on again). If a `history.json` is found while saving is off, Sinyal says so and leaves it alone. Turning saving on uses it again and deletes entries older than the limit in use; the notice names that limit. Clearing with saving off names such a file too. Choosing a shorter age limit first says how many saved entries that deletes and asks; later, entries that reach the limit go without a question. "Undo" puts entries back where they were, except those that have reached the limit since. An entry that was never saved is not saved by it either, nor is one whose saved history you deleted in the meantime. "Deleted" appears once the file on disk is changed; if that fails, a notice says so and Sinyal tries again.
 
 **Copies you make are yours to look after.** "Copy" on a result and "Copy selected" in History put text on the clipboard, which other programs can read and which some systems keep or share between devices. "Export CSV…" writes what the filters show to a file you choose. Both hold the time, provider name, masked number, parts, result and the short reason code of a send that was not confirmed, never the full number or the message text. Sinyal does not track either: clearing history, the age limit and "Delete leftover files" do not touch them. In both, the masked number stands without its "+", and a text that a spreadsheet could take for a formula starts with an apostrophe.
@@ -24,6 +26,8 @@ You can delete one or several history entries (no question, but "Undo" for a few
 "Open data folder" (Settings, Privacy) asks the file manager of your system to show the folder. "Copy path" copies where it is. "Delete leftover files…" lists the copies of damaged files, and a `history.json` from before while saving is off, and deletes them after one question. It takes nothing else and follows no links.
 
 The id of the provider last used is there so that Compose can offer that provider after a start. Sinyal still starts in the simulator, and accepting the offer only selects the provider. Choosing a provider without sending saves nothing about it. Removing the provider or "Reset appearance and providers" deletes the id.
+
+The window's place and the state of the menu are written once, when Sinyal ends. They are not written while there is a notice about the settings, so that this write cannot remove what the notice is about, and never by a window that saves nothing. At the start Sinyal checks them against the screens there are: if the title bar could not be reached, the window opens in its normal size in the middle. Numbers that no window can have are ignored without a notice. "Reset appearance and providers" leaves them as they are.
 
 "Reset appearance and providers" (Settings, General) leaves history, its settings and templates alone. "Forget credentials" (Settings, Privacy) wipes typed credentials, saved or not, but cannot unset an environment variable. Java may keep copies of text in memory for a while, so no complete erasure is promised.
 

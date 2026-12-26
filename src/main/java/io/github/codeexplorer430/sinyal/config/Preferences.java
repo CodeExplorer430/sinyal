@@ -19,6 +19,8 @@ public final class Preferences {
     private final BooleanProperty persistHistory = new SimpleBooleanProperty(false);
     private final IntegerProperty retentionDays = new SimpleIntegerProperty(DEFAULT_RETENTION_DAYS);
     private final BooleanProperty largeText = new SimpleBooleanProperty(false);
+    private final ObjectProperty<WindowState> window = new SimpleObjectProperty<>();
+    private final BooleanProperty menuCollapsed = new SimpleBooleanProperty(false);
 
     public ObjectProperty<Theme> themeProperty() {
         return theme;
@@ -39,6 +41,15 @@ public final class Preferences {
 
     public BooleanProperty largeTextProperty() {
         return largeText;
+    }
+
+    /** Null until the window was open once. This and the menu are written when Sinyal ends, not with every change. */
+    public ObjectProperty<WindowState> windowProperty() {
+        return window;
+    }
+
+    public BooleanProperty menuCollapsedProperty() {
+        return menuCollapsed;
     }
 
     public void setRetentionDays(int days) {

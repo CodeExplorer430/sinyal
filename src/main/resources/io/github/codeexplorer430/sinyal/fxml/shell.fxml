@@ -15,7 +15,7 @@
       </VBox>
     </center>
   </BorderPane>
-  <VBox fx:id="toastLayer" id="toastLayer" alignment="BOTTOM_RIGHT" spacing="8" pickOnBounds="false"
+  <VBox fx:id="toastLayer" id="toastLayer" alignment="BOTTOM_RIGHT" fillWidth="false" spacing="8" pickOnBounds="false"
         StackPane.alignment="BOTTOM_RIGHT">
     <padding><Insets top="16" right="20" bottom="20" left="16"/></padding>
   </VBox>

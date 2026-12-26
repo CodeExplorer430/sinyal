@@ -5,11 +5,13 @@ import io.github.codeexplorer430.sinyal.data.TemplateBook;
 import java.util.function.Consumer;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 
@@ -18,43 +20,56 @@ public final class TemplatePicker {
 
     private final TemplateBook book;
     private final Popup popup = new Popup();
+    private final VBox box = new VBox(8);
     private final TextField search = new TextField();
     private final ListView<Template> list = new ListView<>();
     private final FilteredList<Template> filtered;
-    private Consumer<Template> onChoose = t -> { };
-    private final Label empty = new Label("No templates match.");
+    private final Consumer<Template> onChoose;
+    private final Label noMatch = new Label("No templates match.");
+    private final Button create = new Button("Create a template");
+    private final EmptyState noTemplates = new EmptyState(Icons.TEMPLATES, "No templates",
+            "Save the messages you reuse so you can insert them in one step.", create);
 
-    public TemplatePicker(TemplateBook book) {
+    /** @param onCreate runs when there are no templates and the user wants to write the first one */
+    public TemplatePicker(TemplateBook book, Consumer<Template> onChoose, Runnable onCreate) {
         this.book = book;
+        this.onChoose = onChoose;
         this.filtered = new FilteredList<>(book.items());
         search.setPromptText("Search templates");
         search.setAccessibleText("Search templates");
         search.textProperty().addListener((o, a, q) -> filtered.setPredicate(t -> book.search(q).contains(t)));
         list.setItems(filtered);
-        list.setPrefHeight(220);
-        list.setPlaceholder(empty);
+        list.setPrefHeight(260);
+        create.setId("createTemplate");
+        create.getStyleClass().add("primary");
+        create.setOnAction(e -> {
+            popup.hide();
+            onCreate.run();
+        });
         list.setCellFactory(v -> new ListCell<>() {
+            {
+                setOnMouseClicked(e -> { // on the row, so that a click on the scroll bar or below the last one chooses nothing
+                    if (e.getButton() == MouseButton.PRIMARY && !isEmpty()) {
+                        choose(getItem());
+                    }
+                });
+            }
+
             @Override
             protected void updateItem(Template t, boolean isEmpty) {
                 super.updateItem(t, isEmpty);
                 setText(isEmpty || t == null ? null : t.name() + "  —  " + preview(t.body()));
             }
         });
-        VBox box = new VBox(8, search, list);
-        box.getStyleClass().addAll("panel");
+        box.getChildren().addAll(search, list);
         box.setPrefWidth(380);
         box.setStyle("-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 16, 0, 0, 4);");
         popup.getContent().add(box);
         popup.setAutoHide(true);
         popup.setHideOnEscape(true);
-        list.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                choose();
-            }
-        });
         list.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER) {
-                choose();
+                choose(list.getSelectionModel().getSelectedItem());
             }
         });
         search.setOnKeyPressed(e -> {
@@ -62,8 +77,7 @@ public final class TemplatePicker {
                 list.requestFocus();
                 list.getSelectionModel().selectFirst();
             } else if (e.getCode() == KeyCode.ENTER && !filtered.isEmpty()) {
-                list.getSelectionModel().selectFirst();
-                choose();
+                choose(filtered.get(0));
             }
         });
     }
@@ -73,37 +87,37 @@ public final class TemplatePicker {
         return one.length() > 40 ? one.substring(0, 40) + "…" : one;
     }
 
-    public void onChoose(Consumer<Template> handler) {
-        this.onChoose = handler;
-    }
-
     public boolean isShowing() {
         return popup.isShowing();
     }
 
     public void show(Node anchor) {
-        popup.getContent().get(0).getStyleClass().addAll(anchor.getScene().getRoot().getStyleClass());
-        popup.getContent().get(0).getStyleClass().removeIf(c -> c.equals("shell"));
-        ((VBox) popup.getContent().get(0)).getStylesheets().setAll(anchor.getScene().getStylesheets());
+        box.getStyleClass().setAll(anchor.getScene().getRoot().getStyleClass()); // theme and text size
+        box.getStyleClass().remove("shell");
+        box.getStyleClass().add("panel");
+        box.getStylesheets().setAll(anchor.getScene().getStylesheets());
         var bounds = anchor.localToScreen(anchor.getBoundsInLocal());
         search.clear();
+        boolean none = book.items().isEmpty();
+        list.setPlaceholder(none ? noTemplates : noMatch);
         popup.show(anchor, bounds.getMinX(), bounds.getMaxY() + 4);
-        search.requestFocus();
+        if (none) {
+            box.applyCss(); // the button is part of the scene only once the list is drawn
+            box.layout();
+            create.requestFocus();
+        } else {
+            search.requestFocus();
+        }
     }
 
     public void hide() {
         popup.hide();
     }
 
-    private void choose() {
-        Template picked = list.getSelectionModel().getSelectedItem();
+    private void choose(Template picked) {
         if (picked != null) {
             popup.hide();
             onChoose.accept(picked);
         }
-    }
-
-    TemplateBook book() {
-        return book;
     }
 }

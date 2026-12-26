@@ -178,6 +178,29 @@ class ClosingFlowTest {
         assertEquals(0, closed);
     }
 
+    /** With UI-21 and UI-23: what is done while Sinyal waits is saved, and so is the state of the window. */
+    @Test
+    void anUndoAndTheMenuAreSavedWhenTheWaitEnds() throws Exception {
+        waitForTheAnswer(DeliveryStatus.ACCEPTED);
+        FxSupport.runFx(() -> ui.context.templates().add("Late", "Running late."));
+        ui.go(Destination.TEMPLATES);
+        FxSupport.runFx(() -> ((javafx.scene.control.ListView<?>) ui.node0("list")).getSelectionModel().select(0));
+        ui.click("deleteButton");
+        assertTrue(FxSupport.waitFor(() -> ui.node0("toastAction") != null));
+        ui.click("toastAction");
+        ui.click("collapseButton");
+        assertEquals(0, closed);
+        release.countDown();
+        assertTrue(FxSupport.waitFor(() -> closed == 1));
+        assertTrue(readyToClose());
+        FxSupport.runFx(ui.context::saveWindow); // what the program does when its window is gone
+        ui.close();
+        try (UiFixture next = new UiFixture(data)) {
+            assertEquals("Late", FxSupport.onFx(() -> next.context.templates().items().get(0).name()));
+            assertTrue(FxSupport.onFx(() -> next.context.prefs().menuCollapsedProperty().get()));
+        }
+    }
+
     private void theAnswerComes() throws Exception {
         release.countDown();
         assertTrue(FxSupport.waitFor(() -> !ui.context.history().entries().isEmpty()));

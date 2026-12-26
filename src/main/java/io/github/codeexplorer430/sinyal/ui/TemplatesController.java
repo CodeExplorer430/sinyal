@@ -3,6 +3,7 @@ package io.github.codeexplorer430.sinyal.ui;
 import io.github.codeexplorer430.sinyal.data.Template;
 import io.github.codeexplorer430.sinyal.domain.MessageBody;
 import io.github.codeexplorer430.sinyal.domain.SegmentEstimator;
+import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import javafx.collections.transformation.FilteredList;
@@ -14,7 +15,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 
-/** Templates: list with search, an editor with inline validation, delete confirmation, use in Compose. */
+/** Templates: list with search, an editor with inline validation, delete with Undo, use in Compose. */
 public final class TemplatesController {
 
     private final AppContext context;
@@ -23,6 +24,8 @@ public final class TemplatesController {
     private String loadedName = "";
     private String loadedBody = "";
     private boolean loadingEditor;
+    private FieldProblem nameProblem;
+    private FieldProblem bodyProblem;
 
     @FXML private TextField searchField;
     @FXML private Button newButton;
@@ -50,6 +53,8 @@ public final class TemplatesController {
         bodyLabel.setLabelFor(bodyArea);
         TabKey.leaves(bodyArea);
         bodyArea.setAccessibleHelp("Up to 160 characters. Press Tab to leave the field.");
+        nameProblem = new FieldProblem(nameField, nameError);
+        bodyProblem = new FieldProblem(bodyArea, bodyError);
         actionHint.visibleProperty().bind(useButton.disableProperty());
         actionHint.managedProperty().bind(actionHint.visibleProperty());
         FilteredList<Template> filtered = new FilteredList<>(context.templates().items());
@@ -146,7 +151,7 @@ public final class TemplatesController {
                 : context.templates().update(editingId, name, body, saved);
         if (!result.isValid()) {
             boolean aboutName = context.templates().check(name, "ok", editingId) != null;
-            show(aboutName ? nameField : bodyArea, aboutName ? nameError : bodyError, result.error());
+            show(aboutName ? nameProblem : bodyProblem, result.error());
             return;
         }
         edit(result.value());
@@ -159,12 +164,28 @@ public final class TemplatesController {
             return;
         }
         Template t = context.templates().find(editingId).orElse(null);
-        if (t != null && context.dialogs().confirm(deleteButton, "Delete \"" + t.name() + "\"?",
-                "This template is removed from this device. This cannot be undone.", "Delete template")) {
-            context.templates().delete(editingId, () -> context.toastSaved("Template deleted"));
-            fill("", ""); // its unsaved edits go with it
-            newTemplate();
+        if (t == null || isDirty() && !context.dialogs().confirm(deleteButton, "Delete \"" + t.name() + "\"?",
+                "It has changes that are not saved. They are lost with it: Undo brings back only the saved template.", "Delete template")) {
+            return;
         }
+        int place = context.templates().items().indexOf(t);
+        fill("", ""); // before the list changes, which would ask about these edits again
+        newTemplate();
+        context.templates().delete(t.id(), () -> context.toastSaved("Template deleted", "Undo", () -> putBack(t, place)));
+    }
+
+    private void putBack(Template t, int place) {
+        var back = context.templates().putBack(t, place, () -> context.toastSaved("Template restored"));
+        if (!back.isValid()) {
+            // With the button again, or the text would be gone.
+            context.toast(Banner.Tone.WARN, "Not restored. " + back.error(), "Try again", () -> putBack(t, place));
+            return;
+        }
+        if (editingId == null && !isDirty()) {
+            edit(t);
+            select(t.id());
+        }
+        list.requestFocus(); // the button that had it is gone
     }
 
     @FXML
@@ -172,7 +193,7 @@ public final class TemplatesController {
         clearErrors();
         var body = MessageBody.validate(bodyArea.getText()); // what is on screen, saved or not
         if (!body.isValid()) {
-            show(bodyArea, bodyError, body.error());
+            show(bodyProblem, body.error());
             return;
         }
         String draft = context.bodyProperty().get();
@@ -185,23 +206,12 @@ public final class TemplatesController {
     }
 
     private void clearErrors() {
-        hide(nameField, nameError);
-        hide(bodyArea, bodyError);
+        nameProblem.set(null);
+        bodyProblem.set(null);
     }
 
-    private static void hide(javafx.scene.control.Control field, Label label) {
-        field.getStyleClass().remove("invalid");
-        label.setVisible(false);
-        label.setManaged(false);
-    }
-
-    private static void show(javafx.scene.control.Control field, Label label, String message) {
-        if (!field.getStyleClass().contains("invalid")) {
-            field.getStyleClass().add("invalid");
-        }
-        label.setText(message);
-        label.setVisible(true);
-        label.setManaged(true);
-        field.requestFocus();
+    private static void show(FieldProblem problem, String reason) {
+        problem.set(reason);
+        problem.focus();
     }
 }
