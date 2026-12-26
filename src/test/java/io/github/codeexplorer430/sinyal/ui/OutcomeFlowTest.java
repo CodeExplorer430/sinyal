@@ -120,7 +120,7 @@ class OutcomeFlowTest {
             QUEUED      | ok     | Queued               |                                        | Queued by the provider | done done | ok
             REJECTED    | danger | Rejected             | Check the number, the message and your provider settings. | Handed to the provider | done bad | danger
             UNAVAILABLE | warn   | Unavailable          | Check the provider settings or connection. | Not submitted, nothing was sent | bad pending | unsure
-            UNKNOWN     | warn   | Unknown outcome      | Check your provider before sending again; Sinyal will not retry for you. | may or may not have gone | unsure pending | unsure
+            UNKNOWN     | warn   | Not confirmed        | Before you send it again, look for it in the Twilio Console, under Monitor, Logs, Messaging. Sinyal does not send it again by itself. Code: ended-early | may or may not have gone | unsure pending | unsure
             """)
     void eachLiveOutcomeHasItsToneItsWordsAndItsAdvice(DeliveryStatus status, String tone, String title, String advice, String rung,
             String rungs, String chip) throws Exception {
@@ -154,7 +154,7 @@ class OutcomeFlowTest {
 
     @ParameterizedTest
     @CsvSource({"SUCCESS, info, Simulated, done pending", "REJECTED, danger, Simulated: rejected, done bad",
-        "TIMEOUT, warn, Simulated: unknown outcome, unsure pending", "UNAVAILABLE, warn, Simulated: unavailable, bad pending"})
+        "TIMEOUT, warn, Simulated: not confirmed, unsure pending", "UNAVAILABLE, warn, Simulated: unavailable, bad pending"})
     void aSimulatedOutcomeNeverSpeaksOfAProvider(SimulatorScenario scenario, String tone, String title, String rungs) throws Exception {
         FxSupport.runFx(() -> ui.context.profiles().setSimulatorScenario(scenario));
         send();
@@ -279,7 +279,7 @@ class OutcomeFlowTest {
     void theFocusComesBackToSendWhenNothingElseTookIt() throws Exception {
         CountDownLatch release = hold(DeliveryStatus.SIMULATED);
         pressSendWithTheKeyboard();
-        Thread.sleep(200); // several frames: JavaFX moves the focus off a disabled button by itself
+        FxSupport.settle(); // a few frames: JavaFX moves the focus off a disabled button by itself
         Node meanwhile = FxSupport.onFx(() -> ui.scene.getFocusOwner());
         assertEquals("progress", FxSupport.onFx(meanwhile::getId), "a place where no key does anything");
         release.countDown();
@@ -316,7 +316,7 @@ class OutcomeFlowTest {
         release.countDown();
         assertTrue(FxSupport.waitFor(() -> ui.context.history().entries().size() == 1));
         String toast = text("toastLayer");
-        assertTrue(toast.contains("Unknown outcome") && toast.contains(MASKED) && toast.contains("Compose"), toast);
+        assertTrue(toast.contains("Not confirmed") && toast.contains(MASKED) && toast.contains("Compose"), toast);
         FxSupport.runFx(() -> {
             Node shown = ui.scene.getRoot().lookupAll(".toast").stream().filter(n -> n.getAccessibleText().contains(MASKED)).findFirst()
                     .orElseThrow();

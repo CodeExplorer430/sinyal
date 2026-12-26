@@ -87,7 +87,7 @@ class AppPersistenceTest {
                 ui.context.prefs().setRetentionDays(1);
                 ui.context.history().entries().add(new io.github.codeexplorer430.sinyal.data.HistoryEntry("old",
                         UiFixture.NOW.minusSeconds(2 * 86400L), "P", io.github.codeexplorer430.sinyal.provider.ProviderType.SIMULATOR,
-                        "+63•••••••567", 1, io.github.codeexplorer430.sinyal.domain.DeliveryStatus.SIMULATED));
+                        "+63•••••••567", 1, io.github.codeexplorer430.sinyal.domain.DeliveryStatus.SIMULATED, null));
                 ui.context.tickEvery(java.time.Duration.ofMillis(20));
             });
             assertTrue(FxSupport.waitFor(() -> ui.context.history().entries().isEmpty()));

@@ -2,9 +2,12 @@ package io.github.codeexplorer430.sinyal.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.codeexplorer430.sinyal.net.ProcessTrust;
 import io.github.codeexplorer430.sinyal.net.TestPermissions;
+import io.github.codeexplorer430.sinyal.provider.ProfileCheck;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import java.nio.file.Files;
@@ -12,6 +15,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -104,6 +108,40 @@ class GammuApprovalFlowTest {
         ui.click("approveCommandButton");
         ui.click("validateProfileButton");
         assertTrue(banner("ok").contains("Settings look complete"), banner("ok"));
+    }
+
+    /** CODE-19: typing asks no file; what decides about sending always does, and then the screen follows. */
+    @Test
+    void typingDoesNotReadTheProgramAgainButEveryDecisionDoes() throws Exception {
+        ui.click("approveCommandButton");
+        assertTrue(approved());
+        String before = shown();
+        Files.writeString(script, "#!/bin/sh\nexit 2\n");
+        TextField config = ui.node("field-config");
+        FxSupport.runFx(() -> config.setText("/etc/x"));
+        FxSupport.runFx(() -> config.setText(""));
+        assertEquals(before, shown(), "the remembered answer");
+
+        ProviderProfile now = ui.context.profiles().selected();
+        String refusal = FxSupport.onFx(() -> ui.context.liveMode().refusal(now) + ProfileCheck.problems(now, ui.secrets));
+        assertTrue(refusal.contains("The command is not approved for this session."), refusal);
+        assertThrows(ProcessTrust.Untrusted.class, () -> ui.secrets.processTrust().verify(gammu.id(), script.toString(), ""),
+                "what GammuGateway asks before every send");
+
+        ui.click("validateProfileButton");
+        assertFalse(approved(), "Check settings looks again");
+        assertTrue(shown().contains("not approved"), shown());
+
+        ui.click("approveCommandButton");
+        assertTrue(approved(), "approving looks again");
+        Files.writeString(script, "#!/bin/sh\nexit 3\n");
+        FxSupport.runFx(() -> config.setText("/etc/x"));
+        ui.click("saveProfileButton");
+        assertTrue(shown().contains("not approved"), "saving looks again: " + shown());
+    }
+
+    private String shown() throws Exception {
+        return FxSupport.onFx(() -> ((Label) ui.node0("commandApprovalStatus")).getText() + " | " + ((Label) ui.node0("summaryFacts")).getText());
     }
 
     private String banner(String tone) throws Exception {

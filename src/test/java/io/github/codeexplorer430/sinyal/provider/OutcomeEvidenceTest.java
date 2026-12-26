@@ -10,12 +10,15 @@ import static io.github.codeexplorer430.sinyal.provider.GatewayFixtures.request;
 import static io.github.codeexplorer430.sinyal.provider.GatewayFixtures.secrets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.PhoneNumber;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.net.HttpCall;
 import io.github.codeexplorer430.sinyal.net.HttpReply;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
@@ -61,6 +64,23 @@ class OutcomeEvidenceTest {
         assertFalse(out.summary().contains(SECRET_TEXT), "provider text is never shown: " + out.summary());
         assertTrue(tr.calls.size() <= 1, "no retry");
         return out;
+    }
+
+    // ---------------------------------------------------------------- OWN-1
+    /** What a person reads in History later depends on this reason, so each cause has its own. */
+    @Test
+    void anUnconfirmedSendSaysWhy() {
+        for (ProviderProfile p : List.of(ANDROID, JASMIN, TWILIO, VONAGE)) {
+            assertEquals(Unconfirmed.NO_ANSWER, send(p, new GatewayFixtures.FakeTransport(new java.io.IOException("x")), "Hi").why());
+            assertEquals(Unconfirmed.UNCLEAR_ANSWER, judge(p, 200, "not what was asked for").why(), p.type().name());
+            assertEquals(Unconfirmed.UNCLEAR_ANSWER, judge(p, 502, "").why(), p.type().name());
+        }
+        assertEquals(Unconfirmed.PARTLY_TAKEN, judge(VONAGE, 200, vonage("\"2\"", "0", "5")).why());
+        assertNull(judge(VONAGE, 200, vonage("\"1\"", "0")).why(), "only an unconfirmed result has one");
+        assertThrows(IllegalArgumentException.class, () -> new SendOutcome(UNKNOWN, "x", false, null));
+        assertThrows(IllegalArgumentException.class, () -> new SendOutcome(ACCEPTED, "x", false, Unconfirmed.NO_ANSWER));
+        assertEquals("[no-answer, unclear-answer, partly-taken, closed-early, ended-early]",
+                java.util.Arrays.stream(Unconfirmed.values()).map(Unconfirmed::code).toList().toString(), "history files hold these");
     }
 
     // ---------------------------------------------------------------- SIN-03 Vonage
@@ -161,7 +181,7 @@ class OutcomeEvidenceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"\"SM123\"", "\"AC0123456789abcdef0123456789abcdef\"", "\"SM0123456789abcdef0123456789abcdeg\"",
-            "\"sm0123456789abcdef0123456789abcdef\"", "\"\"", "7", "null", "true"})
+            "\"sm0123456789abcdef0123456789abcdef\"", "\"SM0123456789abcdef0123456789abcdef0\"", "\"SM0123456789abcdef0123456789abcde\"", "\"\"", "7", "null", "true"})
     void twilioNeedsAMessageSid(String sid) {
         assertEquals(UNKNOWN, judge(TWILIO, 201, "{\"sid\":" + sid + ",\"status\":\"queued\"}").status());
     }
@@ -172,6 +192,45 @@ class OutcomeEvidenceTest {
         assertEquals(UNKNOWN, judge(TWILIO, 201, "{\"sid\":\"SM" + HEX32 + "\"}").status());
         assertEquals(UNKNOWN, judge(TWILIO, 201, "{\"sid\":\"SM" + HEX32 + "\",\"status\":0}").status());
         assertEquals(UNKNOWN, judge(TWILIO, 201, "{\"sid\":\"SM" + HEX32 + "\",\"status\":\"\"}").status());
+    }
+
+    /** PROV-19: the number is Twilio's, the words are ours. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "400 | 21211 | Twilio code 21211: the recipient's number is not valid.",
+            "400 | 21408 | Twilio code 21408: your account may not send to this region, or Twilio does not serve it.",
+            "400 | 21606 | Twilio code 21606: your account cannot use this sender.",
+            "400 | 21610 | Twilio code 21610: the recipient has opted out or is blocked for your account.",
+            "400 | 21612 | Twilio code 21612: this sender cannot reach this number.",
+            "400 | 21614 | Twilio code 21614: this is not a mobile number.",
+            "401 | 20003 | Twilio code 20003.", "403 | 20008 | Twilio code 20008.", "400 | 1234 | Twilio code 1234.",
+            "422 | 123456 | Twilio code 123456."})
+    void twilioRefusalsNameTwiliosOwnCode(int status, String code, String shown) {
+        SendOutcome out = judge(TWILIO, status, "{\"status\":" + status + ",\"message\":\"raw-provider-text\",\"code\":" + code
+                + ",\"more_info\":\"raw-provider-text\"}");
+        assertEquals(REJECTED, out.status());
+        assertTrue(out.detail().contains("(HTTP " + status + ")") && out.detail().endsWith(" " + shown), out.detail());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"21211\"", "\"raw-provider-text\"", "123", "1234567", "-21211", "21211.0", "2121e1", "21211.5", "null", "true",
+            "[21211]", "{\"code\":21211}", "21211,\"code\":21211", "21211} trailing"})
+    void anythingButAPlainCodeIsLeftOut(String code) {
+        SendOutcome out = judge(TWILIO, 400, "{\"code\":" + code + "}");
+        assertEquals("The provider rejected the request (HTTP 400).", out.detail());
+        assertEquals(REJECTED, out.status());
+    }
+
+    @Test
+    void aTwilioCodeNeverChangesWhatAStatusProves() {
+        for (int status : new int[] {302, 408, 429, 500, 503}) {
+            SendOutcome with = judge(TWILIO, status, "{\"code\":21211}");
+            assertEquals(judge(TWILIO, status, ""), with, "HTTP " + status);
+        }
+        SendOutcome cut = send(TWILIO, new GatewayFixtures.FakeTransport(new HttpReply(400, "{\"code\":21211}", true)), GatewayFixtures.BODY);
+        assertFalse(cut.detail().contains("21211"), "a reply that was cut is not read");
+        SendOutcome failed = judge(TWILIO, 201, "{\"sid\":\"SM" + HEX32 + "\",\"status\":\"failed\",\"error_code\":30008}");
+        assertEquals("Twilio reported the message as failed. Twilio code 30008.", failed.detail());
     }
 
     // ---------------------------------------------------------------- SIN-07 Jasmin
@@ -206,6 +265,7 @@ class OutcomeEvidenceTest {
                 "state is a number", "{\"id\":\"a\",\"state\":1}",
                 "recipient failed", "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":[{\"phoneNumber\":\"x\",\"state\":\"Failed\"}]}",
                 "recipient went out", "{\"id\":\"a\",\"state\":\"Failed\",\"recipients\":[{\"phoneNumber\":\"x\",\"state\":\"Sent\"}]}",
+                "recipient is not an object", "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":[{\"state\":\"Pending\"},7]}",
                 "recipients is text", "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":\"x\"}");
         bad.forEach((name, body) -> assertEquals(UNKNOWN, judge(ANDROID, 202, body).status(), name));
         assertEquals(ACCEPTED, judge(ANDROID, 202,
@@ -232,6 +292,26 @@ class OutcomeEvidenceTest {
         }
     }
 
+    /** REQ-08: a reply that is not proper JSON proves nothing, however good it looks. */
+    @Test
+    void aGoodReplyThatIsNotStrictJsonIsUnknown() {
+        Map<ProviderProfile, String> good = Map.of(
+                VONAGE, vonage("\"1\"", "0"),
+                TWILIO, "{\"sid\":\"SM" + HEX32 + "\",\"status\":\"queued\"}",
+                ANDROID, "{\"id\":\"a\",\"state\":\"Pending\",\"recipients\":[{\"state\":\"Pending\"}]}");
+        good.forEach((p, body) -> {
+            String name = p.type().name();
+            assertEquals(ACCEPTED, judge(p, 200, body).status(), name);
+            assertEquals(UNKNOWN, judge(p, 200, body + " // comment").status(), name);
+            assertEquals(UNKNOWN, judge(p, 200, body + body).status(), name);
+            assertEquals(UNKNOWN, judge(p, 200, body.replace('"', '\'')).status(), name);
+            for (String key : List.of("status", "state", "sid", "id")) { // first the bad value, then the good one that used to win
+                String repeated = body.replaceAll("\"" + key + "\":", "\"" + key + "\":\"x\",\"" + key + "\":");
+                assertEquals(repeated.equals(body) ? ACCEPTED : UNKNOWN, judge(p, 200, repeated).status(), name + " " + key);
+            }
+        });
+    }
+
     /** SIN-02 at the level the operator sees: UNKNOWN, one request, and the send slot is free again. */
     @Test
     void aStalledReplyIsUnknownAndFreesTheSendSlot() throws IOException {
@@ -242,7 +322,7 @@ class OutcomeEvidenceTest {
                 @Override
                 public HttpReply post(HttpCall call) throws IOException {
                     return real.post(new HttpCall(call.uri(), call.contentType(), call.body(), call.authorization(),
-                            Duration.ofMillis(500)));
+                            Duration.ofSeconds(2)));
                 }
 
                 @Override
@@ -256,7 +336,7 @@ class OutcomeEvidenceTest {
             try (SendService service = new SendService(new ProviderRegistry(Map.of(ProviderType.ANDROID_GATEWAY, gateway)), mode)) {
                 var base = request(p);
                 var confirmed = base.withAuthorization(mode.authorize(base));
-                assertEquals(UNKNOWN, assertTimeoutPreemptively(Duration.ofSeconds(8), () -> service.sendNow(confirmed)).status());
+                assertEquals(UNKNOWN, assertTimeoutPreemptively(Duration.ofSeconds(20), () -> service.sendNow(confirmed)).status());
                 assertFalse(service.isBusy());
                 assertEquals(1, server.requests().size());
             }

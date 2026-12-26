@@ -40,6 +40,8 @@ final class UiFixture implements AutoCloseable {
         /** Full numbers a masked dialog could show on request. */
         final List<String> revealable = new ArrayList<>();
         boolean answer = true;
+        /** What the file dialog answers; null: cancelled. */
+        Path chosenFile;
         /** Runs while a question is open, after it was noted and before it is answered. */
         Runnable whileOpen = () -> { };
 
@@ -48,6 +50,17 @@ final class UiFixture implements AutoCloseable {
             asked.add(title + " | " + actionLabel + " | " + message);
             whileOpen.run();
             return answer;
+        }
+
+        /** The label of the action to choose where there are several; the last one when it is not offered. */
+        String pick = "";
+
+        @Override
+        public int choose(Node anchor, String title, String message, String... actions) {
+            asked.add(title + " | " + String.join(" / ", actions) + " | " + message);
+            whileOpen.run();
+            int wanted = List.of(actions).indexOf(pick);
+            return !answer ? -1 : wanted < 0 ? actions.length - 1 : wanted;
         }
 
         @Override
@@ -59,6 +72,20 @@ final class UiFixture implements AutoCloseable {
         @Override
         public void inform(Node anchor, String title, String message) {
             asked.add("INFO " + title + " | " + message);
+        }
+
+        @Override
+        public java.util.Optional<Path> saveFile(Node anchor, String title, String suggestedName) {
+            asked.add("FILE " + title + " | " + suggestedName);
+            return java.util.Optional.ofNullable(chosenFile);
+        }
+
+        @Override
+        public void openFolder(Path folder, Runnable onFailure) {
+            asked.add("OPEN " + folder);
+            if (!answer) {
+                onFailure.run();
+            }
         }
     }
 

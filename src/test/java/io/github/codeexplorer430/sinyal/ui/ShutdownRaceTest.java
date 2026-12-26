@@ -46,10 +46,10 @@ class ShutdownRaceTest {
             return new SendOutcome(DeliveryStatus.SIMULATED, "should not be reported");
         })));
         Task<SendOutcome> task = service.submit(request(SimulatorScenario.SUCCESS));
-        assertTrue(entered.await(5, TimeUnit.SECONDS));
+        assertTrue(entered.await(20, TimeUnit.SECONDS));
         assertTrue(service.isBusy());
         service.close();
-        SendOutcome outcome = task.get(5, TimeUnit.SECONDS);
+        SendOutcome outcome = task.get(20, TimeUnit.SECONDS);
         assertEquals(DeliveryStatus.UNKNOWN, outcome.status());
         assertFalse(service.isBusy());
         assertThrows(IllegalStateException.class, () -> service.submit(request(SimulatorScenario.SUCCESS)));

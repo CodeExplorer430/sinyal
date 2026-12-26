@@ -4,7 +4,7 @@ package io.github.codeexplorer430.sinyal.provider;
 public enum SimulatorScenario {
     SUCCESS("Success"),
     REJECTED("Rejected"),
-    TIMEOUT("Timeout (unknown outcome)"),
+    TIMEOUT("Timeout (not confirmed)"),
     UNAVAILABLE("Unavailable");
 
     private final String label;

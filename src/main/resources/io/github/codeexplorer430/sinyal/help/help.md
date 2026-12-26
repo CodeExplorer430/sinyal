@@ -4,7 +4,7 @@
 Sinyal starts with the local simulator. Nothing leaves this device until you set up a provider and turn live sending on.
 1. Open Compose, enter a number and a message, and press "Simulate SMS". This costs nothing.
 2. For real messages open Settings, "SMS providers", press "Add provider" and fill in the form. The parts below say what each provider needs.
-3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works. For Twilio and Vonage, "Test connection…" asks the provider once whether it accepts the saved credentials. It sends no message, and it does not prove that messages can be sent.
+3. Press "Check settings" and then "Save changes". The check looks at the fields only. It does not prove that the account works. For Twilio, Vonage and Jasmin (with the address of its REST API), "Test connection…" asks the provider once whether it accepts the saved credentials. It sends no message, and it does not prove that messages can be sent.
 4. Press "Use this provider". Under "Allowed destinations" add each number you may send to.
 5. Press "Enable live sending…". If something is missing, Sinyal names it. You are asked again before every message, because live sending can cost money.
 After a restart Sinyal is in the simulator again. Compose then offers the provider you last sent with; accepting only selects it.
@@ -61,14 +61,15 @@ Start with Twilio's test credentials. With them Twilio sends no message and char
 - Accepted or Queued: the provider took the message. Sinyal cannot see whether it arrived.
 - Rejected: the provider refused the message.
 - Unavailable: Sinyal is sure that the provider did not take the message.
-- Unknown outcome: the message may or may not have been sent. Check with your provider before you send it again.
+- Not confirmed: the message may or may not have been sent. Select the entry in History to see why and where to look it up before you send it again.
 Sinyal never sends a message a second time by itself and never changes to another provider.
 
 ## If something goes wrong
 - "Something went wrong" means an error in Sinyal itself. If you were sending a message, look into History and at your provider before you send it again. If Sinyal behaves strangely afterwards, close it and start it again.
-- Sinyal notes the time and the place in the program in error.log, in its data folder. Settings, Privacy shows where that folder is. There are at most three small files: error.log, error.1.log and error.2.log.
+- Sinyal notes the time and the place in the program in error.log, in its data folder. Settings, Privacy opens that folder. There are at most three small files: error.log, error.1.log and error.2.log.
 - They hold no numbers, texts, addresses or credentials, and Sinyal sends them to nobody. You can look at them and delete them at any time, best while Sinyal is closed.
 - A second window on the same data folder writes no such file.
+- If a file was damaged, Sinyal kept a copy of it in the data folder. "Delete leftover files" in Settings, Privacy lists those copies and deletes them after one question.
 
 ## Keys
 On a Mac use Cmd instead of Ctrl.
@@ -77,6 +78,7 @@ On a Mac use Cmd instead of Ctrl.
 - Tab and Shift+Tab: next and previous field, also out of the message fields.
 - Space: press the button that has the focus.
 - Arrow keys: move in lists, filters, tabs and between the parts of this page.
+- Ctrl+C in History: copy the selected entries. Shift or Ctrl with a click selects several.
 - Enter or Esc in a question: Cancel. Nothing is sent or deleted by Enter alone.
 - "Undo" after a deletion: Tab leads to it from the last button of the page. It stays for ten seconds, and longer while it has the focus.
 - In the template list of Compose: type to search, Down to choose, Enter or one click to insert, Esc to close.

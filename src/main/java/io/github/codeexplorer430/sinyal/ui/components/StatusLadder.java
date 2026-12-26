@@ -47,8 +47,8 @@ public final class StatusLadder extends VBox {
                     State.BAD, "Accepted", "Rejected");
             case UNAVAILABLE -> render(State.DONE, "Composed", "Ready", State.BAD, "Submitted", "Not submitted, nothing was sent",
                     State.PENDING, "Accepted", "Not yet");
-            case UNKNOWN -> render(State.DONE, "Composed", "Ready", State.UNSURE, "Submitted", "Unknown: it may or may not have gone",
-                    State.PENDING, "Accepted", "Unknown");
+            case UNKNOWN -> render(State.DONE, "Composed", "Ready", State.UNSURE, "Submitted", "It may or may not have gone out",
+                    State.PENDING, "Accepted", "No clear answer");
             default -> showSubmitting();
         }
     }

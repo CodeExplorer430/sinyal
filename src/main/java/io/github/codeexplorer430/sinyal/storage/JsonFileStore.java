@@ -5,7 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
+import io.github.codeexplorer430.sinyal.json.StrictJson;
 import java.io.IOException;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
@@ -71,7 +71,7 @@ public final class JsonFileStore {
             return protect(file.getFileName() + " could not be read.");
         }
         try {
-            JsonElement root = JsonParser.parseString(decode(bytes));
+            JsonElement root = StrictJson.parse(decode(bytes));
             if (!root.isJsonObject()) {
                 return setAside("the file is not a JSON object");
             }

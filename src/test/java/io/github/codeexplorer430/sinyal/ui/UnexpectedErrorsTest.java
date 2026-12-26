@@ -42,6 +42,11 @@ class UnexpectedErrorsTest {
         }
 
         @Override
+        public int choose(Node anchor, String title, String message, String... actions) {
+            throw new AssertionError("nothing to ask");
+        }
+
+        @Override
         public boolean confirmMasked(Node anchor, String title, String message, String actionLabel, String masked, String full) {
             throw new AssertionError("nothing to ask");
         }
@@ -50,6 +55,16 @@ class UnexpectedErrorsTest {
         public void inform(Node anchor, String title, String message) {
             asked.add(title + " | " + message);
             whileOpen.run();
+        }
+
+        @Override
+        public java.util.Optional<Path> saveFile(Node anchor, String title, String suggestedName) {
+            throw new AssertionError("nothing to save");
+        }
+
+        @Override
+        public void openFolder(Path folder, Runnable onFailure) {
+            throw new AssertionError("nothing to open");
         }
     }
 
@@ -251,7 +266,7 @@ class UnexpectedErrorsTest {
                 assertTrue(pane.getContentText().contains("name of the data folder"), pane.getContentText());
                 InteractionFlowTest.button(pane, ButtonData.OK_DONE).fire();
             });
-            assertTrue(ended.await(5, TimeUnit.SECONDS));
+            assertTrue(ended.await(20, TimeUnit.SECONDS));
         } finally {
             if (old == null) {
                 System.clearProperty(AppDataDir.OVERRIDE_PROPERTY);

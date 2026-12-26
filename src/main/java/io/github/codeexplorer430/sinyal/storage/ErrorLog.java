@@ -89,7 +89,6 @@ public final class ErrorLog implements AutoCloseable {
     /** @param dir a folder this process holds the lock of; empty when no log can be written there */
     public static Optional<ErrorLog> open(Path dir) {
         try {
-            NioFileOps.restrictDirectory(dir);
             return Optional.of(new ErrorLog(dir.toAbsolutePath().resolve(NAME)));
         } catch (RuntimeException | LinkageError e) {
             return Optional.empty();
@@ -172,7 +171,7 @@ public final class ErrorLog implements AutoCloseable {
                 throw new IOException("The error log has stopped.");
             }
             if (Files.notExists(file)) {
-                Files.createFile(file);
+                Files.createFile(file, NioFileOps.ownerOnly(file, NioFileOps.FILE));
             }
             NioFileOps.restrictFile(file);
             super.openFile(name);

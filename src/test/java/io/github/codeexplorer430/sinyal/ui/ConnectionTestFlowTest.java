@@ -53,6 +53,12 @@ class ConnectionTestFlowTest {
             if (broken) {
                 throw new IllegalStateException("https://api.example/synthetic-secret");
             }
+            if (call.uri().getPath().equals("/ping")) {
+                return new HttpReply(200, "Jasmin/PONG", false);
+            }
+            if (call.uri().getPath().equals("/secure/balance")) {
+                return new HttpReply(200, "{\"data\":{\"balance\":\"ND\",\"sms_count\":\"ND\"}}", false);
+            }
             return new HttpReply(200, "{\"sid\":\"AC" + "0".repeat(32) + "\",\"auth_token\":\"provider-text\"}", false);
         }
 
@@ -96,17 +102,13 @@ class ConnectionTestFlowTest {
     }
 
     private void awaitIdle() throws Exception {
-        for (int i = 0; i < 200 && FxSupport.onFx(() -> ui.context.sendService().isBusy()); i++) {
-            Thread.sleep(20);
-        }
+        assertTrue(FxSupport.waitFor(() -> !ui.context.sendService().isBusy()), "still busy");
         FxSupport.runFx(() -> { });
         FxSupport.runFx(() -> { });
     }
 
     private void awaitAsked() throws Exception {
-        for (int i = 0; i < 200 && provider.asked.isEmpty(); i++) {
-            Thread.sleep(20);
-        }
+        assertTrue(FxSupport.waitFor(() -> !provider.asked.isEmpty()), "never asked");
         assertEquals(1, provider.asked.size());
     }
 
@@ -262,12 +264,39 @@ class ConnectionTestFlowTest {
         assertTrue(FxSupport.onFx(() -> ui.context.readyToClose(new Label())));
         ui.close();
         assertEquals(List.of(), ui.dialogs.asked);
-        assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 1500, "the answer was still held back");
+        assertTrue(Duration.ofNanos(System.nanoTime() - start).toSeconds() < 10, "the answer was still held back, for up to 20 s");
+    }
+
+    /** OWN-2: first only "is it there", then, with the second address trusted by name, the credentials. */
+    @Test
+    void jasminIsReachedWithoutAndCheckedWithItsRestAddress() throws Exception {
+        ProviderProfile jasmin = FxSupport.onFx(() -> ui.context.profiles().add(ProviderType.JASMIN, "Jasmin").value());
+        select(jasmin);
+        FxSupport.runFx(() -> {
+            ((TextField) ui.node0("field-baseUrl")).setText("http://127.0.0.1:1401");
+            ((TextField) ui.node0("field-username")).setText("foo");
+            ((TextField) ui.node0("secret-password")).setText("synthetic");
+        });
+        ui.click("saveProfileButton");
+        assertTrue(ui.<Label>node("connectionTestStatus").getText().contains("Enter the REST API address"));
+        ui.click("testConnectionButton");
+        awaitIdle();
+        assertEquals(List.of("http://127.0.0.1:1401/ping"), provider.asked);
+        assertTrue(ui.node("connectionTestBanner").getStyleClass().contains("info"));
+
+        ui.dialogs.asked.clear();
+        FxSupport.runFx(() -> ((TextField) ui.node0("field-restUrl")).setText("http://127.0.0.1:8080"));
+        ui.click("saveProfileButton");
+        assertTrue(ui.dialogs.asked.get(0).contains("http://127.0.0.1:1401 and http://127.0.0.1:8080"), ui.dialogs.asked.toString());
+        ui.click("testConnectionButton");
+        awaitIdle();
+        assertEquals("http://127.0.0.1:8080/secure/balance", provider.asked.get(1));
+        assertTrue(ui.node("connectionTestBanner").getStyleClass().contains("ok"));
     }
 
     @Test
     void theOthersSayWhyThereIsNoTest() throws Exception {
-        for (ProviderType type : List.of(ProviderType.GAMMU, ProviderType.ANDROID_GATEWAY, ProviderType.JASMIN)) {
+        for (ProviderType type : List.of(ProviderType.GAMMU, ProviderType.ANDROID_GATEWAY)) {
             select(FxSupport.onFx(() -> ui.context.profiles().add(type, type.name()).value()));
             assertFalse(ui.has("testConnectionButton"));
             String reason = ui.<Label>node("connectionTestStatus").getText();

@@ -3,9 +3,10 @@ package io.github.codeexplorer430.sinyal.provider;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
+import io.github.codeexplorer430.sinyal.json.StrictJson;
 import io.github.codeexplorer430.sinyal.net.HttpCall;
 import io.github.codeexplorer430.sinyal.net.HttpReply;
 import io.github.codeexplorer430.sinyal.net.HttpTransport;
@@ -39,20 +40,20 @@ final class HttpOutcomes {
 
     /** Sends and lets {@code onSuccess} judge 2xx replies; everything else is classified here. */
     static SendOutcome post(HttpTransport transport, HttpCall call, Function<HttpReply, SendOutcome> onSuccess) {
-        return post(transport, call, onSuccess, status -> null);
+        return post(transport, call, onSuccess, reply -> null);
     }
 
-    /** As above; {@code onStatus} may return a provider-specific outcome for a non-2xx status, or null for the default.
+    /** As above; {@code onOther} may return a provider-specific outcome for a non-2xx reply, or null for the default.
      * It is not asked about 408: a timeout proves nothing, whatever the provider or its options. */
     static SendOutcome post(HttpTransport transport, HttpCall call, Function<HttpReply, SendOutcome> onSuccess,
-                            java.util.function.IntFunction<SendOutcome> onStatus) {
+                            Function<HttpReply, SendOutcome> onOther) {
         HttpReply reply;
         try {
             reply = transport.post(call);
         } catch (HttpTransport.ConnectFailure e) {
             return new SendOutcome(DeliveryStatus.UNAVAILABLE, "Could not connect to the provider. Nothing was sent.");
         } catch (IOException e) {
-            return unknown("The connection failed or timed out after the request was sent.");
+            return SendOutcome.unconfirmed(Unconfirmed.NO_ANSWER, "The connection failed or timed out after the request was sent.");
         }
         int status = reply.status();
         if (status >= 200 && status < 300) {
@@ -62,12 +63,14 @@ final class HttpOutcomes {
             return onSuccess.apply(reply);
         }
         if (status == 408) {
-            return unknown("The provider reported a timeout (HTTP 408). The message may or may not be queued.");
+            return unknown("The provider reported a timeout (HTTP 408).");
         }
-        SendOutcome specific = onStatus.apply(status);
-        if (specific != null) {
-            return specific;
-        }
+        SendOutcome specific = onOther.apply(reply);
+        return specific != null ? specific : usual(status);
+    }
+
+    /** What a non-2xx status proves for every provider. */
+    static SendOutcome usual(int status) {
         return switch (status) {
             case 401, 403 -> new SendOutcome(DeliveryStatus.REJECTED, "The provider refused the credentials (HTTP "
                     + status + ").");
@@ -75,21 +78,21 @@ final class HttpOutcomes {
                     "The provider is rate limiting requests (HTTP 429). Nothing was queued. Wait before trying again.");
             default -> status >= 400 && status < 500
                     ? new SendOutcome(DeliveryStatus.REJECTED, "The provider rejected the request (HTTP " + status + ").")
-                    : unknown("The provider answered HTTP " + status + ". The message may or may not be queued.");
+                    : unknown("The provider answered HTTP " + status + ".");
         };
     }
 
     static SendOutcome unknown(String detail) {
-        return new SendOutcome(DeliveryStatus.UNKNOWN, detail);
+        return SendOutcome.unconfirmed(Unconfirmed.UNCLEAR_ANSWER, detail);
     }
 
     static SendOutcome unreadable() {
-        return unknown("The provider replied, but the reply could not be understood. The message may be queued.");
+        return unknown("The provider replied, but the reply could not be understood.");
     }
 
     static Optional<JsonObject> json(String body) {
         try {
-            JsonElement root = JsonParser.parseString(body);
+            JsonElement root = StrictJson.parse(body);
             return root.isJsonObject() ? Optional.of(root.getAsJsonObject()) : Optional.empty();
         } catch (JsonParseException e) {
             return Optional.empty();

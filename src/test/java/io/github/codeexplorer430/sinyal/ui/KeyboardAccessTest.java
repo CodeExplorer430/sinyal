@@ -377,7 +377,7 @@ class KeyboardAccessTest {
     void aNarrowHistoryKeepsNumberAndResultInViewAndTellsTheRest() throws Exception {
         show(800, 600);
         ui.go(Destination.HISTORY);
-        Thread.sleep(300);
+        FxSupport.settle();
         TableView<?> table = ui.node("table");
         assertEquals(List.of("When", "To", "Result"), visible(table));
         double used = FxSupport.onFx(() -> table.getVisibleLeafColumns().stream().mapToDouble(c -> c.getWidth()).sum());
@@ -395,7 +395,7 @@ class KeyboardAccessTest {
         show(1040, 720);
         ui.go(Destination.OVERVIEW);
         ui.go(Destination.HISTORY);
-        Thread.sleep(300);
+        FxSupport.settle();
         assertEquals(List.of("When", "Provider", "To", "Parts", "Result"), visible(ui.node("table")));
     }
 

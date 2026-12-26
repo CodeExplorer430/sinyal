@@ -1,8 +1,8 @@
 package io.github.codeexplorer430.sinyal.provider;
 
-import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
 import io.github.codeexplorer430.sinyal.domain.SendRequest;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -120,8 +120,7 @@ public final class SendService implements AutoCloseable {
     }
 
     private static SendOutcome unknown() {
-        return new SendOutcome(DeliveryStatus.UNKNOWN,
-                "The provider call failed. The request may or may not have been sent.");
+        return SendOutcome.unconfirmed(Unconfirmed.ENDED_EARLY, "The provider call failed.");
     }
 
     @Override

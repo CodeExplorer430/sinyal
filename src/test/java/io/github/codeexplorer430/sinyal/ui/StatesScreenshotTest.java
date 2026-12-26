@@ -145,7 +145,7 @@ class StatesScreenshotTest {
                         "Provider: Twilio (trial)\nTo: +63•••••••567\nParts: 1 (GSM-7)\n\nThis submits the message to a real provider "
                                 + "and may cost money. Sinyal cannot confirm delivery.", "Send for real", "+63•••••••567", "+639171234567")));
                 FxSupport.waitFor(() -> Window.getWindows().stream().anyMatch(w -> w.isShowing() && w != ui.scene.getWindow()));
-                Thread.sleep(400);
+                FxSupport.settle();
                 var image = FxSupport.onFx(() -> Window.getWindows().stream().filter(w -> w.isShowing() && w != ui.scene.getWindow())
                         .findFirst().orElseThrow().getScene().snapshot(null));
                 PngWriter.write(image, OUT.resolve("state-dialog-live-confirm-" + t.name().toLowerCase() + ".png"));
@@ -182,7 +182,7 @@ class StatesScreenshotTest {
                 Thread.sleep(ms);
                 PngWriter.write(FxSupport.onFx(() -> ui.scene.snapshot(null)), OUT.resolve("state-motion-full-" + ms + "ms.png"));
             }
-            assertTrue(FxSupport.onFx(() -> ui.scene.getRoot().lookup(".page").getOpacity()) == 1.0, "motion settles");
+            assertTrue(FxSupport.waitFor(() -> ui.scene.getRoot().lookup(".page").getOpacity() == 1.0), "motion settles");
             FxSupport.runFx(() -> ui.scene.getWindow().hide());
             ui.show(800, 600);
             ui.go(Destination.HISTORY);

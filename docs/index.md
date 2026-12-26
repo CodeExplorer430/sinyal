@@ -51,3 +51,4 @@ Each says what was decided at its time; a later one may replace it, and says so.
 - [0020](adr/0020-quitting-during-a-live-send.md) Quitting during a live send asks, and leaves one honest entry
 - [0021](adr/0021-connection-test.md) "Test connection" asks the provider one fixed question that cannot send
 - [0022](adr/0022-error-log.md) Unexpected errors: one message, and a small log without contents
+- [0023](adr/0023-not-confirmed.md) "Not confirmed" says why, and closing can wait for the answer

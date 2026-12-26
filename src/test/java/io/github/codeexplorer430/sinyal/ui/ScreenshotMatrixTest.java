@@ -51,7 +51,7 @@ class ScreenshotMatrixTest {
     }
 
     static int shoot(UiFixture ui, Path file) throws Exception {
-        Thread.sleep(120); // two pulses: a page that was just swapped in is still settling
+        FxSupport.settle();
         FxSupport.runFx(() -> { });
         WritableImage image = FxSupport.onFx(() -> {
             ui.scene.getRoot().applyCss();

@@ -1,8 +1,8 @@
 package io.github.codeexplorer430.sinyal.config;
 
-/** Whether the interface animates. AUTO follows the operating system hint when one is available. */
+/** Whether the interface animates. AUTO does, unless SINYAL_REDUCED_MOTION=1 is set; the setting of the system cannot be read. */
 public enum MotionPreference {
-    AUTO("Follow system"),
+    AUTO("Environment variable"),
     REDUCED("Reduced"),
     FULL("Full");
 

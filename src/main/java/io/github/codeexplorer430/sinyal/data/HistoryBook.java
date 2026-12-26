@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.storage.FileNotice;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
@@ -12,11 +14,14 @@ import io.github.codeexplorer430.sinyal.storage.LoadResult;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -44,6 +49,8 @@ public final class HistoryBook {
     private final Set<String> sessionOnly = new HashSet<>();
     private boolean persistent;
     private boolean fileRemoved;
+    /** How often the user had the saved history deleted. What was deleted before that is not written again. */
+    private int erased;
     /** The notice is about a copy that was set aside, so it holds even when the file itself is deleted. */
     private boolean copyKept;
     /** Until a write works again; a retry that is still waiting changes nothing. */
@@ -92,7 +99,8 @@ public final class HistoryBook {
         load();
         if (hasLeftoverFile()) {
             notice.found("A saved history file is still in the data folder although saving is off. Turn saving on to use it "
-                    + "again: entries older than the age limit beside it, now " + days + " days, are then deleted. Or delete history.json by hand.");
+                    + "again: entries older than the age limit beside it, now " + days + " days, are then deleted. Or delete history.json: "
+                    + "Settings, Privacy, \"Delete leftover files\".");
         }
     }
 
@@ -120,7 +128,12 @@ public final class HistoryBook {
 
     public HistoryEntry record(Instant at, String alias, ProviderType type, String maskedRecipient, int segments,
                                DeliveryStatus status) {
-        HistoryEntry entry = new HistoryEntry(ids.get(), at, alias, type, maskedRecipient, segments, status);
+        return record(at, alias, type, maskedRecipient, segments, new SendOutcome(status, ""));
+    }
+
+    public HistoryEntry record(Instant at, String alias, ProviderType type, String maskedRecipient, int segments,
+                               SendOutcome outcome) {
+        HistoryEntry entry = new HistoryEntry(ids.get(), at, alias, type, maskedRecipient, segments, outcome.status(), outcome.why());
         if (!persistent) {
             sessionOnly.add(entry.id());
         }
@@ -134,19 +147,47 @@ public final class HistoryBook {
         return entry;
     }
 
-    /** @param onDeleted runs once the entry is gone, on disk either; a failed write sets the notice instead */
-    public boolean delete(String id, Runnable onDeleted) {
-        boolean wasSaved = persistent && !sessionOnly.contains(id);
-        boolean removed = entries.removeIf(e -> e.id().equals(id));
-        if (removed) {
-            forgetRemoved();
-            if (wasSaved) {
-                save(List.of(onDeleted));
-            } else {
-                onDeleted.run();
+    /**
+     * @param onDeleted runs once the entries are gone, on disk either, and gets what puts them back; a failed write sets
+     *     the notice instead
+     */
+    public boolean delete(Collection<String> ids, Consumer<Runnable> onDeleted) {
+        List<HistoryEntry> gone = entries.stream().filter(e -> ids.contains(e.id())).toList();
+        if (gone.isEmpty()) {
+            return false;
+        }
+        Set<String> unsaved = new HashSet<>(sessionOnly);
+        int before = erased;
+        entries.removeAll(gone);
+        forgetRemoved();
+        Runnable done = () -> onDeleted.accept(() -> putBack(gone, e -> unsaved.contains(e.id()) || erased != before));
+        if (persistent && gone.stream().anyMatch(e -> !unsaved.contains(e.id()))) {
+            save(List.of(done));
+        } else {
+            done.run();
+        }
+        return true;
+    }
+
+    /** @param unsaved which of them must not be written */
+    private void putBack(List<HistoryEntry> deleted, Predicate<HistoryEntry> unsaved) {
+        List<HistoryEntry> all = new ArrayList<>(entries);
+        for (HistoryEntry back : deleted) {
+            if (all.stream().noneMatch(e -> e.id().equals(back.id()))) {
+                int place = 0;
+                while (place < all.size() && !all.get(place).at().isBefore(back.at())) {
+                    place++;
+                }
+                all.add(place, back);
+                if (unsaved.test(back)) {
+                    sessionOnly.add(back.id());
+                }
             }
         }
-        return removed;
+        all.removeIf(olderThan(retentionDays));
+        entries.setAll(all.subList(0, Math.min(all.size(), MAX_ENTRIES))); // one change: the pages rebuild on each
+        forgetRemoved();
+        save(List.of());
     }
 
     /** @param onCleared runs once nothing is left, on disk either; a failed delete sets the notice instead */
@@ -205,25 +246,33 @@ public final class HistoryBook {
         }
         JsonElement list = result.data().get("entries");
         int damaged = 0;
+        List<HistoryEntry> all = new ArrayList<>(entries);
+        Set<String> known = all.stream().map(HistoryEntry::id).collect(Collectors.toCollection(HashSet::new));
         if (list != null && list.isJsonArray()) {
             for (JsonElement e : list.getAsJsonArray()) {
                 HistoryEntry entry = e.isJsonObject() ? restore(e.getAsJsonObject()) : null;
-                if (entry == null) {
+                if (entry == null || known.contains(entry.id())) {
                     damaged++;
-                } else if (entries.size() < MAX_ENTRIES) {
-                    entries.add(entry);
+                } else if (all.size() < MAX_ENTRIES) {
+                    all.add(entry);
+                    known.add(entry.id());
                 }
             }
         } else if (list != null) {
             damaged = 1;
         }
-        entries.sort(Comparator.comparing(HistoryEntry::at).reversed());
-        notice.found(file.leftOut(damaged)); // before expiry, which may save at once
-        expire();
+        all.sort(Comparator.comparing(HistoryEntry::at).reversed());
+        boolean aged = all.removeIf(olderThan(retentionDays));
+        entries.setAll(all); // one change: the pages rebuild on each
+        notice.found(file.leftOut(damaged)); // before the save
+        if (aged) {
+            forgetRemoved();
+            save(List.of());
+        }
     }
 
     /** Null when it cannot be used. */
-    private HistoryEntry restore(JsonObject o) {
+    private static HistoryEntry restore(JsonObject o) {
         try {
             String id = text(o, "id");
             ProviderType type = ProviderType.valueOf(text(o, "type"));
@@ -236,11 +285,11 @@ public final class HistoryBook {
             // Anything that does not look like a masked number is dropped rather than shown.
             if (!masked.matches("[+0-9•]{6,20}") || masked.chars().filter(Character::isDigit).count() > 6
                     || alias.length() > 40
-                    || alias.chars().anyMatch(Character::isISOControl) || segments < 1 || segments > 10 || id.isBlank()
-                    || entries.stream().anyMatch(x -> x.id().equals(id))) {
+                    || alias.chars().anyMatch(Character::isISOControl) || segments < 1 || segments > 10 || id.isBlank()) {
                 return null;
             }
-            return new HistoryEntry(id, at, alias, type, masked, segments, status);
+            Unconfirmed why = status == DeliveryStatus.UNKNOWN && o.has("why") ? Unconfirmed.of(text(o, "why")) : null;
+            return new HistoryEntry(id, at, alias, type, masked, segments, status, why);
         } catch (RuntimeException e) {
             return null; // damaged record
         }
@@ -273,12 +322,15 @@ public final class HistoryBook {
             o.addProperty("to", e.maskedRecipient());
             o.addProperty("segments", e.segments());
             o.addProperty("status", e.status().name());
+            if (e.why() != null) {
+                o.addProperty("why", e.why().code());
+            }
             array.add(o);
         }
         JsonObject root = new JsonObject();
         root.add("entries", array);
         fileRemoved = false;
-        List<Runnable> done = new java.util.ArrayList<>(onSaved);
+        List<Runnable> done = new ArrayList<>(onSaved);
         done.add(() -> {
             saveFailed = false;
             notice.saved();
@@ -290,6 +342,7 @@ public final class HistoryBook {
     }
 
     private void deleteFile(Runnable onDeleted) {
+        erased++;
         fileRemoved = true; // a delete may still be queued: never read the old file back in the meantime
         if (file == null) {
             onDeleted.run();
@@ -301,6 +354,6 @@ public final class HistoryBook {
                 notice.found("");
             }
             onDeleted.run();
-        }, e -> notice.failed("The saved history file could not be deleted. Remove it by hand from the data folder."));
+        }, e -> notice.failed("The saved history file could not be deleted. Settings, Privacy opens the data folder, so that you can delete it there."));
     }
 }

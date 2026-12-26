@@ -42,6 +42,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 
 /** Everything the screens share. Built once per window; closed when the app stops. */
 public final class AppContext implements AutoCloseable {
@@ -78,12 +80,7 @@ public final class AppContext implements AutoCloseable {
     private final StringProperty settingsTab = new SimpleStringProperty("");
     private final ReadOnlyIntegerWrapper clockTicks = new ReadOnlyIntegerWrapper();
     private boolean loading = true;
-    private Toaster toaster = (tone, message, actionLabel, action) -> { };
-
-    /** Shows a short message; without an action label it has no button. */
-    interface Toaster {
-        void show(Banner.Tone tone, String message, String actionLabel, Runnable action);
-    }
+    private Toasts.Toaster toaster = (tone, message, actionLabel, action) -> { };
 
     /**
      * @param dataDir folder for settings, templates and history; null keeps everything in memory only
@@ -114,7 +111,7 @@ public final class AppContext implements AutoCloseable {
                     NioFileOps ops = new NioFileOps();
                     writer = new OrderedWriter(AppContext::onFxThread, () -> {
                         errors.closeLog();
-                        release(lock);
+                        lock.release();
                     });
                     settingsFile = new JsonFileStore(dataDir.resolve("settings.json"), ops, clock, SCHEMA, writer);
                     templatesFile = new JsonFileStore(dataDir.resolve("templates.json"), ops, clock, SCHEMA, writer);
@@ -133,7 +130,8 @@ public final class AppContext implements AutoCloseable {
         this.templates = new TemplateBook(templatesFile);
         this.history = new HistoryBook(historyFile, clock);
         this.currentSend = new CurrentSend(sendService, history, unresolvedSends, clock);
-        this.closing = new Closing(dialogs, currentSend, history::isSaving, writer);
+        this.closing = new Closing(dialogs, notices, currentSend, history::isSaving, writer,
+                () -> destination.set(Destination.COMPOSE));
         this.settingsRepo = settingsFile == null ? null : new SettingsRepository(settingsFile);
         loadAll();
         profiles.lockSelectedWhile(sendingProperty()::get);
@@ -159,14 +157,6 @@ public final class AppContext implements AutoCloseable {
         context.notices.set("Simulation-only build", "Made with " + build.lane() + " dependencies. It cannot send real messages, and it "
                 + "keeps its own data folder.");
         return context;
-    }
-
-    private static void release(DataDirLock lock) {
-        try {
-            lock.close();
-        } catch (IOException e) {
-            // the OS drops the lock when the process ends
-        }
     }
 
     /** Age limits and dates also move while Sinyal stays open. A Timer, not a Timeline: that would keep the renderer awake. */
@@ -196,7 +186,10 @@ public final class AppContext implements AutoCloseable {
      * @return true when the window may close; false also while one of these questions is still on screen
      */
     public boolean readyToClose(Node anchor) {
-        return closing.ready(anchor);
+        return closing.ready(anchor, () -> {
+            Window window = anchor.getScene().getWindow();
+            window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST)); // as if the user had closed it
+        });
     }
 
     /**
@@ -341,7 +334,7 @@ public final class AppContext implements AutoCloseable {
         toaster.show(tone, text, actionLabel, action);
     }
 
-    void setToaster(Toaster toaster) {
+    void setToaster(Toasts.Toaster toaster) {
         this.toaster = toaster;
     }
 
@@ -398,6 +391,10 @@ public final class AppContext implements AutoCloseable {
     }
 
     /** Startup and storage notes, shown above every page (recovered files, shared data folder, save failures). */
+    Closing closing() {
+        return closing;
+    }
+
     Notices notices() {
         return notices;
     }
@@ -464,6 +461,16 @@ public final class AppContext implements AutoCloseable {
 
     public void setAllowListOpener(Runnable opener) {
         allowListOpener = opener;
+    }
+
+    /** The folder in use; empty when this window keeps everything in memory. */
+    public Optional<Path> dataFolder() {
+        return Optional.ofNullable(dataDir);
+    }
+
+    /** What a notice says about a file that is gone is out of date. */
+    public void forgetNoticesAbout(String fileName) {
+        notices.dismissNaming(fileName);
     }
 
     /** Where files are kept, or a plain statement that they are not. */

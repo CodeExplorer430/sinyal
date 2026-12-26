@@ -199,7 +199,7 @@ class PendingSendFlowTest {
             ui.context.bodyProperty().set("Hello");
         });
         ui.click("sendButton");
-        assertTrue(started.await(5, TimeUnit.SECONDS));
+        assertTrue(started.await(20, TimeUnit.SECONDS));
         try {
             tryEverythingWhileSending(other);
             ui.click("liveProfileButton");

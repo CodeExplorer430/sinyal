@@ -11,6 +11,7 @@ import io.github.codeexplorer430.sinyal.domain.SendOutcome;
 import io.github.codeexplorer430.sinyal.domain.SendRequest;
 import io.github.codeexplorer430.sinyal.domain.ValidationResult;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
+import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.SegmentRuler;
@@ -47,6 +48,8 @@ public final class ComposeController {
     private FieldProblem bodyProblem;
     /** A result arrived while another page was open. */
     private boolean unseen;
+    /** The draft as it was sent or simulated, while that is running or worked. Closing asks about any other text. */
+    private String handedOver = "";
     /** Why nothing can be sent right now; empty when Send may be pressed. */
     private final StringProperty blocked = new SimpleStringProperty("");
     private final Label factProvider = new Label();
@@ -138,8 +141,14 @@ public final class ComposeController {
         bodyProblem = new FieldProblem(bodyArea, bodyError);
         // For the start of the program; when the page is opened later, the shell moves the focus on to the page itself.
         recipientField.sceneProperty().addListener((o, a, scene) -> recipientField.requestFocus());
+        context.setUnsavedEdits("compose", () -> bodyArea.getText().isBlank() || bodyArea.getText().equals(EXAMPLE)
+                || draft().equals(handedOver) ? "" : "a message that was not sent");
         refreshMode();
         refreshDraft();
+    }
+
+    private String draft() {
+        return recipientField.getText() + "\n" + bodyArea.getText();
     }
 
     /** The service checks the same things again; this only keeps the button honest. */
@@ -313,8 +322,8 @@ public final class ComposeController {
     private boolean confirmLive(ProviderProfile profile, PhoneNumber to, SegmentEstimate estimate, String text) {
         var unresolved = context.unresolvedSends();
         String repeat = !unresolved.mayRepeat(to.e164(), text) ? ""
-                : (unresolved.isFull() ? "\n\nToo many sends ended UNKNOWN for Sinyal to remember each one. If this is one of them, sending "
-                        + "again " : "\n\nThis text was already sent to this number and the outcome is UNKNOWN. Sending again ")
+                : (unresolved.isFull() ? "\n\nToo many sends were never confirmed for Sinyal to remember each one. If this is one of them, sending "
+                        + "again " : "\n\nYou already tried to send this text to this number, and Sinyal could not confirm the result. Sending again ")
                 + "may deliver the message twice.";
         String details = String.join("\n", io.github.codeexplorer430.sinyal.provider.SendSummary.lines(profile));
         String twin = context.liveMode().allowedDestinations(profile).stream()
@@ -336,6 +345,7 @@ public final class ComposeController {
             refused(request, e.getMessage());
             return;
         }
+        handedOver = draft();
         context.profiles().markUsed(request.profile().id());
         boolean live = context.currentSend().isLive();
         progress.setProgress(javafx.scene.control.ProgressIndicator.INDETERMINATE_PROGRESS);
@@ -361,29 +371,32 @@ public final class ComposeController {
     private void finish(HistoryEntry entry, SendOutcome outcome) {
         boolean nobodyTookTheFocus = focusOwner() == progress;
         showWhileSending(false, false);
-        showOutcome(outcome, entry.simulated(), entry.maskedRecipient(), entry.at());
+        if (!outcome.isTaken()) {
+            handedOver = "";
+        }
+        showOutcome(outcome, entry.providerType(), entry.maskedRecipient(), entry.at());
         if (nobodyTookTheFocus) {
             sendButton.requestFocus();
         }
         if (context.destinationProperty().get() != Destination.COMPOSE) {
             unseen = true;
-            OutcomeText text = OutcomeText.of(outcome, entry.simulated());
+            OutcomeText text = OutcomeText.of(outcome, entry.providerType());
             context.toast(text.tone(), text.title() + ": " + entry.maskedRecipient() + ". Open Compose for details.");
         }
     }
 
     /** Nothing was started, so there is no history entry either. */
     private void refused(SendRequest request, String reason) {
-        showOutcome(SendOutcome.refused(reason), request.profile().type().isSimulated(),
+        showOutcome(SendOutcome.refused(reason), request.profile().type(),
                 request.recipient().masked(), context.clock().instant());
     }
 
-    private void showOutcome(SendOutcome outcome, boolean simulated, String masked, Instant at) {
-        ladder.showOutcome(outcome.status(), simulated);
-        OutcomeText text = OutcomeText.of(outcome, simulated);
+    private void showOutcome(SendOutcome outcome, ProviderType provider, String masked, Instant at) {
+        ladder.showOutcome(outcome.status(), provider.isSimulated());
+        OutcomeText text = OutcomeText.of(outcome, provider);
         // Number and time: the result stays while the next message is typed.
         Banner banner = new Banner(text.tone(), text.title(),
-                "To " + masked + ", " + HistoryController.when(at, context.clock()) + ". " + text.body());
+                "To " + masked + ", " + HistoryController.when(at, context.clock()) + ". " + text.body()).copyable();
         banner.setId("outcomeBanner");
         outcomeHost.getChildren().setAll(banner);
         scrollToOutcome();

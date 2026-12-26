@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
+import io.github.codeexplorer430.sinyal.net.TestPermissions;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -96,7 +98,9 @@ class StorageTest {
     void damagedFilesAreKeptAsideAndReportedNotDeletedNorCrashed(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("x.json");
         String[] bad = {"{not json", "[1,2,3]", "\"text\"", "", "{\"schema\":\"1\"}", "{\"schema\":1.9}", "{\"schema\":1e0}",
-            "{\"schema\":0}", "{\"schema\":true}", "{\"schema\":null}", "{\"schema\":[1]}", "{}", "null"};
+            "{\"schema\":0}", "{\"schema\":true}", "{\"schema\":null}", "{\"schema\":[1]}", "{}", "null",
+            "{\"schema\":1} // mine", "{'schema':1}", "{schema:1}", "{\"schema\":1}{}", "{\"schema\":1,\"v\":1,\"v\":2}",
+            "{\"schema\":1,\"list\":[{\"id\":\"a\",\"id\":\"b\"}]}"}; // REQ-08
         for (int i = 0; i < bad.length; i++) {
             String content = bad[i];
             Files.writeString(file, content);
@@ -174,6 +178,44 @@ class StorageTest {
         if (Files.getFileStore(target).supportsFileAttributeView("posix")) {
             assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
                     Files.getPosixFilePermissions(target));
+        }
+    }
+
+    private static String rights(Path path) throws IOException {
+        return PosixFilePermissions.toString(Files.getPosixFilePermissions(path));
+    }
+
+    /** CODE-16: a folder that was there before Sinyal belongs to the user, who may share it. The files in it stay private. */
+    @Test
+    void aFolderThatWasThereKeepsItsRightsAndTheFilesAreOwnerOnly(@TempDir Path dir) throws IOException {
+        Path chosen = Files.createDirectory(dir.resolve("chosen"));
+        TestPermissions.set(chosen, "rwxrwxr-x");
+        DataDirLock.tryAcquire(chosen).orElseThrow().close();
+        try (ErrorLog log = ErrorLog.open(chosen).orElseThrow()) {
+            store(chosen, new NioFileOps()).save(json(1));
+            log.record(ErrorLog.Event.UNEXPECTED, new IOException());
+        }
+        if (TestPermissions.POSIX) {
+            assertEquals("rwxrwxr-x", rights(chosen));
+            for (String file : List.of("x.json", "sinyal.lock", ErrorLog.NAME)) {
+                assertEquals("rw-------", rights(chosen.resolve(file)), file);
+            }
+        }
+    }
+
+    /** CODE-16: only the data folder itself, not the ones above it, which other programs use too. */
+    @Test
+    void aFolderThatSinyalMakesIsOwnerOnly(@TempDir Path dir) throws IOException {
+        Path viaLock = dir.resolve("share").resolve("sinyal");
+        DataDirLock.tryAcquire(viaLock).orElseThrow().close();
+        Path viaWrite = dir.resolve("other").resolve("sinyal");
+        store(viaWrite, new NioFileOps()).save(json(1));
+        if (TestPermissions.POSIX) {
+            String usual = rights(Files.createDirectory(dir.resolve("usual")));
+            for (Path made : List.of(viaLock, viaWrite)) {
+                assertEquals("rwx------", rights(made));
+                assertEquals(usual, rights(made.getParent()));
+            }
         }
     }
 

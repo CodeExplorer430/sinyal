@@ -77,7 +77,12 @@ public final class JasminGateway implements SmsGateway {
                 return new SendOutcome(DeliveryStatus.REJECTED, "Jasmin rejected the message.");
             }
             return HttpOutcomes.unreadable();
-        }, status -> status == 412 ? new SendOutcome(DeliveryStatus.REJECTED,
-                "Jasmin found no route for this message. Priority and tags only influence your server's policy.") : null);
+        }, reply -> switch (reply.status()) {
+            case 403 -> new SendOutcome(DeliveryStatus.REJECTED, "Jasmin refused the request (HTTP 403). It does so for a wrong "
+                    + "username or password, a rate limit, or a balance that is too low.");
+            case 412 -> new SendOutcome(DeliveryStatus.REJECTED, "Jasmin refused the request (HTTP 412). No route fits this message, "
+                    + "or its connector is not connected. Priority and tags only influence your server's policy.");
+            default -> null;
+        });
     }
 }

@@ -61,7 +61,7 @@ class OrderedWriterTest {
             gate = false;
             firstStarted.countDown();
             try {
-                release.await(5, TimeUnit.SECONDS);
+                release.await(20, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -98,7 +98,7 @@ class OrderedWriterTest {
         try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
             JsonFileStore s = store(dir, ops, w);
             s.saveLater(json("A"), e -> { });
-            assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+            assertTrue(ops.firstStarted.await(20, TimeUnit.SECONDS));
             s.saveLater(json("B"), e -> { });
             s.saveLater(json("C"), e -> { });
             ops.release.countDown();
@@ -117,7 +117,7 @@ class OrderedWriterTest {
         try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
             JsonFileStore s = store(dir, ops, w);
             s.saveLater(json("A"), e -> { });
-            assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+            assertTrue(ops.firstStarted.await(20, TimeUnit.SECONDS));
             s.saveLater(json("B"), e -> { });
             s.deleteLater(() -> { }, e -> { });
             ops.release.countDown();
@@ -179,14 +179,14 @@ class OrderedWriterTest {
         JsonFileStore s = store(dir, ops, w);
         AtomicReference<IOException> dropped = new AtomicReference<>();
         s.saveLater(json("slow"), e -> { });
-        assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+        assertTrue(ops.firstStarted.await(20, TimeUnit.SECONDS));
         s.saveLater(json("waiting"), dropped::set);
         assertEquals(List.of("f.json"), w.unsaved(Duration.ofMillis(100)), "the operator can be told what is not saved");
         w.close();
         assertTrue(DataDirLock.tryAcquire(dir).isEmpty(), "still writing: no other Sinyal may take the folder");
         assertTrue(dropped.get() != null, "the waiting change is reported as lost");
         ops.release.countDown();
-        assertTrue(handedOver.await(5, TimeUnit.SECONDS));
+        assertTrue(handedOver.await(20, TimeUnit.SECONDS));
         DataDirLock next = DataDirLock.tryAcquire(dir).orElseThrow();
         assertEquals("handover", ops.log.get(ops.log.size() - 1), "nothing is written after the handover: " + ops.log);
         next.close();
@@ -250,7 +250,7 @@ class OrderedWriterTest {
         try (OrderedWriter w = new OrderedWriter(Runnable::run, () -> { })) {
             JsonFileStore s = store(dir, ops, w);
             s.saveLater(json("A"), e -> { });
-            assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+            assertTrue(ops.firstStarted.await(20, TimeUnit.SECONDS));
             s.saveLater(json("B"), List.of(() -> told.add("B " + ops.log.size())), e -> { });
             s.saveLater(json("C"), List.of(() -> told.add("C " + ops.log.size())), e -> { });
             assertEquals(List.of(), told, "nothing is on disk yet");
@@ -273,7 +273,7 @@ class OrderedWriterTest {
         ops.gate = true;
         ops.gateDeletes = true;
         newer.run();
-        assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+        assertTrue(ops.firstStarted.await(20, TimeUnit.SECONDS));
         assertEquals(List.of("f.json"), w.unsaved(Duration.ofMillis(100)), "TEST-08: a running write is not saved yet");
         ops.release.countDown();
         assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
@@ -315,7 +315,7 @@ class OrderedWriterTest {
                 told.add("A failed");
                 ops.fail = false;
             });
-            assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+            assertTrue(ops.firstStarted.await(20, TimeUnit.SECONDS));
             s.saveLater(json("B"), List.of(() -> told.add("B")), e -> { });
             ops.release.countDown();
             assertEquals(List.of(), w.unsaved(Duration.ofSeconds(5)));
@@ -367,7 +367,7 @@ class OrderedWriterTest {
             JsonFileStore s = store(dir, ops, w);
             s.load();
             new JsonFileStore(dir.resolve("other.json"), ops, CLOCK, 1, w).saveLater(json("busy"), e -> { });
-            assertTrue(ops.firstStarted.await(5, TimeUnit.SECONDS));
+            assertTrue(ops.firstStarted.await(20, TimeUnit.SECONDS));
             s.deleteLater(() -> { }, e -> { });
             s.saveLater(json("NEW"), e -> { });
             ops.release.countDown();

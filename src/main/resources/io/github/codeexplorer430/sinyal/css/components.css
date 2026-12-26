@@ -111,6 +111,7 @@
 .check-box .box { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; -fx-border-radius: 3; -fx-background-radius: 3; }
 .check-box:selected .box { -fx-background-color: -sy-accent; -fx-border-color: -sy-accent; }
 .check-box:selected .mark { -fx-background-color: -sy-on-accent; }
+.check-box.invalid .box { -fx-border-color: -sy-danger; -fx-border-width: 2; }
 .check-box:focused .box { -fx-border-color: -sy-focus; -fx-border-width: 2; }
 .radio-button .radio { -fx-background-color: -sy-surface; -fx-border-color: -sy-line-strong; -fx-border-radius: 1em; -fx-background-radius: 1em; }
 .radio-button:selected .dot { -fx-background-color: -sy-accent; }
