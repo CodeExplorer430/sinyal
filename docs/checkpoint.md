@@ -1,6 +1,6 @@
 # Checkpoint: optional round, 2026-12-26
 
-**Where the work stands:** Gate B2 was accepted on 2026-12-24 (tag `classic-b2`). The repair round after the audit is approved ([repair-approval.md](decisions/repair-approval.md)) and is `main` on this computer. The optional round is built on the local branch `optional-round`: the remaining optional items of the audit and two changes Miguel asked for. **It waits for Miguel's review. Nothing is pushed or published, and no hosted check has run.**
+**Where the work stands:** Gate B2 was accepted on 2026-12-24 (tag `classic-b2`). The repair round after the audit is approved ([repair-approval.md](decisions/repair-approval.md)). The optional round holds the remaining optional items of the audit and two changes Miguel asked for. It is approved and is `main` since 2026-12-27 ([optional-approval.md](decisions/optional-approval.md)), on GitHub too. **No hosted check of our own has run**; GitHub itself ran CodeQL (no findings) and its dependency list.
 
 ## What changed
 Every item with its status and tests: [spec.md](spec.md), "Optional round". The two that Miguel asked for:
@@ -9,7 +9,7 @@ Every item with its status and tests: [spec.md](spec.md), "Optional round". The 
 
 Found and fixed on the way: the link "Allowed destinations" on Compose could end in an error instead of at the field.
 
-## Results on this branch
+## Results
 | Check | Result |
 |---|---|
 | Full check, virtual display | PASS, 902 tests plus the display scales 125, 150 and 200 %; 0 failed, 0 skipped, 0 warnings |
@@ -34,6 +34,4 @@ Windows, macOS, Linux on ARM, hosted checks, the GitHub forms, a real desktop in
 - Risks and debt: [risk.md](risk.md).
 
 ## Next
-1. GitHub refuses the push because an invented test value looks like a Twilio account. Miguel allows it on GitHub or has it changed; then `main`, the tag and the branches can go up.
-2. Miguel reviews this round.
-3. Phase 1 of the [roadmap](roadmap.md), with its own plan and approval.
+Phase 1 of the [roadmap](roadmap.md), SQLite and contacts, is approved and starts from here.

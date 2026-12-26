@@ -5,7 +5,7 @@ Agreed with the owner on 2026-12-24 and 2026-12-25. The brief ruled most of this
 | Phase | Content |
 |---|---|
 | Repair round | The necessary items of the audit ([spec.md](spec.md), "Repair round"). Done and approved on 2026-12-26 |
-| Optional round | The remaining optional items of the audit, "Not confirmed" and the Jasmin connection test ([spec.md](spec.md), "Optional round"). Done on 2026-12-26, waiting for review |
+| Optional round | The remaining optional items of the audit, "Not confirmed" and the Jasmin connection test ([spec.md](spec.md), "Optional round"). Done and approved on 2026-12-27 |
 | 1 Foundation | SQLite with import and versioned upgrades; contacts with full numbers, groups, CSV, a consent note and "do not contact"; Java 17 and 25 test runs |
 | 2 Sending more | One saved queue; bulk campaigns; scheduled sending with a background service; retries and failover; delivery reports where a provider offers them |
 | 3 More channels | Incoming SMS through the Android app and Gammu; textbee, Semaphore and httpSMS; message drafts by a local AI model |
