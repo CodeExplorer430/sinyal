@@ -6,7 +6,6 @@ import io.github.codeexplorer430.sinyal.ui.AppContext;
 import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.Scrolling;
 import java.util.Arrays;
-import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -99,7 +98,7 @@ public final class ProvidersPane extends ScrollPane {
         getStyleClass().add("page-scroll");
         context.setAllowListOpener(() -> {
             list.getSelectionModel().select(context.profiles().selected()); // the list belongs to the provider in use
-            Platform.runLater(() -> { // a page that was never open is on screen only after this
+            Scrolling.whenInScene(allowed.field(), () -> {
                 Scrolling.toTop(scroll, allowed.field());
                 Scrolling.toTop(this, allowed.field());
                 allowed.field().requestFocus();

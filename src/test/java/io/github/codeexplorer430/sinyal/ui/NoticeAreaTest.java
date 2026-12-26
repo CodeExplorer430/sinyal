@@ -177,6 +177,24 @@ class NoticeAreaTest {
         }
     }
 
+    /** Without a window nothing is drawn, so here the step after the click always comes before the page is on screen. */
+    @Test
+    void theLinkWaitsUntilThePageIsOnScreen() throws Exception {
+        open(3);
+        FxSupport.runFx(() -> ui.context.selectProfile(ui.twilio("Twilio").id())); // the simulator has no such list
+        ui.show(800, 600);
+        FxSupport.runFx(() -> ui.context.openAllowedDestinations());
+        FxSupport.runFx(() -> { });
+        layout();
+        FxSupport.runFx(() -> { });
+        FxSupport.runFx(() -> {
+            assertEquals(ui.node0("allowNumberField"), ui.scene.getFocusOwner());
+            Bounds field = onScreen(ui.node0("allowNumberField"));
+            Bounds view = onScreen(ui.node0("providerFormScroll"));
+            assertTrue(field.getMinY() >= view.getMinY() - 1 && field.getMaxY() <= view.getMaxY() + 1, field + " in " + view);
+        });
+    }
+
     @Test
     void oneNoticeIsWholeAndNeedsNoScrolling() throws Exception {
         open(1);
