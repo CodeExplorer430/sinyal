@@ -13,6 +13,7 @@ import io.github.codeexplorer430.sinyal.domain.ValidationResult;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.ui.components.Banner;
+import io.github.codeexplorer430.sinyal.ui.components.FieldMark;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import io.github.codeexplorer430.sinyal.ui.components.SegmentRuler;
 import io.github.codeexplorer430.sinyal.ui.components.StatusLadder;
@@ -44,8 +45,8 @@ public final class ComposeController {
     private final SegmentRuler ruler = new SegmentRuler();
     private final StatusLadder ladder = new StatusLadder();
     private TemplatePicker picker;
-    private FieldProblem recipientProblem;
-    private FieldProblem bodyProblem;
+    private FieldMark recipientProblem;
+    private FieldMark bodyProblem;
     /** A result arrived while another page was open. */
     private boolean unseen;
     /** The draft as it was sent or simulated, while that is running or worked. Closing asks about any other text. */
@@ -137,8 +138,8 @@ public final class ComposeController {
         clearButton.disableProperty().bind(context.sendingProperty());
         recipientField.setAccessibleHelp("One phone number, for example 09171234567 or +639171234567.");
         bodyArea.setAccessibleHelp("Up to 160 characters. Press Tab to leave the field.");
-        recipientProblem = new FieldProblem(recipientField, recipientError);
-        bodyProblem = new FieldProblem(bodyArea, bodyError);
+        recipientProblem = new FieldMark(recipientField, recipientError);
+        bodyProblem = new FieldMark(bodyArea, bodyError);
         // For the start of the program; when the page is opened later, the shell moves the focus on to the page itself.
         recipientField.sceneProperty().addListener((o, a, scene) -> recipientField.requestFocus());
         context.setUnsavedEdits("compose", () -> bodyArea.getText().isBlank() || bodyArea.getText().equals(EXAMPLE)

@@ -1,18 +1,19 @@
 package io.github.codeexplorer430.sinyal.ui.settings;
 
+import io.github.codeexplorer430.sinyal.ui.components.FieldMark;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 
-/** Why one field is wrong: the text beside it, the mark on it, and the start of its accessible help. Not there while it is fine. */
+/** Why one field of a form is wrong, as a text of its own beside it. Not there while the field is fine. */
 final class FieldError extends Label {
 
     private final Control field;
-    private final String hint;
+    private final FieldMark mark;
 
     /** @param field with its id and its usual accessible help */
     FieldError(Control field) {
         this.field = field;
-        this.hint = field.getAccessibleHelp();
+        this.mark = new FieldMark(field, this);
         setId("error-" + field.getId());
         getStyleClass().add("field-error");
         setWrapText(true);
@@ -24,18 +25,10 @@ final class FieldError extends Label {
     }
 
     void show(String reason) {
-        clear();
-        setText(reason);
-        setVisible(true);
-        setManaged(true);
-        field.getStyleClass().add("invalid");
-        field.setAccessibleHelp(hint == null ? reason : reason + " " + hint);
+        mark.set(reason);
     }
 
     void clear() {
-        setVisible(false);
-        setManaged(false);
-        field.getStyleClass().remove("invalid");
-        field.setAccessibleHelp(hint);
+        mark.set(null);
     }
 }

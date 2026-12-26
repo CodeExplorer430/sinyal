@@ -5,6 +5,7 @@ import io.github.codeexplorer430.sinyal.domain.MessageBody;
 import io.github.codeexplorer430.sinyal.domain.SegmentEstimator;
 import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.EmptyState;
+import io.github.codeexplorer430.sinyal.ui.components.FieldMark;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
@@ -24,8 +25,8 @@ public final class TemplatesController {
     private String loadedName = "";
     private String loadedBody = "";
     private boolean loadingEditor;
-    private FieldProblem nameProblem;
-    private FieldProblem bodyProblem;
+    private FieldMark nameProblem;
+    private FieldMark bodyProblem;
 
     @FXML private TextField searchField;
     @FXML private Button newButton;
@@ -53,8 +54,8 @@ public final class TemplatesController {
         bodyLabel.setLabelFor(bodyArea);
         TabKey.leaves(bodyArea);
         bodyArea.setAccessibleHelp("Up to 160 characters. Press Tab to leave the field.");
-        nameProblem = new FieldProblem(nameField, nameError);
-        bodyProblem = new FieldProblem(bodyArea, bodyError);
+        nameProblem = new FieldMark(nameField, nameError);
+        bodyProblem = new FieldMark(bodyArea, bodyError);
         actionHint.visibleProperty().bind(useButton.disableProperty());
         actionHint.managedProperty().bind(actionHint.visibleProperty());
         FilteredList<Template> filtered = new FilteredList<>(context.templates().items());
@@ -210,7 +211,7 @@ public final class TemplatesController {
         bodyProblem.set(null);
     }
 
-    private static void show(FieldProblem problem, String reason) {
+    private static void show(FieldMark problem, String reason) {
         problem.set(reason);
         problem.focus();
     }

@@ -250,13 +250,13 @@ The remaining optional items of the audit, and two changes the owner asked for w
 ### Compose, templates and window
 | ID | Pri | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| CODE-09 | P1 | A very long pasted text does not block the window: the ruler draws a limited number of parts and says how many more there are | OPEN | |
-| CODE-15, UI-23 | P1 | Deleting a single template or history entry asks nothing and offers Undo. With unsaved edits in the template editor there is exactly one question | OPEN | |
-| CODE-21 | P2 | Unused icons, methods and style rules are gone; the template picker follows a theme change | OPEN | |
-| REQ-13 | P1 | Tests for the Compose promises: Enter does not send, the draft survives a provider change, "No" to clearing keeps the draft, the example asks before it replaces a text | OPEN | |
-| UI-15 (Compose, Templates) | P1 | The error text is part of what a screen reader gets for the field | OPEN | |
-| UI-20 | P2 | Compose starts with the recipient focused; "Insert template" opens a list that offers to create a template when there is none; one click inserts | OPEN | |
-| UI-21 | P2 | Window size, position and collapsed menu are kept with the settings and are checked against the screens at the start | OPEN | |
+| CODE-09 | P1 | A very long pasted text does not block the window: the ruler draws a limited number of parts and says how many more there are | PASS | `ComposeFlowTest`. With 500 KB of text each change still takes about a second in JavaFX itself |
+| CODE-15, UI-23 | P1 | Deleting a single template or history entry asks nothing and offers Undo. With unsaved edits in the template editor there is exactly one question | PASS | `TemplatesFlowTest`, `DeleteFlowTest`, `HistoryUndoTest`, `HistoryFlowTest`, `ToastsTest` |
+| CODE-21 | P2 | Unused icons, methods and style rules are gone; the template picker follows a theme change | PASS | `ComposeFlowTest` (theme); the unused parts by search |
+| REQ-13 | P1 | Tests for the Compose promises: Enter does not send, the draft survives a provider change, "No" to clearing keeps the draft, the example asks before it replaces a text | PASS | `ComposeFlowTest` |
+| UI-15 (Compose, Templates) | P1 | The error text is part of what a screen reader gets for the field | PASS | `ComposeFlowTest`, `TemplatesFlowTest`; a real screen reader NOT VERIFIED |
+| UI-20 | P2 | Compose starts with the recipient focused; "Insert template" opens a list that offers to create a template when there is none; one click inserts | PASS | `ComposeFlowTest`, `AppFlowTest` |
+| UI-21 | P2 | Window size, position and collapsed menu are kept with the settings and are checked against the screens at the start | PASS | `WindowPlacementTest`, `WindowSettingsTest`, `SinyalAppTest`; maximizing with a real window manager and several real screens NOT VERIFIED |
 
 ### History and settings
 | ID | Pri | Requirement | Status | Evidence |
