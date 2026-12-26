@@ -41,7 +41,7 @@ fi
 lane_check_jar
 "${py[@]}" -I "$here/check-reports.py" --self-test
 "${py[@]}" -I "$here/check-reports.py" ${reports[@]+"${reports[@]}"}
-case "$(uname -s)" in Linux|Darwin) "$here/test-python-choice.sh"; "$here/test-package-paths.sh" ;; esac   # stand-ins need a Unix
+case "$(uname -s)" in Linux|Darwin) "$here/test-python-choice.sh"; "$here/test-package-paths.sh"; "$here/test-check-runtime.sh" ;; esac   # stand-ins need a Unix
 result="$(grep -E 'Tests run:.*Skipped' "$log" | tail -1)"
 if [ -n "$part" ]; then
   echo "VERIFY PART CLEAN ($lane, without the display suites; the run with a display is the one that counts): $result"

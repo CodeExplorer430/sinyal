@@ -34,7 +34,7 @@ Message text; recipient numbers; provider credentials; settings and history file
 | The full number is seen over a shoulder or in a screenshot | Masked everywhere except the recipient field and the allowed list; the confirmation reveals it on request | Holds |
 | Malformed or hostile local file | Strict parse, size cap, atomic write, aside-and-recover, ignore unknown/secret keys | Holds (storage and config tests) |
 | Two Sinyal processes writing one data folder | `DataDirLock` (file lock) | Holds on Linux; on Windows in emulation only; macOS NOT VERIFIED |
-| Advisories in build-time dependencies | `advisories.md`; maintained profile reduces them; none is shipped in the app | Disclosed, not closed |
+| Advisories in build-time dependencies | `advisories.md`: every resolved version is checked, and libraries inside plugins are raised when a fix exists; none ever shipped | None known on 2026-12-26; ask again before a release |
 | A long profile name hides that the profile is live | Names wrap in the provider list, so the LIVE and "in use" marks stay visible (B2-08) | Holds in tests |
 | A failed package upgrade loses data | Settings live outside the package; tested with an upgrade that fails before and one that fails after unpacking (B2-09) | Holds in a container |
 
@@ -54,7 +54,7 @@ Nothing here blocks local use. "Trigger" says when it is worth doing.
 
 | ID | Debt | Effect | Trigger, and what to do |
 |---|---|---|---|
-| D-01 | The build still resolves 4 build libraries with advisories | Build time only, not shipped | Your decision: `advisories.md`, "Options for lane C" |
+| D-01 | Closed on 2026-12-26: no build library with a known advisory is left. Three fixed versions inside plugins are set by hand in `pom.xml` | A few lines to keep up | A plugin release that brings the fixed version: remove its lines (`baseline.md`) |
 | D-02 | On Linux, no accessible child controls were exposed in the tested setup, only the window title | A screen reader user probably cannot use Sinyal there | No fix known in this project; test again with each new JavaFX line |
 | D-03 | Closed on 2026-12-25: Android is called at `/messages`. The app's OpenAPI file lists that path and its source serves both; its Local Server page still shows `/message` (read 2026-12-25) | None known; a real phone is NOT VERIFIED | Nothing to do (`providers.md`) |
 | D-04 | After an upgrade that fails, the `.deb` leaves the menu entry out until the next successful install | Cosmetic; the program still starts | First public package: give `jpackage` our own install scripts |

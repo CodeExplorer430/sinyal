@@ -1,0 +1,112 @@
+# Builds and tries the packages on machines that are thrown away afterwards. Written for review; it has NEVER been run by the author.
+# Nothing is published: no release, no upload of a package. There is no public DMG before Sinyal 1.0.0 (ADR 0016).
+# Everything stays in simulation: no secrets, no account, no number. Actions are pinned as in verify.yml.
+# It shows that a package builds, starts and can be removed. It says nothing about signing warnings, fonts or screen readers.
+name: package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux, app image and .deb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          check-latest: true
+      - name: Install what the checks need
+        # Ubuntu 24.04 forbids the sandbox of smoke-package.sh to normal programs. This machine is deleted after the job.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap fakeroot x11-utils xserver-xephyr xvfb
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the app image and the .deb
+        run: ./scripts/package-unix.sh --installer
+      - name: Check TLS in the app image
+        run: ./scripts/check-image-tls.sh
+      - name: Start the app image twice
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./scripts/smoke-package.sh
+      - name: Install, upgrade and remove the .deb in a container
+        run: ./scripts/test-deb-container.sh
+
+  windows:
+    name: Windows, app image and .msi
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          check-latest: true
+      - name: Build the app image and the MSI
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -Installer
+      - name: Check TLS in the app image
+        run: ./scripts/check-image-tls.sh
+      - name: Start the app image
+        run: ./scripts/start-image.sh target/package/app/Sinyal/Sinyal.exe "$(cygpath -u "$APPDATA")/Sinyal"
+      - name: Install the MSI, start Sinyal, remove it
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = @(Get-ChildItem target\package\installer -Filter *.msi)
+          if ($msi.Count -ne 1) { throw "Expected one MSI, found $($msi.Count)" }
+          $data = Join-Path $env:APPDATA 'Sinyal'
+          $program = Join-Path $env:ProgramFiles 'Sinyal'
+          Remove-Item -Recurse -Force $data   # left by the start above; the installed program must make its own
+          function Invoke-Msi([string]$verb) {
+            $p = Start-Process msiexec -ArgumentList $verb, "`"$($msi[0].FullName)`"", '/qn', '/norestart', '/l*v', 'msi.log' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Get-Content msi.log -Tail 40; throw "msiexec $verb ended with $($p.ExitCode)" }
+          }
+          Invoke-Msi '/i'
+          foreach ($f in 'Sinyal.exe', 'runtime\legal\sinyal\LICENSE') { if (-not (Test-Path (Join-Path $program $f))) { throw "Not installed: $f" } }
+          & "$env:ProgramFiles\Git\bin\bash.exe" ./scripts/start-image.sh "$program\Sinyal.exe" $data
+          if ($LASTEXITCODE -ne 0) { throw 'The installed program did not start.' }
+          Invoke-Msi '/x'
+          if (Test-Path (Join-Path $program 'Sinyal.exe')) { throw 'The program is still there after the removal.' }
+          if (-not (Test-Path $data)) { throw 'The removal deleted the data folder. It must stay.' }
+
+  macos:
+    name: macOS on Apple Silicon, app image and unsigned .dmg
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          check-latest: true
+      - name: Build the app image and a DMG that nobody gets
+        run: ./scripts/package-unix.sh --installer
+      - name: Check TLS in the app image
+        run: ./scripts/check-image-tls.sh
+      - name: Start the app image
+        run: ./scripts/start-image.sh target/package/app/Sinyal.app/Contents/MacOS/Sinyal "$HOME/Library/Application Support/Sinyal"
+      - name: Check the DMG, then delete it
+        run: |
+          hdiutil verify target/package/installer/*.dmg
+          rm target/package/installer/*.dmg

@@ -1,6 +1,6 @@
 # ADR 0015: What each outcome claims, and the evidence it needs
 
-Status: accepted for the B1 audit remediation (SIN-03, SIN-04, SIN-07, SIN-09).
+Status: accepted for the B1 audit remediation (SIN-03, SIN-04, SIN-07, SIN-09). Amended by [ADR 0018](0018-unresolved-sends.md), [ADR 0020](0020-quitting-during-a-live-send.md) and [ADR 0023](0023-not-confirmed.md): on screen UNKNOWN is called "Not confirmed" and says why.
 
 ## Decision
 | Outcome | Claim | Evidence required |

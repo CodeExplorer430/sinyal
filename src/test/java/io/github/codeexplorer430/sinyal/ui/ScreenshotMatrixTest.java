@@ -1,20 +1,22 @@
 package io.github.codeexplorer430.sinyal.ui;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.config.Theme;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import javafx.scene.SnapshotParameters;
-import javafx.scene.image.WritableImage;
+import javafx.scene.Scene;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelReader;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Renders every screen in every theme at four window sizes with synthetic data into target/screenshots.
- * Display lane only. The files are evidence for design review, not golden images.
+ * Display lane only. The files are evidence for design review, not golden images: checked are the size and that something is drawn.
  */
 @Tag("display")
 class ScreenshotMatrixTest {
@@ -32,7 +34,6 @@ class ScreenshotMatrixTest {
                 }
             }
         }
-        int written = 0;
         try (UiFixture ui = new UiFixture(data)) {
             ui.seed();
             for (int[] size : SIZES) {
@@ -41,33 +42,41 @@ class ScreenshotMatrixTest {
                     ui.theme(theme);
                     for (Destination d : Destination.values()) {
                         ui.go(d);
-                        written += shoot(ui, out.resolve(d.name().toLowerCase() + "-" + theme.name().toLowerCase() + "-"
+                        shoot(ui, out.resolve(d.name().toLowerCase() + "-" + theme.name().toLowerCase() + "-"
                                 + size[0] + "x" + size[1] + ".png"));
                     }
                 }
             }
         }
-        assertTrue(written == SIZES.length * Theme.values().length * Destination.values().length, "wrote " + written);
     }
 
-    static int shoot(UiFixture ui, Path file) throws Exception {
+    static void shoot(UiFixture ui, Path file) throws Exception {
         FxSupport.settle();
-        FxSupport.runFx(() -> { });
-        WritableImage image = FxSupport.onFx(() -> {
+        FxSupport.runFx(() -> {
             ui.scene.getRoot().applyCss();
             ui.scene.getRoot().layout();
-            return ui.scene.snapshot(null);
         });
-        try {
-            PngWriter.write(image, file);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-        return Files.size(file) > 1000 ? 1 : 0;
+        shoot(ui.scene, file);
     }
 
-    @SuppressWarnings("unused")
-    private static SnapshotParameters unused() {
-        return new SnapshotParameters();
+    /** Saves the scene as it is now, then checks the saved file: the size of the scene, and not one colour all over. */
+    static void shoot(Scene scene, Path file) throws Exception {
+        PngWriter.write(FxSupport.onFx(() -> scene.snapshot(null)), file);
+        Image saved = new Image(file.toUri().toString());
+        assertFalse(saved.isError(), file + " cannot be read: " + saved.getException());
+        assertEquals(Math.ceil(scene.getWidth()) + " x " + Math.ceil(scene.getHeight()), saved.getWidth() + " x " + saved.getHeight(), file.toString());
+        assertTrue(hasTwoColours(saved), file + " shows one colour and nothing else");
+    }
+
+    private static boolean hasTwoColours(Image image) {
+        PixelReader pixels = image.getPixelReader();
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if (pixels.getArgb(x, y) != pixels.getArgb(0, 0)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

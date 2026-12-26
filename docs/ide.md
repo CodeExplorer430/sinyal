@@ -7,7 +7,7 @@ One `pom.xml` drives everything. Import it as a **Maven** project. IDE files sta
 | System | You need first |
 |---|---|
 | Linux x64 | `./scripts/fetch-jdks.sh` (puts JDK 17 in `.tools/`) or your own JDK 17.0.21 or later, a desktop session with GTK 3 |
-| Windows, macOS, Linux on ARM | JDK 17.0.21 or later for that system and CPU from adoptium.net, `JAVA_HOME` set to it. `fetch-jdks.sh` refuses these systems on purpose |
+| Windows, macOS, Linux on ARM | JDK 17.0.21 or later for that system and CPU from adoptium.net, `JAVA_HOME` set to it. `fetch-jdks.sh` refuses these systems on purpose. Packaging on ARM Linux takes the ARM files of JavaFX; that was tested with stand-ins only |
 
 The scripts beside the IDE need a little more: [README.md](../README.md), "Run it". Without an IDE on Windows: `powershell -ExecutionPolicy Bypass -File scripts\run-maintained.ps1`. Nothing was run on Windows or macOS.
 

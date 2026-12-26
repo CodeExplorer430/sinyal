@@ -1,0 +1,7 @@
+# Only the actions of the workflows. Libraries, plugins and the JDK move by hand, with a line in docs/baseline.md first (AGENTS.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -400,8 +400,14 @@ class ConfigTest {
                 + "\"profiles\":[{\"id\":\"a\",\"alias\":\"Evil\",\"type\":\"GAMMU\",\"settings\":{\"executable\":\"sh\",\"password\":\"x\","
                 + "\"timeoutSeconds\":99999}},{\"type\":\"BOGUS\"},5]}");
         ProfileBook b = book();
-        repo(dir).load(new Preferences(), b);
-        assertEquals(Theme.LIGHT, new Preferences().themeProperty().get());
+        prefs = new Preferences();
+        prefs.themeProperty().set(Theme.DARK); // other values than the defaults, to see that loading sets those
+        prefs.motionProperty().set(MotionPreference.REDUCED);
+        prefs.persistHistoryProperty().set(true);
+        repo(dir).load(prefs, b);
+        assertEquals(Theme.LIGHT, prefs.themeProperty().get());
+        assertEquals(MotionPreference.AUTO, prefs.motionProperty().get());
+        assertFalse(prefs.persistHistoryProperty().get());
         // The value is kept as data; it is validated when the profile is checked or used.
         assertEquals(2, b.profiles().size());
         assertFalse(b.profiles().get(1).settings().containsKey("password"));

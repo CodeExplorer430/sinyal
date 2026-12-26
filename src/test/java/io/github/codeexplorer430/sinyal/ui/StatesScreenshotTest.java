@@ -25,7 +25,7 @@ class StatesScreenshotTest {
     private static void shoot(UiFixture ui, String name, Theme theme) throws Exception {
         ui.theme(theme);
         Path file = OUT.resolve("state-" + name + "-" + theme.name().toLowerCase() + ".png");
-        assertTrue(ScreenshotMatrixTest.shoot(ui, file) == 1, name);
+        ScreenshotMatrixTest.shoot(ui, file);
     }
 
     private static javafx.scene.control.ScrollPane formScroll(UiFixture ui) {
@@ -65,9 +65,9 @@ class StatesScreenshotTest {
             ui.seed();
             ui.show(1040, 720);
             ui.go(Destination.COMPOSE);
-            fill(ui, "0917 123 4567", "Kumusta! Tapos na ang first Java lab ko. 😀 Salamat sa tulong!");
+            fill(ui, "0917 000 0000", "Kumusta! Tapos na ang first Java lab ko. 😀 Salamat sa tulong!");
             for (Theme t : Theme.values()) {
-                shoot(ui, "compose-typed", t);
+                shoot(ui, "compose-typed", t); // the light one is the picture in README.md
             }
             fill(ui, "12", "");
             ui.click("sendButton");
@@ -76,11 +76,11 @@ class StatesScreenshotTest {
             }
             fill(ui, "09171234567", "Kumusta! Tapos na ang first Java lab ko.");
             ui.click("sendButton");
-            FxSupport.waitFor(() -> {
+            assertTrue(FxSupport.waitFor(() -> {
                 ui.scene.getRoot().applyCss();
                 ui.scene.getRoot().layout();
                 return ui.scene.getRoot().lookup("#outcomeBanner") != null;
-            });
+            }), "the result of the send is on screen");
             for (Theme t : Theme.values()) {
                 shoot(ui, "compose-sent", t);
             }
@@ -144,11 +144,12 @@ class StatesScreenshotTest {
                 FxSupport.runFx(() -> Platform.runLater(() -> new FxDialogs().confirmMasked(ui.node0("sendButton"), "Send a real SMS?",
                         "Provider: Twilio (trial)\nTo: +63•••••••567\nParts: 1 (GSM-7)\n\nThis submits the message to a real provider "
                                 + "and may cost money. Sinyal cannot confirm delivery.", "Send for real", "+63•••••••567", "+639171234567")));
-                FxSupport.waitFor(() -> Window.getWindows().stream().anyMatch(w -> w.isShowing() && w != ui.scene.getWindow()));
+                assertTrue(FxSupport.waitFor(() -> Window.getWindows().stream().anyMatch(w -> w.isShowing() && w != ui.scene.getWindow())),
+                        "the confirmation is open");
                 FxSupport.settle();
-                var image = FxSupport.onFx(() -> Window.getWindows().stream().filter(w -> w.isShowing() && w != ui.scene.getWindow())
-                        .findFirst().orElseThrow().getScene().snapshot(null));
-                PngWriter.write(image, OUT.resolve("state-dialog-live-confirm-" + t.name().toLowerCase() + ".png"));
+                var dialog = FxSupport.onFx(() -> Window.getWindows().stream().filter(w -> w.isShowing() && w != ui.scene.getWindow())
+                        .findFirst().orElseThrow().getScene());
+                ScreenshotMatrixTest.shoot(dialog, OUT.resolve("state-dialog-live-confirm-" + t.name().toLowerCase() + ".png"));
                 FxSupport.runFx(() -> Window.getWindows().stream().filter(w -> w != ui.scene.getWindow()).toList().forEach(Window::hide));
             }
             FxSupport.runFx(() -> ui.context.liveMode().allowDestination(ui.context.profiles().selected(), "+639171234567"));
@@ -180,7 +181,7 @@ class StatesScreenshotTest {
             });
             for (int ms : new int[] {0, 80, 600}) {
                 Thread.sleep(ms);
-                PngWriter.write(FxSupport.onFx(() -> ui.scene.snapshot(null)), OUT.resolve("state-motion-full-" + ms + "ms.png"));
+                ScreenshotMatrixTest.shoot(ui.scene, OUT.resolve("state-motion-full-" + ms + "ms.png"));
             }
             assertTrue(FxSupport.waitFor(() -> ui.scene.getRoot().lookup(".page").getOpacity() == 1.0), "motion settles");
             FxSupport.runFx(() -> ui.scene.getWindow().hide());
@@ -222,6 +223,5 @@ class StatesScreenshotTest {
                 }
             }
         }
-        assertTrue(Files.exists(OUT.resolve("state-dialog-live-confirm-classic.png")));
     }
 }

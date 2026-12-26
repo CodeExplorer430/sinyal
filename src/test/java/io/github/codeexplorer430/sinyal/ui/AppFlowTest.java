@@ -2,7 +2,6 @@ package io.github.codeexplorer430.sinyal.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.config.Theme;
@@ -157,10 +156,10 @@ class AppFlowTest {
     void allScreensExposeNamedControlsForAssistiveTech() throws Exception {
         for (Destination d : Destination.values()) {
             ToggleButton b = ui.node("nav-" + d.name().toLowerCase());
-            assertNotNull(b.getAccessibleText() == null ? b.getText() : b.getAccessibleText(), d.name());
+            assertFalse((b.getAccessibleText() == null ? b.getText() : b.getAccessibleText()).isBlank(), d.name());
         }
         ui.go(Destination.COMPOSE);
-        assertNotNull(((TextField) ui.node("recipientField")).getPromptText());
+        assertFalse(((TextField) ui.node("recipientField")).getAccessibleText().isBlank());
         assertFalse(((Label) ui.node("counterLabel")).getText().isBlank());
     }
 }

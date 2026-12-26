@@ -1,6 +1,6 @@
 # What is still open, and how it would be closed
 
-Nothing on this page has been done. Each part needs its own go-ahead from the owner. Status words as in [spec.md](spec.md). An emulator, a container or reading a script closes nothing here.
+Nothing on this page has been done unless it says so. Each part needs its own go-ahead from the owner. Status words as in [spec.md](spec.md). An emulator, a container or reading a script closes nothing here.
 
 ## 1. Real systems (R9)
 Steps for every row: [packaging/test-plan.md](../packaging/test-plan.md). A row passes only with the system version, CPU, commit, package SHA-256 and the result of each step.
@@ -34,18 +34,18 @@ Decided: **no public DMG before Sinyal 1.0.0** (ADR 0016). The version is not ra
 Before any binary is given to others:
 1. Section 1 passes for that system.
 2. Decide on signing: Windows certificate, Apple Developer membership and notarization. Both cost money; without them the systems warn.
-3. Fix the names for good: vendor and name decide how Windows recognizes an upgrade.
+3. Fix the names for good: the installers and menus show them. Windows recognizes an upgrade by the fixed code in `package-windows.ps1`, which must never change.
 4. Remove private test packages first, and show that settings survive upgrade, failure and removal.
 5. Publish SHA-256 sums and the license texts with the files.
 
 ## 4. Dependencies (R12)
-The build resolves four build libraries with advisories; they are not shipped ([advisories.md](advisories.md), "Options for lane C"). Review before **2027-01-23** or before a release, whichever comes first.
+Done on 2026-12-26: no build library with a known advisory is left ([advisories.md](advisories.md)). Next review before **2027-01-23** or before a release, whichever comes first. For every later change of a version:
 
-1. The owner picks an option. Each one is a separate change, dates and checksums in `baseline.md` first.
+1. The owner decides. Each one is a separate change, dates and checksums in `baseline.md` first.
 2. In a throwaway copy: resolve into an empty repository, compare the full list, run `advisory-map.py`, the whole suite and two clean builds.
-3. Way back: the previous `pom.xml` and inventory, both kept in the review archive.
+3. Way back: the previous `pom.xml` and inventory, in the history of the repository.
 
-Not covered by today's scan: the JDK itself and the native libraries inside the JavaFX jars.
+The scan covers neither the JDK nor the native libraries inside the JavaFX jars. For those, `scripts/check-runtime.sh` compares both with the newest patch; run it before each package that is given away.
 
 ## 5. Publication (R13)
 In this order; each step waits for the one before.
@@ -53,6 +53,6 @@ In this order; each step waits for the one before.
 2. Owner: switch on private vulnerability reporting at GitHub, or name another private way in `SECURITY.md`. It relies on that switch today.
 3. Compare the commits with a fresh checkout: line endings, executable flags, `scripts/manifest.sh` (needs GNU tools).
 4. The first local commit exists (tag `classic-b2`, 2026-12-24). The push is a separate decision. The repository is public, so the push publishes everything at once.
-5. One hosted run by hand from the default branch, on all three systems. Record it in [b2-verification.md](b2-verification.md).
+5. One hosted run by hand from the default branch, on all three systems. Record it in [b2-verification.md](b2-verification.md). Then the workflow `package` by hand: it builds, starts, installs and removes the packages on throwaway machines. It closes no row of section 1, which asks for a person at a real desktop.
 6. Automatic checks only after that run passed (`CONTRIBUTING.md`).
 7. With the first binary: a component list made from the real image, including JDK, JavaFX natives and licenses.
