@@ -1,7 +1,6 @@
 package io.github.codeexplorer430.sinyal.provider;
 
 import io.github.codeexplorer430.sinyal.domain.SendRequest;
-import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -72,8 +71,7 @@ public final class LiveMode {
         if (!missing.isEmpty()) {
             return "\"" + profile.alias() + "\" is not ready yet. Fix this in Settings, SMS providers:\n" + String.join("\n", missing);
         }
-        String base = profile.settings().getOrDefault("baseUrl", "");
-        return base.isEmpty() ? null : EndpointPolicy.problem(base);
+        return SendSummary.origins(profile.settings()).isEmpty() ? null : ProviderSchema.addressProblem(profile.settings());
     }
 
     public synchronized void arm(ProviderProfile profile) {

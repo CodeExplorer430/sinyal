@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
+import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
 import io.github.codeexplorer430.sinyal.storage.FileOps;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
@@ -200,8 +202,8 @@ class BooksTest {
         var e = add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
         add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.REJECTED);
         assertTrue(Files.exists(dir.resolve("h.json")));
-        assertTrue(h.delete(e.id(), () -> { }));
-        assertFalse(h.delete(e.id(), () -> { }));
+        assertTrue(h.delete(java.util.List.of(e.id()), undo -> { }));
+        assertFalse(h.delete(java.util.List.of(e.id()), undo -> { }));
         assertEquals(1, h.entries().size());
         AtomicInteger cleared = new AtomicInteger();
         h.clear(cleared::incrementAndGet);
@@ -246,13 +248,74 @@ class BooksTest {
         assertTrue(h.noticeProperty().get().startsWith("12 entries in h.json could not be used"), h.noticeProperty().get());
     }
 
+    /** OWN-1: the reason survives the restart; an entry without one, or with one from a later version, is not damaged. */
     @Test
-    void historyKeepsTheNewestThousandAlsoOnDisk(@TempDir Path dir) throws IOException {
+    void theReasonOfAnUnconfirmedSendIsKept(@TempDir Path dir) throws IOException {
         MutableClock clock = new MutableClock();
         HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, ids());
         h.start(true, 30);
-        for (int i = 0; i < HistoryBook.MAX_ENTRIES + 25; i++) {
-            add(h, NOW.minusSeconds(5000 - i), ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
+        for (Unconfirmed why : Unconfirmed.values()) {
+            h.record(NOW, "Mine", ProviderType.TWILIO, "+63•••••••567", 1, SendOutcome.unconfirmed(why, "x"));
+        }
+        h.record(NOW, "Mine", ProviderType.TWILIO, "+63•••••••567", 1, new SendOutcome(DeliveryStatus.ACCEPTED, "x"));
+        Path saved = dir.resolve("h.json");
+        String text = Files.readString(saved);
+        assertTrue(text.contains("closed-early"), text);
+        HistoryBook again = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        again.start(true, 30);
+        assertEquals(h.entries(), again.entries());
+        Files.writeString(saved, text.replace("closed-early", "from-a-later-version").replaceAll(",\\s*\"why\": *\"no-answer\"", ""));
+        HistoryBook other = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        other.start(true, 30);
+        assertEquals("", other.noticeProperty().get());
+        assertEquals(2, other.entries().stream().filter(e -> e.status() == DeliveryStatus.UNKNOWN && e.why() == null).count());
+    }
+
+    /** A file as Sinyal writes it: entries id1, id2 and so on, one a second, the first of them at {@code first}. */
+    private static void seed(Path dir, int count, Instant first) throws IOException {
+        java.util.List<String> entries = new java.util.ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            entries.add("{\"id\":\"id" + i + "\",\"at\":\"" + first.plusSeconds(i - 1) + "\",\"provider\":\"P\",\"type\":\"SIMULATOR\","
+                    + "\"to\":\"+63•••••••567\",\"segments\":1,\"status\":\"SIMULATED\"}");
+        }
+        Files.writeString(dir.resolve("h.json"), "{\"schema\":1,\"entries\":[" + String.join(",", entries) + "]}");
+    }
+
+    /** CODE-18: pages rebuild on every change of the list, so a whole file is one change, whatever is in it. */
+    @Test
+    void loadingAFileIsOneChangeOfTheList(@TempDir Path dir) throws IOException {
+        MutableClock clock = new MutableClock();
+        int aged = 3;
+        seed(dir, HistoryBook.MAX_ENTRIES, NOW.minus(Duration.ofDays(30)).minusSeconds(aged));
+        HistoryBook atStart = new HistoryBook(file(dir, "h.json", clock), clock, ids());
+        AtomicInteger changes = new AtomicInteger();
+        atStart.entries().addListener((javafx.collections.ListChangeListener<HistoryEntry>) c -> changes.incrementAndGet());
+        atStart.start(true, 40);
+        assertEquals(HistoryBook.MAX_ENTRIES, atStart.entries().size());
+        assertEquals(1, changes.get(), "at the start");
+
+        HistoryBook later = new HistoryBook(file(dir, "h.json", clock), clock, () -> "session");
+        later.start(false, 30);
+        add(later, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
+        changes.set(0);
+        later.entries().addListener((javafx.collections.ListChangeListener<HistoryEntry>) c -> changes.incrementAndGet());
+        later.configure(true, 30);
+        assertEquals(1, changes.get(), "saving turned on");
+        assertEquals("session", later.entries().get(0).id());
+        assertEquals("id" + (HistoryBook.MAX_ENTRIES - 1), later.entries().get(1).id(), "newest first; one place was taken");
+        assertEquals(HistoryBook.MAX_ENTRIES - aged, later.entries().size(), "without the ones past the age limit");
+        assertEquals(HistoryBook.MAX_ENTRIES - aged - 1, saved(dir).size(), "gone from the file too, and nothing reaches back");
+    }
+
+    @Test
+    void historyKeepsTheNewestThousandAlsoOnDisk(@TempDir Path dir) throws IOException {
+        MutableClock clock = new MutableClock();
+        seed(dir, HistoryBook.MAX_ENTRIES, NOW.minusSeconds(5000)); // one write instead of a thousand
+        AtomicInteger next = new AtomicInteger(HistoryBook.MAX_ENTRIES);
+        HistoryBook h = new HistoryBook(file(dir, "h.json", clock), clock, () -> "id" + next.incrementAndGet());
+        h.start(true, 30);
+        for (int i = 0; i < 25; i++) {
+            add(h, NOW.minusSeconds(4000 - i), ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
         }
         HistoryBook again = new HistoryBook(file(dir, "h.json", clock), clock, ids());
         again.start(true, 30);
@@ -270,7 +333,7 @@ class BooksTest {
         h.start(false, 30);
         next.set("deleted");
         add(h, NOW, ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
-        h.delete("deleted", () -> { });
+        h.delete(java.util.List.of("deleted"), undo -> { });
         next.set("expired");
         add(h, NOW.minus(Duration.ofDays(29)), ProviderType.SIMULATOR, DeliveryStatus.SIMULATED);
         clock.now = NOW.plus(Duration.ofDays(2));

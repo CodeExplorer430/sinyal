@@ -146,7 +146,7 @@ class StatesScreenshotTest {
                                 + "and may cost money. Sinyal cannot confirm delivery.", "Send for real", "+63•••••••567", "+639171234567")));
                 assertTrue(FxSupport.waitFor(() -> Window.getWindows().stream().anyMatch(w -> w.isShowing() && w != ui.scene.getWindow())),
                         "the confirmation is open");
-                Thread.sleep(400);
+                FxSupport.settle();
                 var dialog = FxSupport.onFx(() -> Window.getWindows().stream().filter(w -> w.isShowing() && w != ui.scene.getWindow())
                         .findFirst().orElseThrow().getScene());
                 ScreenshotMatrixTest.shoot(dialog, OUT.resolve("state-dialog-live-confirm-" + t.name().toLowerCase() + ".png"));
@@ -183,7 +183,7 @@ class StatesScreenshotTest {
                 Thread.sleep(ms);
                 ScreenshotMatrixTest.shoot(ui.scene, OUT.resolve("state-motion-full-" + ms + "ms.png"));
             }
-            assertTrue(FxSupport.onFx(() -> ui.scene.getRoot().lookup(".page").getOpacity()) == 1.0, "motion settles");
+            assertTrue(FxSupport.waitFor(() -> ui.scene.getRoot().lookup(".page").getOpacity() == 1.0), "motion settles");
             FxSupport.runFx(() -> ui.scene.getWindow().hide());
             ui.show(800, 600);
             ui.go(Destination.HISTORY);

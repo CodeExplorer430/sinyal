@@ -85,7 +85,7 @@ Method: the Impeccable native audit, applied to JavaFX; 144 new captures (every 
 | Keyboard and focus | Good | Tab order, arrow keys, whole form by keyboard, ring at 3:1 or more in three themes, focus returns after a dialog, Cancel is the default |
 | Text size and scaling | Good on Linux; cramped at 800x600 with large text | 125, 150, 200 % and large text without cut labels. The Settings tabs then need their menu arrow |
 | Colour | Good | Contrast tests on tokens in three themes; state is always written, never colour alone |
-| Reduced motion | Good | Tested. "Follow system" needs `SINYAL_REDUCED_MOTION=1`: JavaFX 17 cannot read the system's setting |
+| Reduced motion | Good | Tested. "Environment variable" reduces motion with `SINYAL_REDUCED_MOTION=1`: JavaFX 21 cannot read the system's setting |
 | Announcing changes | Weak | JavaFX has no live regions. A send result appears as text on the page and is not spoken by itself |
 | **Screen readers** | **NOT VERIFIED** on Windows and macOS. On Linux **no accessible child controls exposed in the tested setup** | See below |
 

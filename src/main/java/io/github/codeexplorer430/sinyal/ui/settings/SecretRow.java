@@ -16,6 +16,9 @@ final class SecretRow extends VBox {
     private final ProviderField field;
     private final PasswordField input = new PasswordField();
     private final Label source = new Label();
+    private final CheckBox useEnv = new CheckBox("Read it from an environment variable instead");
+    private final FieldError typedError;
+    private final FieldError envError;
 
     SecretRow(AppContext context, ProfileDraft draft, ProviderField field, Runnable onChange) {
         super(8);
@@ -28,24 +31,27 @@ final class SecretRow extends VBox {
         input.setAccessibleText(field.label());
         input.setAccessibleHelp(field.hint());
         name.setLabelFor(input);
+        typedError = new FieldError(input);
         input.textProperty().addListener((o, a, b) -> {
             draft.setSecret(field.key(), b.toCharArray());
+            clearErrors();
             onChange.run();
         });
         Label help = hint(field.hint() + " Never written to disk, logs or history.");
-        CheckBox useEnv = new CheckBox("Read it from an environment variable instead");
         useEnv.setId("useenv-" + field.key());
+        envError = new FieldError(useEnv);
         useEnv.setWrapText(true);
         useEnv.setSelected(draft.usesEnvironment(field));
         useEnv.selectedProperty().addListener((o, was, now) -> {
             draft.set(field.useEnvKey(), now ? "true" : "");
+            clearErrors();
             onChange.run();
         });
         input.disableProperty().bind(useEnv.selectedProperty());
         Label variable = hint("Variable: " + variable() + ". Sinyal fixes this name; set it before you start Sinyal.");
         source.setId("source-" + field.key());
         source.setWrapText(true);
-        getChildren().addAll(name, input, help, useEnv, variable, source);
+        getChildren().addAll(name, input, typedError, help, useEnv, envError, variable, source);
         refresh();
     }
 
@@ -53,6 +59,16 @@ final class SecretRow extends VBox {
         boolean stored = context.secrets().hasStored(draft.base().id(), field.key());
         input.setPromptText(stored ? "Set for this session. Type to replace." : "Not set");
         source.setText("In use: " + inUse(stored) + change(stored));
+    }
+
+    /** Beside the way that is chosen: the field is off while the variable is used. */
+    FieldError error() {
+        return useEnv.isSelected() ? envError : typedError;
+    }
+
+    private void clearErrors() {
+        typedError.clear();
+        envError.clear();
     }
 
     /** Wipes what was typed and not saved. */

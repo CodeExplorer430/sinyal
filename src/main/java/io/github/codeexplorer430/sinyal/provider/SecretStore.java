@@ -1,6 +1,5 @@
 package io.github.codeexplorer430.sinyal.provider;
 
-import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import io.github.codeexplorer430.sinyal.net.ProcessTrust;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -41,17 +40,17 @@ public final class SecretStore {
         return values.containsKey(slot(profileId, key));
     }
 
-    /** Self-hosted profiles (those with a server address) need the current origin trusted; vendor APIs do not. */
+    /** Self-hosted profiles (those with a server address) need every current origin trusted; vendor APIs do not. */
     public synchronized boolean isOriginTrusted(ProviderProfile profile) {
-        String base = profile.settings().getOrDefault("baseUrl", "");
-        return base.isEmpty() || EndpointPolicy.problem(base) == null && SendSummary.origin(base).equals(trustedOrigins.get(profile.id()));
+        String origins = SendSummary.origins(profile.settings());
+        return origins.isEmpty() || ProviderSchema.addressProblem(profile.settings()) == null
+                && origins.equals(trustedOrigins.get(profile.id()));
     }
 
-    /** The operator's explicit act. Trust covers only the origin the profile has right now, and never an insecure one. */
+    /** The operator's explicit act. Trust covers only the origins the profile has right now, and never an insecure one. */
     public synchronized void trustOrigin(ProviderProfile profile) {
-        String base = profile.settings().getOrDefault("baseUrl", "");
-        if (EndpointPolicy.problem(base) == null) {
-            trustedOrigins.put(profile.id(), SendSummary.origin(base));
+        if (ProviderSchema.addressProblem(profile.settings()) == null) {
+            trustedOrigins.put(profile.id(), SendSummary.origins(profile.settings()));
         }
     }
 

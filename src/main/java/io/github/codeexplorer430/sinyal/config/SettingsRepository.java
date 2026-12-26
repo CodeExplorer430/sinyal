@@ -3,9 +3,10 @@ package io.github.codeexplorer430.sinyal.config;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import io.github.codeexplorer430.sinyal.net.EndpointPolicy;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
+import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
 import io.github.codeexplorer430.sinyal.provider.ProviderType;
+import io.github.codeexplorer430.sinyal.provider.SendSummary;
 import io.github.codeexplorer430.sinyal.storage.FileNotice;
 import io.github.codeexplorer430.sinyal.storage.JsonFileStore;
 import io.github.codeexplorer430.sinyal.storage.LoadResult;
@@ -88,8 +89,8 @@ public final class SettingsRepository {
             text.append("Some providers used a credential setting from an older version. It was dropped and never "
                     + "read. Open Settings, SMS providers, and set up their credentials again. ");
         }
-        if (book.profiles().stream().map(p -> p.settings().getOrDefault("baseUrl", ""))
-                .anyMatch(base -> !base.isEmpty() && EndpointPolicy.problem(base) != null)) {
+        if (book.profiles().stream().map(ProviderProfile::settings)
+                .anyMatch(s -> !SendSummary.origins(s).isEmpty() && ProviderSchema.addressProblem(s) != null)) {
             text.append("Some providers use a server address that is no longer allowed, such as http:// on your network. "
                     + "They are kept but cannot be used. Open Settings, SMS providers, and switch them to https. ");
         }

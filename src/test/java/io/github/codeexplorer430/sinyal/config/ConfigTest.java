@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.codeexplorer430.sinyal.provider.FieldProblem;
 import io.github.codeexplorer430.sinyal.provider.ProviderField;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import io.github.codeexplorer430.sinyal.provider.ProviderSchema;
@@ -144,12 +145,12 @@ class ConfigTest {
         assertTrue(d.validate(b, secrets).size() >= 3);
         d.set("baseUrl", "http://example.com");
         d.set("username", "me");
-        assertTrue(d.validate(b, secrets).stream().anyMatch(s -> s.contains("Plain http")));
+        assertTrue(d.validate(b, secrets).stream().anyMatch(s -> s.text().contains("Plain http")));
         d.set("baseUrl", "https://10.0.0.2:8080");
         d.set("password.useEnv", "yes");
-        assertTrue(d.validate(b, secrets).stream().anyMatch(s -> s.contains("environment")));
+        assertTrue(d.validate(b, secrets).stream().anyMatch(s -> s.text().contains("environment")));
         d.set("password.useEnv", "true");
-        assertTrue(d.validate(b, secrets).stream().anyMatch(s -> s.contains(f(p.id()) + " is not set")), "names the variable to set");
+        assertTrue(d.validate(b, secrets).stream().anyMatch(s -> s.text().contains(f(p.id()) + " is not set")), "names the variable to set");
         assertTrue(d.validate(b, new SecretStore(n -> "set")).isEmpty());
     }
 
@@ -206,11 +207,19 @@ class ConfigTest {
         ProviderProfile saved = new ProviderProfile(p.id(), p.alias(), p.type(), Map.of("baseUrl", "https://10.0.0.2:8080", "username", "me"));
         b.replace(saved);
         secrets.put(p.id(), "password", "synthetic".toCharArray());
-        List<String> problems = new ProfileDraft(saved, b.revision()).validate(b, secrets);
+        List<FieldProblem> problems = new ProfileDraft(saved, b.revision()).validate(b, secrets);
         assertEquals(1, problems.size(), problems.toString());
-        assertTrue(problems.get(0).contains("not trusted"), problems.toString());
+        assertTrue(problems.get(0).text().contains("not trusted"), problems.toString());
         secrets.trustOrigin(saved);
         assertEquals(List.of(), new ProfileDraft(saved, b.revision()).validate(b, secrets));
+    }
+
+    /** UI-24: JavaFX 21 cannot read the setting of the system, so no choice may claim to follow it. */
+    @Test
+    void noMotionChoicePromisesToFollowTheSystem() {
+        for (MotionPreference choice : MotionPreference.values()) {
+            assertFalse(choice.label().toLowerCase(java.util.Locale.ROOT).contains("system"), choice.label());
+        }
     }
 
     /** PROV-03: the characters, the length and the number of digits come from Twilio's own pages (docs/providers.md). */

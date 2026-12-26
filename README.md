@@ -6,7 +6,7 @@ Write one text message to one person and see exactly what would be sent, how lon
 Sinyal starts in a simulator that sends nothing. It can also use your own SMS provider: Gammu, SMS Gateway for Android, Jasmin, Twilio or Vonage.
 Templates and history stay on your computer, and Sinyal never says "delivered", because it cannot know that.
 
-> **Not released yet.** No real message, account, phone or modem has ever been used with it: real sending is tested only against stand-ins. **Real sending can cost money.** It is off at every start and asks before every message. Status of every requirement: [docs/spec.md](docs/spec.md).
+> **Not released yet.** No real message, account, phone or modem has ever been used with it: real sending is tested only against stand-ins and a Jasmin server without a phone network. **Real sending can cost money.** It is off at every start and asks before every message. Status of every requirement: [docs/spec.md](docs/spec.md).
 
 ## Run it
 You need a JDK 17, version 17.0.21 or later, from [adoptium.net](https://adoptium.net/), and `JAVA_HOME` set to it. Older builds and other Java versions are refused. The first start loads the rest from the internet.
@@ -25,7 +25,7 @@ You need a JDK 17, version 17.0.21 or later, from [adoptium.net](https://adoptiu
 
 ## What it does
 - **Compose** one message to one person, with live character and part counters, validation (Philippine and international numbers), template insertion and a status ladder that never claims delivery.
-- **Templates**, **History** (this session only unless you opt in; a saved entry holds an internal id, time, provider name and type, masked number, number of parts and result), **Overview** (counts from your own local history), **Settings** (named provider profiles, appearance, privacy).
+- **Templates**, **History** (this session only unless you opt in; a saved entry holds an internal id, time, provider name and type, masked number, number of parts, result and, if it is not confirmed, a fixed reason code), **Overview** (counts from your own local history), **Settings** (named provider profiles, appearance, privacy).
 - **Six providers:** Local Simulator, Gammu SMSD, SMS Gateway for Android, Jasmin, Twilio, Vonage. See [docs/providers.md](docs/providers.md). Sinyal is not affiliated with any of them.
 - Light, dark and classic themes; reduced-motion aware; keyboard operable.
 

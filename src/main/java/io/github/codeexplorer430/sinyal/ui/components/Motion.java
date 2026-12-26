@@ -14,7 +14,7 @@ import javafx.util.Duration;
 
 /**
  * The one place that decides whether and how things move. With reduced motion every animation is
- * skipped and the end state is applied immediately. JavaFX 17 cannot read the operating-system
+ * skipped and the end state is applied immediately. JavaFX 21 cannot read the operating-system
  * "reduce motion" setting, so AUTO honours the {@code SINYAL_REDUCED_MOTION=1} environment variable instead.
  */
 public final class Motion {

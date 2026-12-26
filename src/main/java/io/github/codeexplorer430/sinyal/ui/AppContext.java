@@ -30,7 +30,6 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
-import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import javafx.beans.property.ObjectProperty;
@@ -43,6 +42,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 
 /** Everything the screens share. Built once per window; closed when the app stops. */
 public final class AppContext implements AutoCloseable {
@@ -79,7 +80,12 @@ public final class AppContext implements AutoCloseable {
     private final StringProperty settingsTab = new SimpleStringProperty("");
     private final ReadOnlyIntegerWrapper clockTicks = new ReadOnlyIntegerWrapper();
     private boolean loading = true;
-    private BiConsumer<Banner.Tone, String> toaster = (tone, message) -> { };
+    private Toaster toaster = (tone, message, actionLabel, action) -> { };
+
+    /** Shows a short message; without an action label it has no button. */
+    interface Toaster {
+        void show(Banner.Tone tone, String message, String actionLabel, Runnable action);
+    }
 
     /**
      * @param dataDir folder for settings, templates and history; null keeps everything in memory only
@@ -129,7 +135,8 @@ public final class AppContext implements AutoCloseable {
         this.templates = new TemplateBook(templatesFile);
         this.history = new HistoryBook(historyFile, clock);
         this.currentSend = new CurrentSend(sendService, history, unresolvedSends, clock);
-        this.closing = new Closing(dialogs, currentSend, history::isSaving, writer);
+        this.closing = new Closing(dialogs, notices, currentSend, history::isSaving, writer,
+                () -> destination.set(Destination.COMPOSE));
         this.settingsRepo = settingsFile == null ? null : new SettingsRepository(settingsFile);
         loadAll();
         profiles.lockSelectedWhile(sendingProperty()::get);
@@ -192,7 +199,10 @@ public final class AppContext implements AutoCloseable {
      * @return true when the window may close; false also while one of these questions is still on screen
      */
     public boolean readyToClose(Node anchor) {
-        return closing.ready(anchor);
+        return closing.ready(anchor, () -> {
+            Window window = anchor.getScene().getWindow();
+            window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST)); // as if the user had closed it
+        });
     }
 
     /**
@@ -303,10 +313,18 @@ public final class AppContext implements AutoCloseable {
 
     /** The same for news that is not a success. */
     public void toast(Banner.Tone tone, String message) {
-        toaster.accept(tone, message);
+        toaster.show(tone, message, null, null);
     }
 
-    void setToaster(BiConsumer<Banner.Tone, String> toaster) {
+    /**
+     * A confirmation with one button, such as "Undo". It stays for at least ten seconds, and as long as the button has the focus.
+     * Pressing the button takes the message away and runs the action; the next message with a button replaces this one.
+     */
+    public void toast(String text, String actionLabel, Runnable action) {
+        toaster.show(Banner.Tone.OK, text, actionLabel, action);
+    }
+
+    void setToaster(Toaster toaster) {
         this.toaster = toaster;
     }
 
@@ -363,6 +381,10 @@ public final class AppContext implements AutoCloseable {
     }
 
     /** Startup and storage notes, shown above every page (recovered files, shared data folder, save failures). */
+    Closing closing() {
+        return closing;
+    }
+
     Notices notices() {
         return notices;
     }
@@ -429,6 +451,16 @@ public final class AppContext implements AutoCloseable {
 
     public void setAllowListOpener(Runnable opener) {
         allowListOpener = opener;
+    }
+
+    /** The folder in use; empty when this window keeps everything in memory. */
+    public Optional<Path> dataFolder() {
+        return Optional.ofNullable(dataDir);
+    }
+
+    /** What a notice says about a file that is gone is out of date. */
+    public void forgetNoticesAbout(String fileName) {
+        notices.dismissNaming(fileName);
     }
 
     /** Where files are kept, or a plain statement that they are not. */

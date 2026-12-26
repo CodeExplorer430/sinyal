@@ -155,7 +155,8 @@ class CurrentStateFlowTest {
         assertEquals("23", lastDay(before));
         ui.context.tickEvery(Duration.ofMillis(20));
         ui.now = Instant.parse("2026-12-23T23:59:00Z");
-        Thread.sleep(200);
+        int ticks = FxSupport.onFx(() -> ui.context.clockTicksProperty().get());
+        assertTrue(FxSupport.waitFor(() -> ui.context.clockTicksProperty().get() > ticks + 2), "the page has looked at the clock again");
         assertSame(before, chart(), "nothing is rebuilt while the day is the same, so keyboard focus stays");
         ui.now = Instant.parse("2026-12-24T00:00:01Z");
         assertTrue(FxSupport.waitFor(() -> "24".equals(lastDay(chart0()))));

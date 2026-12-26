@@ -21,7 +21,7 @@ Steps: [uat-plan.md](uat-plan.md). Common conditions: the owner's own account, o
 | Simulator | Nothing | None; stays offline | PASS |
 | SMS Gateway for Android | A phone, app 1.39.0 or later | Does the chosen SIM send; what does an absent SIM do; local, private and cloud mode one by one | NOT VERIFIED |
 | Gammu SMSD | A modem or phone, SIM, `gammu-smsd` | Exit codes and texts of the real version and locale; what lies in the outbox after a failure | NOT VERIFIED |
-| Jasmin | A test server with a simulated SMSC | Tags, priority, Unicode, 412 without a route | NOT VERIFIED |
+| Jasmin | A test server with a simulated SMSC | What happens after Jasmin's own queue | Up to the queue: PASS with a real Jasmin 0.11.0 (`scripts/test-jasmin-container.sh`: sign-in, tags, priority, Unicode, 412 without a route). Beyond it: NOT VERIFIED |
 | Twilio, first | Its test credentials, sender `+15005550006`; sends nothing, costs nothing | Does Twilio take Sinyal's request; are its refusals shown as rejected | NOT VERIFIED |
 | Twilio, delivery | A paid account and a registered sender. A trial account does not work: only Twilio's own texts, and the Philippines is not listed | Accepted against delivered, parts billed against the estimate | NOT VERIFIED |
 | Vonage | An account; its limits before the first payment were not checked | A reply for several parts where one fails | NOT VERIFIED |

@@ -57,7 +57,7 @@ final class ConnectionTestRow extends VBox {
                 : running != null ? "Testing. The answer comes within 15 seconds or not at all."
                 : dirty ? "Save or discard your changes first. The test uses the saved settings."
                 : sending ? "Wait until the send is finished."
-                : "Asks the provider once whether it accepts the credentials. Sends no message.");
+                : ConnectionTest.purpose(profile));
         test.setDisable(dirty || sending); // not while testing: that would move the focus away
     }
 
@@ -107,7 +107,11 @@ final class ConnectionTestRow extends VBox {
         ConnectionTest.Answer value = ended.getValue();
         if (value != null) {
             answer = value;
-            Banner.Tone tone = value.accepted() ? Banner.Tone.OK : Banner.Tone.WARN;
+            Banner.Tone tone = switch (value.verdict()) {
+                case ACCEPTED -> Banner.Tone.OK;
+                case REACHED -> Banner.Tone.INFO;
+                case FAILED -> Banner.Tone.WARN;
+            };
             show(tone, value.title(), value.detail());
             context.toast(tone, "Connection test of " + profile.alias() + ": " + value.title());
         } else {

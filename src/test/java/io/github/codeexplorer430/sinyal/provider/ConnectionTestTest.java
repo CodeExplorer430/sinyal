@@ -35,15 +35,22 @@ class ConnectionTestTest {
     private static final String SID = "AC" + "0a".repeat(16);
     private static final ProviderProfile TWILIO = profile(ProviderType.TWILIO, Map.of("accountSid", SID, "from", "+15005550006"));
     private static final ProviderProfile VONAGE = profile(ProviderType.VONAGE, Map.of("apiKey", "abcd1234", "from", "Sinyal"));
+    private static final ProviderProfile JASMIN = jasmin("http://127.0.0.1:8080");
+    private static final ProviderProfile JASMIN_WITHOUT_REST = jasmin("");
     private static final Map<ProviderType, String> GOOD = Map.of(
+            ProviderType.JASMIN, "{\"data\": {\"balance\": \"10.28\", \"sms_count\": \"ND\"}}",
             ProviderType.TWILIO, "{\"sid\":\"" + SID + "\",\"status\":\"active\",\"auth_token\":\"from-the-provider\"}",
             ProviderType.VONAGE, "{\"value\":10.28,\"autoReload\":false}");
+
+    private static ProviderProfile jasmin(String restUrl) {
+        return profile(ProviderType.JASMIN, Map.of("baseUrl", "http://127.0.0.1:1401", "username", "foo", "restUrl", restUrl));
+    }
 
     private static ProviderProfile of(ProviderType type) {
         return switch (type) {
             case TWILIO -> TWILIO;
             case VONAGE -> VONAGE;
-            case JASMIN -> profile(type, Map.of("baseUrl", "http://127.0.0.1:1401", "username", "foo"));
+            case JASMIN -> JASMIN;
             case GAMMU -> profile(type, Map.of("executable", "gammu-smsd-inject", "timeoutSeconds", "20"));
             case ANDROID_GATEWAY -> profile(type, Map.of("baseUrl", "http://127.0.0.1:8080", "username", "u"));
             case SIMULATOR -> ProviderProfile.simulator(SimulatorScenario.SUCCESS);
@@ -63,6 +70,7 @@ class ConnectionTestTest {
     @CsvSource(delimiter = '|', textBlock = """
             TWILIO  | GET  | https://api.twilio.com/2010-04-01/Accounts/AC0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a.json
             VONAGE  | GET  | https://rest.nexmo.com/account/get-balance
+            JASMIN  | GET  | http://127.0.0.1:8080/secure/balance
             """)
     void theseAreTheOnlyRequestsAndTheSecretIsNotInTheAddress(ProviderType type, String method, String address) {
         FakeTransport transport = new FakeTransport(new HttpReply(200, GOOD.get(type), false));
@@ -70,13 +78,17 @@ class ConnectionTestTest {
         assertEquals(List.of(method), transport.methods);
         HttpCall call = transport.calls.get(0);
         assertEquals(address, call.uri().toString());
-        assertEquals(HttpCall.basic(type == ProviderType.TWILIO ? SID : "abcd1234", SECRET), call.authorization());
+        assertEquals(HttpCall.basic(switch (type) {
+            case TWILIO -> SID;
+            case VONAGE -> "abcd1234";
+            default -> "foo";
+        }, SECRET), call.authorization());
         assertNull(call.body());
         assertEquals(Duration.ofSeconds(15), call.timeout(), "the form says so while it waits");
     }
 
     @ParameterizedTest
-    @EnumSource(names = {"SIMULATOR", "GAMMU", "ANDROID_GATEWAY", "JASMIN"})
+    @EnumSource(names = {"SIMULATOR", "GAMMU", "ANDROID_GATEWAY"})
     void theOthersSayWhyAndContactNobody(ProviderType type) {
         FakeTransport transport = new FakeTransport(new HttpReply(200, "{}", false));
         ConnectionTest.Answer answer = answer(of(type), transport);
@@ -88,7 +100,7 @@ class ConnectionTestTest {
 
     @Test
     void noTestRequestCanReachASendingPath() {
-        for (ProviderProfile p : List.of(TWILIO, VONAGE)) {
+        for (ProviderProfile p : List.of(TWILIO, VONAGE, JASMIN, JASMIN_WITHOUT_REST)) {
             FakeTransport test = new FakeTransport(new HttpReply(200, "{}", false));
             answer(p, test);
             FakeTransport send = new FakeTransport(new HttpReply(200, "{}", false));
@@ -115,6 +127,13 @@ class ConnectionTestTest {
             VONAGE | 400 | leak-me               | Unexpected answer
             VONAGE | 403 | leak-me               | Credentials refused
             VONAGE | 500 | leak-me               | Unexpected answer
+            JASMIN | 200 | {"data": "leak-me"}   | Unexpected answer
+            JASMIN | 200 | {"data": {"balance": "leak-me"}} | Unexpected answer
+            JASMIN | 400 | leak-me               | Credentials refused
+            JASMIN | 401 | leak-me               | Credentials refused
+            JASMIN | 403 | leak-me               | Credentials refused
+            JASMIN | 404 | leak-me               | Unexpected answer
+            JASMIN | 500 | leak-me               | Unexpected answer
             """, quoteCharacter = '`')
     void otherAnswersAreNamedWithoutProviderText(ProviderType type, int status, String body, String title) {
         ConnectionTest.Answer answer = answer(of(type), new FakeTransport(new HttpReply(status, body, false)));
@@ -150,9 +169,8 @@ class ConnectionTestTest {
             lookups.add(name);
             return SECRET;
         });
-        // No type with a test has an address of its own today; the rule must hold for the next one that has.
-        ProviderProfile p = profile(ProviderType.VONAGE, Map.of("apiKey", "abcd1234", "from", "Sinyal", "apiSecret.useEnv", "true",
-                "baseUrl", "https://sms.example.com"));
+        ProviderProfile p = profile(ProviderType.JASMIN, Map.of("baseUrl", "https://sms.example.com:1401", "username", "foo",
+                "restUrl", "https://sms.example.com:8080", "password.useEnv", "true"));
         ConnectionTest.Answer answer = new ConnectionTest(transport, untrusted).run(p);
         assertEquals("Not tested", answer.title());
         assertTrue(answer.detail().contains("not trusted"), answer.detail());
@@ -160,6 +178,53 @@ class ConnectionTestTest {
         ProviderProfile bad = profile(ProviderType.TWILIO, Map.of("accountSid", "AC1/../x", "from", "1234"));
         assertEquals("Not tested", new ConnectionTest(transport, ready(bad)).run(bad).title());
         assertEquals("Not tested", new ConnectionTest(transport, new SecretStore(name -> null)).run(TWILIO).title());
+        assertTrue(transport.calls.isEmpty());
+    }
+
+    /** Jasmin's two interfaces are two servers. Trust in one must not carry the password to the other. */
+    @Test
+    void trustCoversBothAddressesOfJasminAndEndsWhenEitherChanges() {
+        SecretStore store = ready(JASMIN);
+        assertTrue(store.isOriginTrusted(JASMIN));
+        for (ProviderProfile changed : List.of(jasmin("http://127.0.0.1:8081"), JASMIN_WITHOUT_REST, jasmin("http://sms.example.com"))) {
+            FakeTransport transport = new FakeTransport(new HttpReply(200, GOOD.get(ProviderType.JASMIN), false));
+            assertFalse(store.isOriginTrusted(changed));
+            assertEquals("Not tested", new ConnectionTest(transport, store).run(changed).title());
+            assertTrue(transport.calls.isEmpty());
+        }
+        store.trustOrigin(jasmin("http://sms.example.com")); // plain http over a network: no trust at all
+        assertFalse(store.isOriginTrusted(jasmin("http://sms.example.com")));
+    }
+
+    @Test
+    void withoutARestAddressJasminIsOnlyAskedWhetherItIsThere() {
+        FakeTransport transport = new FakeTransport(new HttpReply(200, "Jasmin/PONG", false));
+        ConnectionTest.Answer answer = answer(JASMIN_WITHOUT_REST, transport);
+        assertEquals(ConnectionTest.Verdict.REACHED, answer.verdict());
+        assertFalse(answer.accepted());
+        assertEquals("Jasmin answers", answer.title());
+        assertTrue(answer.detail().contains("were not checked"), answer.detail());
+        HttpCall call = transport.calls.get(0);
+        assertEquals("http://127.0.0.1:1401/ping", call.uri().toString());
+        assertNull(call.authorization(), "no credential for a question that needs none");
+        assertNull(call.body());
+        for (HttpReply other : List.of(new HttpReply(200, "<html>sign in</html>", false), new HttpReply(401, "Jasmin/PONG", false),
+                new HttpReply(200, "Jasmin/PONG", true))) {
+            assertEquals("Unexpected answer", answer(JASMIN_WITHOUT_REST, new FakeTransport(other)).title());
+        }
+    }
+
+    /** Its REST interface splits the sign-in at every colon and then fails with 500. */
+    @Test
+    void aColonThatJasminCannotReadIsNamedBeforeAnybodyIsContacted() {
+        FakeTransport transport = new FakeTransport(new HttpReply(200, GOOD.get(ProviderType.JASMIN), false));
+        SecretStore store = new SecretStore(name -> null);
+        store.put(JASMIN.id(), "password", "with:colon".toCharArray());
+        store.trustOrigin(JASMIN);
+        ConnectionTest.Answer answer = new ConnectionTest(transport, store).run(JASMIN);
+        assertEquals("Not tested", answer.title());
+        assertTrue(answer.detail().contains("colon"), answer.detail());
+        assertFalse(answer.detail().contains("with:colon"));
         assertTrue(transport.calls.isEmpty());
     }
 
@@ -183,6 +248,12 @@ class ConnectionTestTest {
     void theQuestionNamesTheServerAndWhatGoesThere() {
         assertTrue(ConnectionTest.question(TWILIO).contains("https://api.twilio.com and sends your Account SID and Auth Token"));
         assertTrue(ConnectionTest.question(VONAGE).contains("https://rest.nexmo.com and sends your API key and API secret"));
+        String jasmin = ConnectionTest.question(JASMIN);
+        assertTrue(jasmin.contains("http://127.0.0.1:8080 and sends your username and password"), jasmin);
+        assertTrue(jasmin.contains("No message is sent."), jasmin);
+        assertTrue(jasmin.contains("its own access log"), "the one cost of this test: " + jasmin);
+        String ping = ConnectionTest.question(JASMIN_WITHOUT_REST);
+        assertTrue(ping.contains("http://127.0.0.1:1401 ") && ping.contains("No username, password or message is sent."), ping);
         for (ProviderProfile p : List.of(TWILIO, VONAGE)) {
             assertTrue(ConnectionTest.question(p).contains("No message is sent. The provider's documentation names no cost"));
         }

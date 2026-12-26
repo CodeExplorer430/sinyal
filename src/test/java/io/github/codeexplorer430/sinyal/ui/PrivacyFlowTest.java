@@ -226,11 +226,12 @@ class PrivacyFlowTest {
         var entry = JsonParser.parseString(Files.readString(data.resolve("history.json"))).getAsJsonObject()
                 .getAsJsonArray("entries").get(0).getAsJsonObject();
         assertEquals(Set.of("id", "at", "provider", "type", "to", "segments", "status"), entry.keySet());
-        String named = "an internal id, the time, provider name and type, masked number, number of parts and result";
+        String named = "an internal id, the time, provider name and type, masked number, "
+                + "number of parts, result and, if it was not confirmed, why";
         assertTrue(FxSupport.onFx(() -> ui.scene.getRoot().lookupAll(".hint").stream()
                 .anyMatch(n -> n instanceof Label l && l.getText().contains(named))));
         assertTrue(Files.readString(Path.of("docs", "privacy-and-recovery.md")).contains("an internal id, the time, provider name "
-                + "and type, **masked** number, number of parts and result"));
+                + "and type, **masked** number, number of parts, result and, if it was not confirmed, why"));
     }
 
     /** CODE-06: whoever looks here finds the log, what is not in it, and that it may be deleted. */

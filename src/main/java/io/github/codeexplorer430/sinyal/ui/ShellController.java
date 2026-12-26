@@ -2,13 +2,11 @@ package io.github.codeexplorer430.sinyal.ui;
 
 import io.github.codeexplorer430.sinyal.config.Theme;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
-import io.github.codeexplorer430.sinyal.ui.components.Banner;
 import io.github.codeexplorer430.sinyal.ui.components.Icons;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.EnumMap;
 import java.util.Map;
-import javafx.animation.PauseTransition;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.css.PseudoClass;
@@ -31,7 +29,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.util.Duration;
 
 /** The window frame: collapsible rail, mode indicator, page host and toast layer. */
 public final class ShellController {
@@ -80,10 +77,12 @@ public final class ShellController {
                 old.setSelected(true); // a destination always stays selected
             }
         });
+        Toasts toasts = new Toasts(toastLayer, context.motion());
+        context.setToaster(toasts::show);
         context.destinationProperty().addListener((obs, old, now) -> {
             show(now);
             if (now == Destination.COMPOSE) {
-                toastLayer.getChildren().clear(); // a message about a result must not cover the result itself
+                toasts.clearPlain(); // a message about a result must not cover the result itself
             }
         });
         show(context.destinationProperty().get());
@@ -92,7 +91,6 @@ public final class ShellController {
         context.profiles().selectedProperty().addListener((o, a, p) -> updateMode(p));
         context.liveMode().armedProfileIdProperty().addListener((o, a, b) -> updateMode(context.profiles().selected()));
         updateMode(context.profiles().selected());
-        context.setToaster(this::toast);
         rail.sceneProperty().addListener((obs, old, scene) -> {
             if (scene != null) {
                 scene.widthProperty().addListener((o, w, width) -> narrow(width.doubleValue() < COMPACT_WIDTH, true));
@@ -258,20 +256,5 @@ public final class ShellController {
         } catch (IOException e) {
             throw new UncheckedIOException("Could not load " + destination.title(), e);
         }
-    }
-
-    private void toast(Banner.Tone tone, String message) {
-        Label text = new Label(message);
-        text.setWrapText(true);
-        text.setMinHeight(Region.USE_PREF_SIZE);
-        HBox toast = new HBox(10, tone.icon(), text);
-        toast.getStyleClass().add("toast");
-        toast.setMaxWidth(420);
-        toast.setAccessibleText(message);
-        toastLayer.getChildren().add(toast);
-        context.motion().enter(toast);
-        PauseTransition life = new PauseTransition(Duration.seconds(tone == Banner.Tone.OK ? 3 : 8)); // bad news stays longer
-        life.setOnFinished(e -> toastLayer.getChildren().remove(toast));
-        life.play();
     }
 }

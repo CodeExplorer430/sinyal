@@ -1,6 +1,6 @@
 # ADR 0020: Quitting during a live send asks, and leaves one honest entry
 
-Status: accepted for the repair round, 2026-12-25 (audit item UI-02). Adds to ADR 0015 and ADR 0018.
+Status: accepted for the repair round, 2026-12-25 (audit item UI-02). Adds to ADR 0015 and ADR 0018. Amended by [ADR 0023](0023-not-confirmed.md): the question has a third way, and the entry is called "Not confirmed" and says why.
 
 ## Context
 Closing the window cancelled a running send without a word. The request could already be with the provider, but neither a result nor a history entry was kept. After a restart nothing warned against sending the same message again.

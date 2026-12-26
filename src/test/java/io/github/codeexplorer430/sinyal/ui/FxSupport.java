@@ -5,6 +5,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import org.junit.jupiter.api.Assumptions;
 
@@ -14,6 +15,9 @@ import org.junit.jupiter.api.Assumptions;
  * {@code verify.sh --no-display} leaves it out. With a display present, a startup failure is a failure.
  */
 final class FxSupport {
+
+    /** Seconds until a test gives up. Only a failure takes that long, so it is far more than a slow machine needs. */
+    private static final int LIMIT = 30;
 
     private static boolean started;
 
@@ -30,7 +34,7 @@ final class FxSupport {
                 CountDownLatch ready = new CountDownLatch(1);
                 Platform.startup(ready::countDown);
                 try {
-                    if (!ready.await(20, TimeUnit.SECONDS)) {
+                    if (!ready.await(60, TimeUnit.SECONDS)) {
                         throw new IllegalStateException("JavaFX toolkit did not start");
                     }
                 } catch (InterruptedException e) {
@@ -46,7 +50,7 @@ final class FxSupport {
     static <T> T onFx(Callable<T> action) throws Exception {
         FutureTask<T> task = new FutureTask<>(action);
         Platform.runLater(task);
-        return task.get(10, TimeUnit.SECONDS);
+        return task.get(LIMIT, TimeUnit.SECONDS);
     }
 
     static void runFx(Runnable action) throws Exception {
@@ -57,7 +61,7 @@ final class FxSupport {
     }
 
     static boolean waitFor(BooleanSupplier condition) throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LIMIT);
         while (System.nanoTime() < deadline) {
             if (onFx(condition::getAsBoolean)) {
                 return true;
@@ -65,6 +69,26 @@ final class FxSupport {
             Thread.sleep(25);
         }
         return false;
+    }
+
+    /** Returns when JavaFX has drawn twice: a page that was just swapped in has its layout then, however long that took. */
+    static void settle() throws Exception {
+        CountDownLatch pulses = new CountDownLatch(3); // each is counted at the start of a pulse, so the third ends the second
+        AnimationTimer timer = onFx(() -> {
+            AnimationTimer counter = new AnimationTimer() {
+                @Override
+                public void handle(long now) {
+                    pulses.countDown();
+                }
+            };
+            counter.start();
+            return counter;
+        });
+        boolean drawn = pulses.await(LIMIT, TimeUnit.SECONDS);
+        runFx(timer::stop);
+        if (!drawn) {
+            throw new IllegalStateException("JavaFX stopped drawing");
+        }
     }
 
     private static boolean notEmpty(String value) {

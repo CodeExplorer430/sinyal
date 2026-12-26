@@ -7,21 +7,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.codeexplorer430.sinyal.config.Theme;
 import io.github.codeexplorer430.sinyal.domain.DeliveryStatus;
 import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.provider.SmsGateway;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /** UI-02: closing while a send runs. A held fake provider stands for a slow one; nothing real is contacted. Display lane. */
 @Tag("display")
@@ -46,7 +52,7 @@ class ClosingFlowTest {
         ui.show(1040, 720);
     }
 
-    /** Answers once the test lets it, and like every real adapter says "unknown" when it is interrupted. */
+    /** Answers once the test lets it, and like every real adapter says "not confirmed" when it is interrupted. */
     private SmsGateway held(DeliveryStatus status) {
         return request -> {
             started.countDown();
@@ -70,7 +76,7 @@ class ClosingFlowTest {
 
     private void press() throws Exception {
         ui.click("sendButton");
-        assertTrue(started.await(5, TimeUnit.SECONDS));
+        assertTrue(started.await(20, TimeUnit.SECONDS));
     }
 
     @AfterEach
@@ -117,7 +123,7 @@ class ClosingFlowTest {
     }
 
     @Test
-    void quittingLeavesOneUnknownEntryOnDisk() throws Exception {
+    void quittingLeavesOneEntryThatSaysWhy() throws Exception {
         open(false);
         sendLive();
         press();
@@ -126,6 +132,130 @@ class ClosingFlowTest {
         FxSupport.runFx(() -> { }); // the late event of the interrupted send has run by now
         assertEquals(List.of(DeliveryStatus.UNKNOWN), shown(), "and adds nothing");
         assertEquals(1, ui.liveCalls.get());
+        assertEquals(Unconfirmed.CLOSED_EARLY, FxSupport.onFx(() -> ui.context.history().entries().get(0).why()));
+    }
+
+    /** OWN-1: what the person sees after the next start, with the way to find out. */
+    @Test
+    void historySaysWhyAndWhereToLookAfterTheRestart() throws Exception {
+        open(false);
+        sendLive();
+        press();
+        assertEquals(List.of(DeliveryStatus.UNKNOWN), saved());
+        try (UiFixture next = new UiFixture(data)) {
+            next.show(1040, 720);
+            next.go(Destination.HISTORY);
+            FxSupport.runFx(() -> ((TableView<?>) next.node0("table")).getSelectionModel().select(0));
+            String note = next.<Label>node("actionHint").getText();
+            assertTrue(note.contains("The message may have been sent. Sinyal was closed before the answer came."), note);
+            assertTrue(note.contains("look for it in the Twilio Console") && note.endsWith("Code: closed-early"), note);
+            String page = FxSupport.onFx(() -> next.node0("table").lookupAll(".label").stream().map(n -> ((Label) n).getText())
+                    .collect(Collectors.joining("|")));
+            assertTrue(page.contains("Not confirmed"), page);
+            assertFalse((note + page).toLowerCase(Locale.ROOT).contains("unknown"), note + page);
+        }
+    }
+
+    // ------------------------------------------------------------ OWN-1: wait for the answer, then close
+    private int closed;
+
+    private boolean askToClose() throws Exception {
+        return FxSupport.onFx(() -> ui.context.closing().ready(new Label(), () -> closed++));
+    }
+
+    private boolean waiting() throws Exception {
+        return FxSupport.onFx(() -> ui.context.notices().shown().containsKey("Closing soon"));
+    }
+
+    private void waitForTheAnswer(DeliveryStatus status) throws Exception {
+        open(false);
+        ui.live = held(status);
+        sendLive();
+        press();
+        ui.dialogs.pick = "Close after the answer";
+        assertFalse(askToClose(), "not before the answer");
+        assertTrue(waiting());
+        assertEquals(0, closed);
+    }
+
+    private void theAnswerComes() throws Exception {
+        release.countDown();
+        assertTrue(FxSupport.waitFor(() -> !ui.context.history().entries().isEmpty()));
+        FxSupport.runFx(() -> { });
+        assertFalse(waiting());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DeliveryStatus.class, names = {"ACCEPTED", "QUEUED"})
+    void waitingClosesWhenTheProviderTookTheMessage(DeliveryStatus status) throws Exception {
+        waitForTheAnswer(status);
+        theAnswerComes();
+        assertEquals(1, closed);
+        assertEquals(List.of(status), shown());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DeliveryStatus.class, names = {"REJECTED", "UNAVAILABLE", "UNKNOWN"})
+    void waitingStaysOpenAndShowsAnythingElse(DeliveryStatus status) throws Exception {
+        waitForTheAnswer(status);
+        ui.go(Destination.HISTORY);
+        theAnswerComes();
+        assertEquals(0, closed);
+        assertEquals(Destination.COMPOSE, FxSupport.onFx(() -> ui.context.destinationProperty().get()), "where the result is");
+        assertTrue(ui.has("outcomeBanner"));
+    }
+
+    @Test
+    void dismissingTheNoticeOrCancellingTheNextQuestionKeepsSinyalOpen() throws Exception {
+        waitForTheAnswer(DeliveryStatus.ACCEPTED);
+        ui.dialogs.answer = false;
+        assertFalse(askToClose());
+        assertFalse(waiting(), "Cancel takes the earlier choice back");
+        ui.dialogs.answer = true;
+        assertFalse(askToClose());
+        assertTrue(waiting());
+        ui.click("dismiss-closing-soon");
+        theAnswerComes();
+        assertEquals(0, closed);
+        assertTrue(askToClose(), "and the next request closes, with nothing left to ask");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DeliveryStatus.class, names = {"ACCEPTED", "REJECTED"})
+    void anAnswerBehindTheQuestionCountsForWaitingToo(DeliveryStatus status) throws Exception {
+        open(false);
+        ui.live = held(status);
+        sendLive();
+        press();
+        ui.dialogs.pick = "Close after the answer";
+        ui.dialogs.whileOpen = () -> { // a real question lets events through, too
+            release.countDown();
+            Object loop = new Object();
+            ui.context.sendingProperty().addListener((o, was, sending) -> Platform.runLater(() -> Platform.exitNestedEventLoop(loop, null)));
+            Platform.enterNestedEventLoop(loop);
+        };
+        assertEquals(status == DeliveryStatus.ACCEPTED, askToClose());
+        assertFalse(waiting());
+        assertEquals(List.of(status), shown());
+    }
+
+    /** What is typed and was not taken by anyone is asked about; what was sent is not. */
+    @Test
+    void anUnsentMessageIsAskedAbout() throws Exception {
+        open(false);
+        release.countDown();
+        assertTrue(readyToClose());
+        assertTrue(ui.dialogs.asked.get(0).contains("You are still editing a message that was not sent."), ui.dialogs.asked.toString());
+        press();
+        assertTrue(FxSupport.waitFor(() -> !ui.context.history().entries().isEmpty() && !ui.context.sendingProperty().get()));
+        ui.dialogs.asked.clear();
+        assertTrue(readyToClose());
+        assertEquals(List.of(), ui.dialogs.asked, "simulated as it stands");
+        FxSupport.runFx(() -> ui.context.bodyProperty().set("Hello again"));
+        ui.dialogs.answer = false;
+        assertFalse(readyToClose());
+        FxSupport.runFx(() -> ui.context.bodyProperty().set(" "));
+        assertTrue(readyToClose());
     }
 
     /** The race: the provider has answered, but the screen could not take the answer yet when Sinyal quits. */
@@ -180,7 +310,7 @@ class ClosingFlowTest {
         try {
             Platform.runLater(() -> ((javafx.scene.control.Button) ui.node0("sendButton")).fire());
             answer(ButtonData.OK_DONE);
-            assertTrue(started.await(5, TimeUnit.SECONDS));
+            assertTrue(started.await(20, TimeUnit.SECONDS));
             boolean[] ready = new boolean[1];
             Platform.runLater(() -> ready[0] = ui.context.readyToClose(ui.scene.getRoot()));
             assertTrue(FxSupport.waitFor(() -> InteractionFlowTest.showingDialog() != null));
@@ -243,7 +373,7 @@ class ClosingFlowTest {
         sendLive();
         press();
         readyToClose();
-        assertTrue(ui.dialogs.asked.get(1).contains("History tries to keep it as \"Unknown outcome\""), ui.dialogs.asked.get(1));
+        assertTrue(ui.dialogs.asked.get(1).contains("History tries to keep the message as \"Not confirmed\""), ui.dialogs.asked.get(1));
         FxSupport.runFx(() -> ui.context.prefs().persistHistoryProperty().set(false));
         readyToClose();
         assertTrue(ui.dialogs.asked.get(2).contains("not saved"), ui.dialogs.asked.get(2));

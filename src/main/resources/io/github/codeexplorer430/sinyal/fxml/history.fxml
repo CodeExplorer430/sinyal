@@ -27,14 +27,16 @@
         </HBox>
       </FlowPane>
       <TableView fx:id="table" id="table" accessibleText="History entries" minHeight="240"/>
-      <HBox spacing="10" alignment="CENTER_LEFT">
-        <VBox HBox.hgrow="ALWAYS">
-          <Label fx:id="count" id="count" styleClass="hint"/>
-          <Label fx:id="actionHint" id="actionHint" styleClass="hint" wrapText="true"/>
-        </VBox>
+      <VBox>
+        <Label fx:id="count" id="count" styleClass="hint"/>
+        <Label fx:id="actionHint" id="actionHint" styleClass="hint" wrapText="true"/>
+      </VBox>
+      <FlowPane hgap="10" vgap="8">
+        <Button fx:id="copyButton" id="copyButton" minWidth="-Infinity" text="Copy selected" onAction="#copySelected"/>
+        <Button fx:id="exportButton" id="exportButton" minWidth="-Infinity" text="Export CSV…" onAction="#exportCsv"/>
         <Button fx:id="deleteButton" id="deleteButton" minWidth="-Infinity" text="Delete selected" onAction="#deleteSelected"/>
         <Button fx:id="clearButton" id="clearButton" minWidth="-Infinity" text="Clear all history" styleClass="danger" onAction="#clearAll"/>
-      </HBox>
+      </FlowPane>
     </VBox>
   </VBox>
 </ScrollPane>

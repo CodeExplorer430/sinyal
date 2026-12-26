@@ -16,15 +16,17 @@ final class GammuApprovalRow extends VBox {
 
     private final AppContext context;
     private final ProviderProfile profile;
-    private final Runnable onApproved;
+    private final Runnable onChange;
     private final Label status = new Label();
     private final Button approve = new Button("Approve this command…");
+    /** For display only: reading the program for every key typed is slow. What decides about sending asks {@link ProcessTrust}. */
+    private boolean approved;
 
-    GammuApprovalRow(AppContext context, ProviderProfile profile, Runnable onApproved) {
+    GammuApprovalRow(AppContext context, ProviderProfile profile, Runnable onChange) {
         super(6);
         this.context = context;
         this.profile = profile;
-        this.onApproved = onApproved;
+        this.onChange = onChange;
         Label title = new Label("Approval to run the command");
         title.getStyleClass().add("field-label");
         status.setWrapText(true);
@@ -33,17 +35,27 @@ final class GammuApprovalRow extends VBox {
         approve.setMinWidth(Region.USE_PREF_SIZE);
         approve.setOnAction(e -> approve());
         getChildren().addAll(title, status, approve);
+        lookAgain();
         refresh(false);
     }
 
+    /** Reads the files. {@link #refresh} shows the answer. */
+    void lookAgain() {
+        approved = context.secrets().processTrust().isApproved(profile.id(), executable(), config());
+    }
+
+    /** What the last look said. */
+    boolean isApproved() {
+        return approved;
+    }
+
     void refresh(boolean dirty) {
-        boolean ok = context.secrets().processTrust().isApproved(profile.id(), executable(), config());
-        status.setText(ok
+        status.setText(approved
                 ? "Approved for this session. Sinyal re-checks the files before every send."
                 : dirty ? "Save your changes first, then approve the saved command."
                         : "Not approved. Sinyal will not run the command until you approve it.");
         status.getStyleClass().setAll("hint");
-        approve.setDisable(dirty || ok);
+        approve.setDisable(dirty || approved);
     }
 
     private String executable() {
@@ -64,12 +76,12 @@ final class GammuApprovalRow extends VBox {
                     + "message on standard input. Approval ends when Sinyal closes or the command changes.";
             if (context.dialogs().confirm(approve, "Allow Sinyal to run this command?", text, "Approve")) {
                 trust.approve(profile.id(), executable(), config());
-                onApproved.run();
                 context.toast("Command approved for this session");
             }
         } catch (ProcessTrust.Untrusted e) {
             context.dialogs().inform(approve, "This command cannot be approved", e.getMessage());
         }
-        refresh(false);
+        lookAgain();
+        onChange.run();
     }
 }

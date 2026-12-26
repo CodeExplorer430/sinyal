@@ -32,7 +32,7 @@ class SendServiceTest {
             calls.incrementAndGet();
             entered.countDown();
             try {
-                release.await(5, TimeUnit.SECONDS);
+                release.await(20, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -41,11 +41,11 @@ class SendServiceTest {
         ExecutorService pool = Executors.newSingleThreadExecutor();
         try {
             Future<SendOutcome> first = pool.submit(() -> service.sendNow(request(SimulatorScenario.SUCCESS)));
-            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            assertTrue(entered.await(20, TimeUnit.SECONDS));
             assertTrue(service.isBusy());
             assertThrows(IllegalStateException.class, () -> service.sendNow(request(SimulatorScenario.SUCCESS)));
             release.countDown();
-            assertEquals(DeliveryStatus.SIMULATED, first.get(5, TimeUnit.SECONDS).status());
+            assertEquals(DeliveryStatus.SIMULATED, first.get(20, TimeUnit.SECONDS).status());
             assertEquals(1, calls.get());
             assertFalse(service.isBusy());
             assertEquals(DeliveryStatus.SIMULATED, service.sendNow(request(SimulatorScenario.SUCCESS)).status());

@@ -110,14 +110,14 @@ public final class OverviewController {
                         List.of("stage-sim", "stage-sim-bad", "stage-sim-unsure", "stage-sim-unavailable"),
                         List.of(stats.simulated(DeliveryStatus.SIMULATED), stats.simulated(DeliveryStatus.REJECTED),
                                 stats.simulated(DeliveryStatus.UNKNOWN), stats.simulated(DeliveryStatus.UNAVAILABLE)),
-                        List.of("Simulated success", "Simulated rejection", "Simulated unknown", "Simulated outage")),
+                        List.of("Simulated success", "Simulated rejection", "Simulated, not confirmed", "Simulated outage")),
                 track("Live attempts", stats.liveTotal() == 0 ? "None yet"
                                 : "Accepted or queued: about " + stats.liveSegments() + (stats.liveSegments() == 1 ? " part" : " parts"),
                         stats.liveTotal(), List.of("stage-ok", "stage-bad", "stage-unsure", "stage-unavailable"),
                         List.of(stats.live(DeliveryStatus.ACCEPTED) + stats.live(DeliveryStatus.QUEUED),
                                 stats.live(DeliveryStatus.REJECTED), stats.live(DeliveryStatus.UNKNOWN),
                                 stats.live(DeliveryStatus.UNAVAILABLE)),
-                        List.of("Accepted or queued", "Rejected", "Unknown outcome", "Not sent (unavailable)")));
+                        List.of("Accepted or queued", "Rejected", "Not confirmed", "Not sent (unavailable)")));
     }
 
     private VBox track(String name, String sub, int total, List<String> styles, List<Integer> values, List<String> labels) {

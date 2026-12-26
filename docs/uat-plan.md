@@ -11,7 +11,7 @@ They reach Twilio, but Twilio sends no message and charges nothing ([its page](h
 2. In Sinyal add a Twilio provider with the **test** Account SID, the **test** Auth Token and `+15005550006` as sender. A Messaging Service SID (`MG…`) does not work here.
 3. Compare the SID with the console once more. Check settings, Save changes (skip "Test connection": Twilio refuses it for test credentials), Use this provider, allow the numbers below, enable live sending, confirm each send.
 
-| From | To | Sinyal should show | Twilio's reason, which Sinyal does not show |
+| From | To | Sinyal should show | The Twilio code that Sinyal should show |
 |---|---|---|---|
 | `+15005550006` | your own number | Accepted by provider, and **no text arrives** | none, a test reply |
 | `+15005550006` | `+15005550001` | Rejected | 21211 invalid number |
@@ -21,7 +21,7 @@ They reach Twilio, but Twilio sends no message and charges nothing ([its page](h
 | `+15005550006` | `+15005550009` | Rejected | 21614 cannot receive SMS |
 
 4. Change one character of the token: Rejected, the credentials were refused.
-5. Press Forget credentials, or remove the provider. The "Accepted" entry in History was a test; Sinyal does not mark it.
+5. Press Forget credentials, or remove the provider. The "Accepted" entry in History was a test; History does not mark it. Only the question before sending names the test sender.
 
 This shows that Sinyal and Twilio understand each other. It says nothing about delivery. A real delivery test needs a **paid account and a registered sender**, and then the steps below.
 
