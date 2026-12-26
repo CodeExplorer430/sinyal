@@ -1,14 +1,25 @@
 package io.github.codeexplorer430.sinyal.ui;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.codeexplorer430.sinyal.config.Theme;
+import io.github.codeexplorer430.sinyal.domain.SendOutcome;
+import io.github.codeexplorer430.sinyal.domain.Unconfirmed;
 import io.github.codeexplorer430.sinyal.provider.ProviderProfile;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.stage.Window;
@@ -221,6 +232,67 @@ class StatesScreenshotTest {
                 for (Theme t : Theme.values()) {
                     shoot(ui, "empty-" + d.name().toLowerCase(), t);
                 }
+            }
+        }
+    }
+
+    /** OWN-1 from the real question to the entry in History, in a small window: the longest texts have the least room there. */
+    @Test
+    void aSendThatIsNotConfirmed(@TempDir Path data) throws Exception {
+        CountDownLatch answer = new CountDownLatch(1);
+        try (UiFixture ui = new UiFixture(data, true)) {
+            ui.allowLive = true;
+            ui.live = request -> {
+                try {
+                    answer.await(FxSupport.LIMIT, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return SendOutcome.unconfirmed(Unconfirmed.NO_ANSWER, "The connection failed or timed out after the request was sent.");
+            };
+            FxSupport.runFx(() -> {
+                ProviderProfile p = ui.twilio("Twilio test");
+                ui.context.selectProfile(p.id());
+                ui.arm(p);
+                ui.context.liveMode().allowDestination(p, "+639171234567");
+            });
+            ui.show(800, 600);
+            fill(ui, "09171234567", "Kumusta!");
+            Platform.runLater(() -> ((Button) ui.node0("sendButton")).fire());
+            assertTrue(FxSupport.waitFor(() -> InteractionFlowTest.showingDialog() != null));
+            FxSupport.runFx(() -> InteractionFlowTest.button(InteractionFlowTest.showingDialog(), ButtonBar.ButtonData.OK_DONE).fire());
+            assertTrue(FxSupport.waitFor(() -> ui.context.currentSend().isLive() && InteractionFlowTest.showingDialog() == null));
+            for (Theme theme : Theme.values()) {
+                ui.theme(theme);
+                Platform.runLater(() -> ui.context.readyToClose(ui.scene.getRoot()));
+                assertTrue(FxSupport.waitFor(() -> InteractionFlowTest.showingDialog() != null));
+                FxSupport.settle();
+                DialogPane question = FxSupport.onFx(InteractionFlowTest::showingDialog);
+                ScreenshotMatrixTest.shoot(FxSupport.onFx(question::getScene), OUT.resolve("state-closing-question-" + theme.name().toLowerCase() + ".png"));
+                FxSupport.runFx(() -> {
+                    List<Button> buttons = question.getButtonTypes().stream().map(b -> (Button) question.lookupButton(b)).toList();
+                    assertEquals(List.of("Close after the answer", "Close now", "Cancel"), buttons.stream().map(Button::getText).toList());
+                    assertTrue(buttons.get(2).isFocused(), "Cancel");
+                    for (Button b : buttons) {
+                        assertFalse(b.isDefaultButton() && !b.isCancelButton(), b.getText());
+                        assertTrue(b.getWidth() >= b.prefWidth(-1) - 1, b.getText() + " is cut");
+                    }
+                    buttons.get(theme == Theme.CLASSIC ? 0 : 2).fire(); // the last theme waits for the answer
+                });
+                assertTrue(FxSupport.waitFor(() -> InteractionFlowTest.showingDialog() == null));
+            }
+            assertTrue(FxSupport.waitFor(() -> ui.context.notices().shown().containsKey("Closing soon")));
+            shoot(ui, "closing-waits", Theme.LIGHT);
+            answer.countDown();
+            assertTrue(FxSupport.waitFor(() -> !ui.context.history().entries().isEmpty()));
+            FxSupport.settle();
+            for (Theme theme : Theme.values()) {
+                shoot(ui, "compose-not-confirmed", theme);
+            }
+            ui.go(Destination.HISTORY);
+            FxSupport.runFx(() -> ((TableView<?>) ui.node0("table")).getSelectionModel().select(0));
+            for (Theme theme : Theme.values()) {
+                shoot(ui, "history-not-confirmed", theme);
             }
         }
     }

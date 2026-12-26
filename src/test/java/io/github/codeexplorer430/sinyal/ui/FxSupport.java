@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assumptions;
 final class FxSupport {
 
     /** Seconds until a test gives up. Only a failure takes that long, so it is far more than a slow machine needs. */
-    private static final int LIMIT = 30;
+    static final int LIMIT = 30;
 
     private static boolean started;
 
