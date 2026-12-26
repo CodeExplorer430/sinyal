@@ -11,6 +11,7 @@ Owner and reviewer: Miguel. Start at `docs/index.md`.
 - `scripts/lane.sh` refuses another wrapper, profile or JDK. The January 2024 lanes A and B exist only in the tag `classic-b2` (ADR 0019).
 - `./scripts/dep-inventory.sh check|central`, `python3 -I scripts/advisory-map.py [--write]` — drift, checksums, advisories (register: `docs/advisories.md`).
 - `./scripts/package-unix.sh [--installer]`, `./scripts/check-image-tls.sh`, `./scripts/smoke-package.sh [--deb FILE]` — jlink/jpackage image, its TLS, and a smoke test (Linux verified; others in `packaging/README.md`). `./scripts/test-deb-container.sh` installs, upgrades and removes the `.deb` in a throwaway Docker container; never install it on this machine. `./scripts/test-jasmin-container.sh` runs the connection test and the Jasmin adapter against a real Jasmin in containers; nothing can leave its queue. `./scripts/test-package-paths.sh` and `./scripts/test-python-choice.sh` (also run by `verify.sh`) check the macOS and Linux image paths, the jar choice and the choice of Python with stand-in tools.
+- `./scripts/check-runtime.sh` — before a release: compares the JDK and JavaFX with the newest patches (needs a network); `./scripts/test-check-runtime.sh` tests it with stand-ins. `./scripts/coverage.sh` — coverage on request, not part of `verify.sh`. `./scripts/start-image.sh` starts the packaged image.
 - `./scripts/make-icons.sh` — regenerate PNG/ICO/ICNS from the SVG master.
 - `./scripts/manifest.sh` — source hash manifest for handoffs.
 

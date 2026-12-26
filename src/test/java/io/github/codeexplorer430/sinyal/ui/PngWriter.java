@@ -22,14 +22,15 @@ final class PngWriter {
         PixelReader reader = image.getPixelReader();
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
         try (DeflaterOutputStream deflate = new DeflaterOutputStream(raw)) {
+            byte[] row = new byte[1 + 3 * width]; // the first byte says "no filter"; whole rows, because each write has a fixed cost
             for (int y = 0; y < height; y++) {
-                deflate.write(0);
                 for (int x = 0; x < width; x++) {
                     int argb = reader.getArgb(x, y);
-                    deflate.write(argb >> 16);
-                    deflate.write(argb >> 8);
-                    deflate.write(argb);
+                    row[1 + 3 * x] = (byte) (argb >> 16);
+                    row[2 + 3 * x] = (byte) (argb >> 8);
+                    row[3 + 3 * x] = (byte) argb;
                 }
+                deflate.write(row);
             }
         }
         ByteArrayOutputStream png = new ByteArrayOutputStream();

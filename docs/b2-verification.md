@@ -14,7 +14,7 @@ Scope: repository readiness, platforms, IDEs, packaging, accessibility, dependen
 | IDEs | PASS for four on Linux; IntelliJ needs one setting for tests | [ide.md](ide.md) | Other systems |
 | Packaging | PASS on Linux and in a container; macOS paths with stand-ins only | [packaging/README.md](../packaging/README.md), [test plan](../packaging/test-plan.md) | Real desktops |
 | Interface and accessibility | PASS with limits, on a virtual Linux display | [design/review.md](design/review.md), "Gate B2" | Screen readers, real desktops |
-| Dependencies | PASS for the investigation | [advisories.md](advisories.md), "Options for lane C" | Your approval to move pins |
+| Dependencies | PASS for the investigation | [advisories.md](advisories.md); the options of that time are in the tag `classic-b2` | None: the pins have moved since |
 | Providers | PASS against fixtures, adapters unchanged | [providers.md](providers.md), Android routes by app version; [uat-plan.md](uat-plan.md) | Real accounts and devices: NOT VERIFIED |
 | Program defects from the audit | PASS | "Completion after the independent audit" below | |
 | Risk and debt | Recorded, open items listed | [risk.md](risk.md) | |

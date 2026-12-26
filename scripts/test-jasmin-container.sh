@@ -5,6 +5,7 @@
 # open to this computer only. The images (about 600 MB) stay in Docker's cache.
 #   ./scripts/test-jasmin-container.sh        after ./scripts/verify.sh, or any build with -Pmaintained; about a minute
 set -euo pipefail
+[ "$(uname -s)" = Linux ] || { echo "This test is written for Docker on Linux only." >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lane.sh
 . "$here/lane.sh"
