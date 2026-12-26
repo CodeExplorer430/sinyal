@@ -18,7 +18,7 @@ Found and fixed on the way: the link "Allowed destinations" on Compose could end
 | The audit's 24 tests of the wanted behaviour | 22 pass; the other 2 only measure: 500 KB pasted in 0.4 s (was 4.5 s), 1000 old entries in 0.4 s (was 9.1 s) |
 | Three clean builds, one in a path with a space | Identical: `f0140e71ace458769bf66e24b76429ee3c38648ef14fde1bacff1576e0ed1dff` |
 | Dependencies | No drift, 225 entries; all match Maven Central; no known advisory in the build tools or the 8 shipped jars; JDK and JavaFX are the newest patches |
-| Linux image: TLS, two starts, error log private and empty | PASS |
+| Linux image: TLS, two starts, error log private and empty; source launcher from a path with a space | PASS |
 | `.deb` in a container: install, upgrade, removal, purge, reinstall | PASS. SHA-256 `62dfd61c04dfcf58ec01c16bc24340e135a46d9a3a9886ed4181225e56a7f5b4` |
 | Connection test and sending against Jasmin 0.11.0 in containers, without a route to any phone network | PASS, 14 checks |
 | Secret scan | Two hits, both invented test values, as at B2 |
